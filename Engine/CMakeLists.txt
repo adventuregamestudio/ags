@@ -51,36 +51,16 @@ target_sources(engine
     ac/dynobj/all_scriptclasses.h
     ac/dynobj/cc_agsdynamicobject.cpp
     ac/dynobj/cc_agsdynamicobject.h
-    ac/dynobj/cc_audiochannel.cpp
-    ac/dynobj/cc_audiochannel.h
-    ac/dynobj/cc_audioclip.cpp
-    ac/dynobj/cc_audioclip.h
-    ac/dynobj/cc_character.cpp
-    ac/dynobj/cc_character.h
-    ac/dynobj/cc_dialog.cpp
-    ac/dynobj/cc_dialog.h
     ac/dynobj/cc_dynamicarray.cpp
     ac/dynobj/cc_dynamicarray.h
+    ac/dynobj/cc_dynamicobjectref.cpp
+    ac/dynobj/cc_dynamicobjectref.h
     ac/dynobj/cc_scriptobject.h
-    ac/dynobj/cc_gui.cpp
-    ac/dynobj/cc_gui.h
     ac/dynobj/cc_guicontrol.cpp
     ac/dynobj/cc_guicontrol.h
-    ac/dynobj/cc_hotspot.cpp
-    ac/dynobj/cc_hotspot.h
-    ac/dynobj/cc_inventory.cpp
-    ac/dynobj/cc_inventory.h
-    ac/dynobj/cc_object.cpp
-    ac/dynobj/cc_object.h
     ac/dynobj/cc_pluginobject.h
-    ac/dynobj/cc_region.cpp
-    ac/dynobj/cc_region.h
     ac/dynobj/cc_serializer.cpp
     ac/dynobj/cc_serializer.h
-    ac/dynobj/cc_walkablearea.cpp
-    ac/dynobj/cc_walkablearea.h
-    ac/dynobj/cc_walkbehind.cpp
-    ac/dynobj/cc_walkbehind.h
     ac/dynobj/dynobj_manager.cpp
     ac/dynobj/dynobj_manager.h
     ac/dynobj/managedobjectpool.cpp

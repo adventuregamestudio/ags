@@ -571,6 +571,7 @@
   <ItemGroup>
     <ClCompile Include="..\..\Engine\ac\audiochannel.cpp" />
     <ClCompile Include="..\..\Engine\ac\audioclip.cpp" />
+    <ClCompile Include="..\..\Engine\ac\audioplayback.cpp" />
     <ClCompile Include="..\..\Engine\ac\button.cpp" />
     <ClCompile Include="..\..\Engine\ac\character.cpp" />
     <ClCompile Include="..\..\Engine\ac\characterextras.cpp" />
@@ -592,6 +593,7 @@
     <ClCompile Include="..\..\Engine\ac\dynobj\cc_guicontrol.cpp" />
     <ClCompile Include="..\..\Engine\ac\dynobj\cc_serializer.cpp" />
     <ClCompile Include="..\..\Engine\ac\dynobj\managedobjectpool.cpp" />
+    <ClCompile Include="..\..\Engine\ac\dynobj\scriptaudioplayback.cpp" />
     <ClCompile Include="..\..\Engine\ac\dynobj\scriptcamera.cpp" />
     <ClCompile Include="..\..\Engine\ac\dynobj\scriptdatetime.cpp" />
     <ClCompile Include="..\..\Engine\ac\dynobj\scriptdialogoptionsrendering.cpp" />
@@ -808,6 +810,7 @@
     <ClInclude Include="..\..\Engine\ac\asset_helper.h" />
     <ClInclude Include="..\..\Engine\ac\audiochannel.h" />
     <ClInclude Include="..\..\Engine\ac\audioclip.h" />
+    <ClInclude Include="..\..\Engine\ac\audioplayback.h" />
     <ClInclude Include="..\..\Engine\ac\button.h" />
     <ClInclude Include="..\..\Engine\ac\character.h" />
     <ClInclude Include="..\..\Engine\ac\characterextras.h" />
@@ -832,6 +835,7 @@
     <ClInclude Include="..\..\Engine\ac\dynobj\cc_staticarray.h" />
     <ClInclude Include="..\..\Engine\ac\dynobj\dynobj_manager.h" />
     <ClInclude Include="..\..\Engine\ac\dynobj\managedobjectpool.h" />
+    <ClInclude Include="..\..\Engine\ac\dynobj\scriptaudioplayback.h" />
     <ClInclude Include="..\..\Engine\ac\dynobj\scriptcamera.h" />
     <ClInclude Include="..\..\Engine\ac\dynobj\scriptcontainers.h" />
     <ClInclude Include="..\..\Engine\ac\dynobj\scriptdatetime.h" />

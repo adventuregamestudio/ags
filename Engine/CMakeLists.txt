@@ -24,6 +24,8 @@ target_sources(engine
     ac/audiochannel.h
     ac/audioclip.cpp
     ac/audioclip.h
+    ac/audioplayback.cpp
+    ac/audioplayback.h
     ac/button.cpp
     ac/button.h
     ac/character.cpp
@@ -67,6 +69,8 @@ target_sources(engine
     ac/dynobj/dynobj_manager.h
     ac/dynobj/managedobjectpool.cpp
     ac/dynobj/managedobjectpool.h
+    ac/dynobj/scriptaudioplayback.cpp
+    ac/dynobj/scriptaudioplayback.h
     ac/dynobj/scriptcamera.cpp
     ac/dynobj/scriptcamera.h
     ac/dynobj/scriptcontainers.h

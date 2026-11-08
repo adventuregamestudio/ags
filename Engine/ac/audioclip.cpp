@@ -76,7 +76,7 @@ void AudioClip_Stop(ScriptAudioClip *clip)
     for (int i = NUM_SPEECH_CHANS; i < game.numGameChannels; i++)
     {
         auto* ch = AudioChans::GetChannelIfPlaying(i);
-        if ((ch != nullptr) && (ch->sourceClipID == clip->id))
+        if ((ch != nullptr) && (ch->GetSourceClipID() == clip->id))
         {
             AudioChannel_Stop(&scrAudioChannel[i]);
         }

@@ -71,7 +71,7 @@ std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, boo
 // Loads sound data, specified by the AudioPlaySetup config, returns initialized SoundClip playback instance
 std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool repeat);
 // Loads sound data from the asset file, returns initialized SoundClip playback instance
-std::unique_ptr<SoundClip> load_sound_clip(const AGS::Common::String &filename, uint8_t bundleType, bool repeat);
+std::unique_ptr<SoundClip> load_sound_clip(const AGS::Common::String &filename, AudioClipBundle bundleType, bool repeat);
 void        remove_clips_of_type_from_queue(int audioType);
 void        update_queued_clips_volume(int audioType, int new_vol);
 // Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
@@ -98,6 +98,7 @@ ScriptAudioChannel *play_audio_clip_direct(const ScriptAudioClip *clip, int chan
 // Optionally provides a already loaded SoundClip object, in which case AudioPlaySetup is used only
 // for the reference.
 ScriptAudioChannel *play_audio_clip_direct(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
+
 void        stop_and_destroy_channel (int chid);
 
 //=============================================================================

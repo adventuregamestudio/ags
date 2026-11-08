@@ -57,12 +57,7 @@ namespace AGS
 namespace DataFileWriter
 {
 
-// Resolves escaped symbols in a human-readable text, matching the Editor's
-// DataFileWriter.TextProperty() (4.x has no old-style '[' linebreaks to preserve)
-String TextProperty(const String &text)
-{
-    return StrUtil::Unescape(text);
-}
+using DataUtil::TextProperty;
 
 // Views by ID, as the editor writes them: slot i holds the view with ID i + 1, or null;
 // the list runs up to the highest view ID

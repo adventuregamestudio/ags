@@ -632,12 +632,40 @@ static void SortOutPalette(BitmapData &bm_data, Palette &pal, const Palette &gam
     PaletteOp::Remap(bm_data, pal, dst_pal);
 }
 
+void ConvertGamePalette(const std::vector<PaletteEntryData> &entries, Palette &pal, std::array<PaletteColourType, PAL_SIZE> &pal_uses)
+{
+    for (size_t i = 0; i < PAL_SIZE && i < entries.size(); ++i)
+    {
+        pal[i].r = entries[i].Red;
+        pal[i].g = entries[i].Green;
+        pal[i].b = entries[i].Blue;
+        pal[i].a = 255;
+        pal_uses[i] = entries[i].ColourType;
+    }
+}
+
 void MergePalettes(Palette &dest_pal, const Palette &game_pal, const Palette &room_pal, const std::array<PaletteColourType, PAL_SIZE> &pal_uses)
 {
     std::copy(game_pal.begin(), game_pal.end(), dest_pal.begin());
     for (size_t i = 0; i < PAL_SIZE; ++i)
         if (pal_uses[i] == kPaletteColourType_Background)
             dest_pal[i] = room_pal[i];
+}
+
+HError ConvertRoomBackgroundForGame(PixelBuffer &image, const Palette *pal, PixelBuffer &dst_image, Palette &dst_pal,
+                                    const int game_color_depth)
+{
+    assert(image);
+    if (!image)
+        return new Error("No image data provided");
+    // Fix color depth, no alpha, no transparency, keep the palette
+    HError err =
+        ConvertToGameCompatible(image, dst_image, pal, &dst_pal, game_color_depth, true /* fix color depth */,
+                                false /* import alpha */, false /* keep transparency */, false /* fix palette */);
+    if (!err)
+        return err;
+    PixelOp::MakeOpaque(dst_image);
+    return HError::None();
 }
 
 HError ConvertSpriteForGame(PixelBuffer &image, const Palette *pal,

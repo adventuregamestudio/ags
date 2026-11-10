@@ -53,6 +53,8 @@ target_sources(engine
     ac/dynobj/cc_agsdynamicobject.h
     ac/dynobj/cc_dynamicarray.cpp
     ac/dynobj/cc_dynamicarray.h
+    ac/dynobj/cc_dynamicautoobjectref.cpp
+    ac/dynobj/cc_dynamicautoobjectref.h
     ac/dynobj/cc_dynamicobjectref.cpp
     ac/dynobj/cc_dynamicobjectref.h
     ac/dynobj/cc_scriptobject.h

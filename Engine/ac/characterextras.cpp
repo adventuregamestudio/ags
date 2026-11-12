@@ -307,7 +307,7 @@ void CharacterExtras::ReadFromSavegame(CharacterInfo *chin, Stream *in, Characte
     }
     else
     {
-        pivot = Point(0.5f, 0.5f); // default: center
+        pivot = Pointf(0.5f, 0.5f); // default: center
         pivot_offset = Point();
     }
 

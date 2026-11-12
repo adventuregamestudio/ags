@@ -628,6 +628,7 @@ if(AGS_TESTS)
         test/character_turn_test.cpp
         test/game_test.cpp
         test/movelist_test.cpp
+        test/savegame_components_test.cpp
         test/scsprintf_test.cpp
         test/systemimports_test.cpp
     )

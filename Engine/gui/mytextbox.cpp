@@ -59,16 +59,22 @@ int MyTextBox::pressedon(int /*mx*/, int /*my*/)
 
 int MyTextBox::processmessage(int mcode, int wParam, intptr_t ipParam)
 {
-    if (mcode == CTB_SETTEXT) {
-        text = (const char*)ipParam;
+    if (mcode == CTB_SETTEXT)
+    {
+        text = (const char *)ipParam;
         needredraw = 1;
-    } else if (mcode == CTB_GETTEXT) {
-        ags_strncpy_s((char*)ipParam, GUI_GETTEXT_BUFFER_LEN, text.GetCStr(), text.GetLength());
-    } else if (mcode == CTB_KEYPRESS) {
+    }
+    else if (mcode == CTB_GETTEXT)
+    {
+        ags_strncpy_s((char *)ipParam, GUI_GETTEXT_BUFFER_LEN, text.GetCStr(), text.GetLength());
+    }
+    else if (mcode == CTB_KEYPRESS)
+    {
         // NOTE: this deprecated control does not support UTF-8
         int key = wParam;
         int uchar = static_cast<int>(ipParam);
-        if (key == eAGSKeyCodeBackspace) {
+        if (key == eAGSKeyCodeBackspace)
+        {
             text.ClipRight(1);
             drawandmouse();
             return 0;
@@ -82,7 +88,9 @@ int MyTextBox::processmessage(int mcode, int wParam, intptr_t ipParam)
             return 0; // not enough control space
         text.AppendChar(uchar);
         drawandmouse();
-    } else {
+    }
+    else
+    {
         return -1;
     }
 

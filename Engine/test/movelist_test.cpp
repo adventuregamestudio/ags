@@ -55,7 +55,7 @@ std::vector<Point> WalkToEnd(MoveList &mls, int max_steps = 1000)
 
 TEST(MoveList, HorizontalAndVerticalStages)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {10, 0}, {10, -6}}, 2.f, 3.f);
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 10, 0 }, { 10, -6 } }, 2.f, 3.f);
     ASSERT_EQ(3u, mls.GetNumStages());
     EXPECT_FLOAT_EQ(2.f, mls.GetStageSpeed(0).X);
     EXPECT_FLOAT_EQ(0.f, mls.GetStageSpeed(0).Y);
@@ -64,7 +64,7 @@ TEST(MoveList, HorizontalAndVerticalStages)
     EXPECT_EQ(Point(0, 0), mls.GetCurrentPos());
 
     const std::vector<Point> walked = WalkToEnd(mls);
-    const std::vector<Point> expected = {{2, 0}, {4, 0}, {6, 0}, {8, 0}, {10, 0}, {10, -3}, {10, -6}};
+    const std::vector<Point> expected = { { 2, 0 }, { 4, 0 }, { 6, 0 }, { 8, 0 }, { 10, 0 }, { 10, -3 }, { 10, -6 } };
     EXPECT_EQ(expected, walked);
     EXPECT_TRUE(mls.IsDone());
     EXPECT_EQ(Point(10, -6), mls.GetCurrentPos());
@@ -73,7 +73,7 @@ TEST(MoveList, HorizontalAndVerticalStages)
 TEST(MoveList, DiagonalStageWithEqualSpeeds)
 {
     // a 3-4-5 triangle: speed 5 along the line is 3 and 4 along the axes
-    MoveList mls = MakeMoveList({{0, 0}, {30, 40}}, 5.f, 5.f);
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 30, 40 } }, 5.f, 5.f);
     EXPECT_NEAR(3.f, mls.GetStageSpeed(0).X, 1e-4);
     EXPECT_NEAR(4.f, mls.GetStageSpeed(0).Y, 1e-4);
     const std::vector<Point> walked = WalkToEnd(mls);
@@ -85,7 +85,7 @@ TEST(MoveList, DiagonalStageWithEqualSpeeds)
 TEST(MoveList, DiagonalStageWithDifferentSpeeds)
 {
     // speed x 4, y 1: the speed along the line lies on the ellipse with these axes
-    MoveList mls = MakeMoveList({{100, 100}, {60, 60}}, 4.f, 1.f);
+    MoveList mls = MakeMoveList({ { 100, 100 }, { 60, 60 } }, 4.f, 1.f);
     const Pointf speed = mls.GetStageSpeed(0);
     EXPECT_LT(speed.X, 0.f);
     EXPECT_LT(speed.Y, 0.f);
@@ -103,7 +103,7 @@ TEST(MoveList, DiagonalStageWithDifferentSpeeds)
 TEST(MoveList, NegativeSpeedIsAFraction)
 {
     // -4 means a quarter of a pixel per step
-    MoveList mls = MakeMoveList({{0, 0}, {0, 3}}, -4.f, -4.f);
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 0, 3 } }, -4.f, -4.f);
     EXPECT_FLOAT_EQ(0.25f, mls.GetStageSpeed(0).Y);
     const std::vector<Point> walked = WalkToEnd(mls);
     ASSERT_EQ(12u, walked.size());
@@ -115,16 +115,17 @@ TEST(MoveList, NegativeSpeedIsAFraction)
 TEST(MoveList, LeftoverStepCarriesIntoTheNextStage)
 {
     // 5 px at speed 2: the third step overshoots by 1 px, which is carried into the next stage
-    MoveList mls = MakeMoveList({{0, 0}, {5, 0}, {5, 10}}, 2.f, 2.f);
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 5, 0 }, { 5, 10 } }, 2.f, 2.f);
     const std::vector<Point> walked = WalkToEnd(mls);
-    const std::vector<Point> expected = {{2, 0}, {4, 0}, {5, 0}, {5, 3}, {5, 5}, {5, 7}, {5, 9}, {5, 10}};
+    const std::vector<Point> expected = { { 2, 0 }, { 4, 0 }, { 5, 0 }, { 5, 3 }, { 5, 5 }, { 5, 7 }, { 5, 9 },
+        { 5, 10 } };
     EXPECT_EQ(expected, walked);
 }
 
 TEST(MoveList, SpeedsPerStage)
 {
     MoveList mls;
-    ASSERT_TRUE(MoveListOp::CalculateMoveList(mls, {{0, 0}, {6, 0}, {6, 6}}, {{3.f, 3.f}, {1.f, 1.f}}, 0,
+    ASSERT_TRUE(MoveListOp::CalculateMoveList(mls, { { 0, 0 }, { 6, 0 }, { 6, 6 } }, { { 3.f, 3.f }, { 1.f, 1.f } }, 0,
         RunPathParams::DefaultOnce()));
     EXPECT_FLOAT_EQ(3.f, mls.GetStageSpeed(0).X);
     EXPECT_FLOAT_EQ(1.f, mls.GetStageSpeed(1).Y);
@@ -138,16 +139,16 @@ TEST(MoveList, InvalidInputIsRefused)
     MoveList mls;
     EXPECT_FALSE(MoveListOp::CalculateMoveList(mls, {}, 1.f, 1.f, 0, RunPathParams::DefaultOnce()));
     // both speeds zero: no movement possible
-    EXPECT_FALSE(MoveListOp::CalculateMoveList(mls, {{0, 0}, {1, 1}}, 0.f, 0.f, 0, RunPathParams::DefaultOnce()));
+    EXPECT_FALSE(MoveListOp::CalculateMoveList(mls, { { 0, 0 }, { 1, 1 } }, 0.f, 0.f, 0, RunPathParams::DefaultOnce()));
     // fewer speeds than stages
-    EXPECT_FALSE(MoveListOp::CalculateMoveList(mls, {{0, 0}, {6, 0}, {6, 6}}, {{3.f, 3.f}}, 0,
+    EXPECT_FALSE(MoveListOp::CalculateMoveList(mls, { { 0, 0 }, { 6, 0 }, { 6, 6 } }, { { 3.f, 3.f } }, 0,
         RunPathParams::DefaultOnce()));
 }
 #endif // NDEBUG
 
 TEST(MoveList, SinglePointPathIsDoneAfterOneStep)
 {
-    MoveList mls = MakeMoveList({{7, 7}}, 1.f, 1.f);
+    MoveList mls = MakeMoveList({ { 7, 7 } }, 1.f, 1.f);
     EXPECT_EQ(2u, mls.GetNumStages());
     const std::vector<Point> walked = WalkToEnd(mls);
     EXPECT_EQ(1u, walked.size());
@@ -157,7 +158,7 @@ TEST(MoveList, SinglePointPathIsDoneAfterOneStep)
 TEST(MoveList, StageFlagsMarkDirectMovement)
 {
     MoveList mls;
-    ASSERT_TRUE(MoveListOp::CalculateMoveList(mls, {{0, 0}, {4, 0}}, 1.f, 1.f, kMoveStage_Direct,
+    ASSERT_TRUE(MoveListOp::CalculateMoveList(mls, { { 0, 0 }, { 4, 0 } }, 1.f, 1.f, kMoveStage_Direct,
         RunPathParams::DefaultOnce()));
     EXPECT_TRUE(mls.IsStageDirect());
     ASSERT_TRUE(MoveListOp::AddWaypointDirect(mls, 4, 4, 2.f, 2.f, 0));
@@ -178,7 +179,7 @@ TEST(MoveList, AddWaypointToAnEmptyList)
 
 TEST(MoveList, SpeedChangeKeepsThePosition)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {20, 0}}, 1.f, 1.f);
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 20, 0 } }, 1.f, 1.f);
     for (int i = 0; i < 6; ++i)
         mls.Forward();
     EXPECT_EQ(Point(6, 0), mls.GetCurrentPos());
@@ -193,7 +194,7 @@ TEST(MoveList, SpeedChangeKeepsThePosition)
 
 TEST(MoveList, SpeedChangeOnADiagonalWithDifferentSpeeds)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {40, 40}}, 4.f, 1.f);
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 40, 40 } }, 4.f, 1.f);
     for (int i = 0; i < 5; ++i)
         mls.Forward();
     const Point before = mls.GetCurrentPos();
@@ -208,7 +209,7 @@ TEST(MoveList, SpeedChangeOnADiagonalWithDifferentSpeeds)
 
 TEST(MoveList, RepeatStartsOverAtTheEnd)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {3, 0}}, 1.f, 1.f, RunPathParams(kAnimFlow_Repeat, kAnimDirForward));
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 3, 0 } }, 1.f, 1.f, RunPathParams(kAnimFlow_Repeat, kAnimDirForward));
     std::vector<Point> walked;
     for (int i = 0; i < 7; ++i)
     {
@@ -216,23 +217,25 @@ TEST(MoveList, RepeatStartsOverAtTheEnd)
         walked.push_back(mls.GetCurrentPos());
     }
     // the step that arrives at the end lands on the start: the last point is never shown
-    const std::vector<Point> expected = {{1, 0}, {2, 0}, {0, 0}, {1, 0}, {2, 0}, {0, 0}, {1, 0}};
+    const std::vector<Point> expected = { { 1, 0 }, { 2, 0 }, { 0, 0 }, { 1, 0 }, { 2, 0 }, { 0, 0 }, { 1, 0 } };
     EXPECT_EQ(expected, walked);
     EXPECT_FALSE(mls.IsDone());
 }
 
 TEST(MoveList, OnceAndBackReturnsToTheStart)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {3, 0}}, 1.f, 1.f, RunPathParams(kAnimFlow_OnceAndBack, kAnimDirForward));
+    MoveList mls =
+        MakeMoveList({ { 0, 0 }, { 3, 0 } }, 1.f, 1.f, RunPathParams(kAnimFlow_OnceAndBack, kAnimDirForward));
     const std::vector<Point> walked = WalkToEnd(mls);
-    const std::vector<Point> expected = {{1, 0}, {2, 0}, {3, 0}, {2, 0}, {1, 0}, {0, 0}};
+    const std::vector<Point> expected = { { 1, 0 }, { 2, 0 }, { 3, 0 }, { 2, 0 }, { 1, 0 }, { 0, 0 } };
     EXPECT_EQ(expected, walked);
     EXPECT_TRUE(mls.IsDone());
 }
 
 TEST(MoveList, OnceAndResetEndsAtTheStart)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {3, 0}}, 1.f, 1.f, RunPathParams(kAnimFlow_OnceAndReset, kAnimDirForward));
+    MoveList mls =
+        MakeMoveList({ { 0, 0 }, { 3, 0 } }, 1.f, 1.f, RunPathParams(kAnimFlow_OnceAndReset, kAnimDirForward));
     WalkToEnd(mls);
     EXPECT_TRUE(mls.IsDone());
     EXPECT_EQ(Point(0, 0), mls.GetCurrentPos());
@@ -240,16 +243,18 @@ TEST(MoveList, OnceAndResetEndsAtTheStart)
 
 TEST(MoveList, BackwardsWalksFromTheEnd)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {4, 0}, {4, 4}}, 1.f, 1.f, RunPathParams(kAnimFlow_Once, kAnimDirBackward));
+    MoveList mls =
+        MakeMoveList({ { 0, 0 }, { 4, 0 }, { 4, 4 } }, 1.f, 1.f, RunPathParams(kAnimFlow_Once, kAnimDirBackward));
     EXPECT_EQ(Point(4, 4), mls.GetCurrentPos());
     const std::vector<Point> walked = WalkToEnd(mls);
-    const std::vector<Point> expected = {{4, 3}, {4, 2}, {4, 1}, {4, 0}, {3, 0}, {2, 0}, {1, 0}, {0, 0}};
+    const std::vector<Point> expected = { { 4, 3 }, { 4, 2 }, { 4, 1 }, { 4, 0 }, { 3, 0 }, { 2, 0 }, { 1, 0 },
+        { 0, 0 } };
     EXPECT_EQ(expected, walked);
 }
 
 TEST(MoveList, BackwardStepRevertsTheProgress)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {5, 0}, {5, 5}}, 1.f, 1.f);
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 5, 0 }, { 5, 5 } }, 1.f, 1.f);
     for (int i = 0; i < 7; ++i)
         mls.Forward();
     EXPECT_EQ(Point(5, 2), mls.GetCurrentPos());
@@ -268,7 +273,7 @@ TEST(MoveList, BackwardStepRevertsTheProgress)
 
 TEST(MoveList, ResetToStageAndProgress)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {10, 0}, {10, 10}}, 1.f, 1.f);
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 10, 0 }, { 10, 10 } }, 1.f, 1.f);
     mls.ResetToStage(1, 0.5f);
     EXPECT_EQ(1u, mls.GetStage());
     EXPECT_EQ(Point(10, 5), mls.GetCurrentPos());
@@ -285,7 +290,7 @@ TEST(MoveList, ResetToStageAndProgress)
 
 TEST(MoveList, ProgressOfABackwardRun)
 {
-    MoveList mls = MakeMoveList({{0, 0}, {10, 0}}, 1.f, 1.f, RunPathParams(kAnimFlow_Once, kAnimDirBackward));
+    MoveList mls = MakeMoveList({ { 0, 0 }, { 10, 0 } }, 1.f, 1.f, RunPathParams(kAnimFlow_Once, kAnimDirBackward));
     for (int i = 0; i < 3; ++i)
         mls.Forward();
     EXPECT_EQ(Point(7, 0), mls.GetCurrentPos());

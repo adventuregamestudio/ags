@@ -11,12 +11,12 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-// 
+//
 // NamedPipesAGSDebugger exchanges messages through named pipes, using
 // instance token to identify a pipe.
-// 
+//
 // Currently this is a Windows-only implementation.
-// 
+//
 //=============================================================================
 #ifndef __AC_NAMEDPIPESAGSDEBUGGER_H
 #define __AC_NAMEDPIPESAGSDEBUGGER_H

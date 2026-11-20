@@ -19,16 +19,16 @@
 
 struct MyLabel : public NewControl
 {
-  AGS::Common::String text;
-  int textheight; // TODO: use font instead
+    AGS::Common::String text;
+    int textheight; // TODO: use font instead
 
-  MyLabel(int xx, int yy, int wii, const char *tee, int textheight);
+    MyLabel(int xx, int yy, int wii, const char *tee, int textheight);
 
-  void draw(Common::Bitmap *ds) override;
+    void draw(Common::Bitmap *ds) override;
 
-  int pressedon(int mx, int my) override;
+    int pressedon(int mx, int my) override;
 
-  int processmessage(int mcode, int wParam, intptr_t ipParam) override;
+    int processmessage(int mcode, int wParam, intptr_t ipParam) override;
 };
 
 #endif // __AC_MYLABEL_H

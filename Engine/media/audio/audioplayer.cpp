@@ -20,10 +20,10 @@ namespace Engine
 {
 
 AudioPlayer::AudioPlayer(int handle, std::unique_ptr<SDLDecoder> decoder)
-    : handle_(handle), _decoder(std::move(decoder))
+    : handle_(handle)
+    , _decoder(std::move(decoder))
 {
-    _source = std::make_unique<OpenAlSource>(
-        _decoder->GetFormat(), _decoder->GetChannels(), _decoder->GetFreq());
+    _source = std::make_unique<OpenAlSource>(_decoder->GetFormat(), _decoder->GetChannels(), _decoder->GetFreq());
 }
 
 void AudioPlayer::Init()
@@ -129,13 +129,13 @@ void AudioPlayer::Seek(float pos_ms)
     case PlayStatePlaying:
     case PlayStatePaused:
     case PlayStateStopped:
-        {
-            _source->Stop();
-            _bufferPending = SoundBufferPtr(); // clear
-            float new_pos = _decoder->Seek(pos_ms);
-            _source->SetPlaybackPosMs(new_pos);
-        }
-        break;
+    {
+        _source->Stop();
+        _bufferPending = SoundBufferPtr(); // clear
+        float new_pos = _decoder->Seek(pos_ms);
+        _source->SetPlaybackPosMs(new_pos);
+    }
+    break;
     default:
         break;
     }

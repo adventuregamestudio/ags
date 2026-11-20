@@ -55,8 +55,7 @@ void WinDialog::CreateModeless(HWND parent_hwnd)
 
     HINSTANCE hinst = GetModuleHandleW(NULL);
     DLGTEMPLATE *dlgtempl = DoLockDlgRes(hinst, (LPCWSTR)GetTemplateID());
-    CreateDialogIndirectParamW(hinst, dlgtempl, parent_hwnd,
-        (DLGPROC)WinDialog::DialogProc, (LONG_PTR)this);
+    CreateDialogIndirectParamW(hinst, dlgtempl, parent_hwnd, (DLGPROC)WinDialog::DialogProc, (LONG_PTR)this);
 }
 
 void WinDialog::Show()
@@ -86,14 +85,14 @@ INT_PTR CALLBACK WinDialog::DialogProc(HWND hwndDlg, UINT uMsg, WPARAM wParam, L
         SetWindowLongPtrW(hwndDlg, GWLP_USERDATA, lParam);
         if (lParam != NULL)
         {
-            dlg = (WinDialog*)lParam;
+            dlg = (WinDialog *)lParam;
             dlg->_hwnd = hwndDlg;
             return dlg->OnDialogEvent(uMsg, wParam, lParam);
         }
         return FALSE;
     default:
         // Retrieve a bound dialog object from HWND and call OnDialogEvent()
-        dlg = (WinDialog*)GetWindowLongPtrW(hwndDlg, GWLP_USERDATA);
+        dlg = (WinDialog *)GetWindowLongPtrW(hwndDlg, GWLP_USERDATA);
         if (dlg)
             return dlg->OnDialogEvent(uMsg, wParam, lParam);
         return FALSE;

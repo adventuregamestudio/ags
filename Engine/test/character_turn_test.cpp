@@ -83,9 +83,9 @@ TEST_F(CharacterTurning, ShorterWayIsTaken)
 {
     game.options[OPT_TURNORDERPRIORITY] = kScTurnOrder_Clockwise;
     // two steps clockwise: one loop between
-    EXPECT_EQ(std::vector<int>({1}), Turn(0, 2));
+    EXPECT_EQ(std::vector<int>({ 1 }), Turn(0, 2));
     // three steps the other way: anti-clockwise through two loops
-    EXPECT_EQ(std::vector<int>({1, 0}), Turn(2, 7));
+    EXPECT_EQ(std::vector<int>({ 1, 0 }), Turn(2, 7));
 }
 
 TEST_F(CharacterTurning, FaceDownPassesThroughDownFromEveryStart)

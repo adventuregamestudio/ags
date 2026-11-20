@@ -112,7 +112,7 @@ int CSCIDrawWindow(int xx, int yy, int wid, int hit)
     Bitmap *ds = prepare_gui_screen(xx, yy, wid, hit, true);
     oswi[drawit]->x = xx;
     oswi[drawit]->y = yy;
-    __my_wbutt(ds, 0, 0, wid - 1, hit - 1);    // wbutt goes outside its area
+    __my_wbutt(ds, 0, 0, wid - 1, hit - 1); // wbutt goes outside its area
     oswi[drawit]->oldtop = topwindowhandle;
     topwindowhandle = drawit;
     oswi[drawit]->handle = topwindowhandle;
@@ -132,17 +132,20 @@ void CSCIEraseWindow(int handl)
     clear_gui_screen();
 }
 
-int CSCIWaitMessage(CSCIMessage * cscim)
+int CSCIWaitMessage(CSCIMessage *cscim)
 {
-    for (auto &vobj : vobjs) {
-        if (vobj) {
+    for (auto &vobj : vobjs)
+    {
+        if (vobj)
+        {
             vobj->drawifneeded();
         }
     }
 
     prepare_gui_screen(win_x, win_y, win_width, win_height, true);
 
-    while (1) {
+    while (1)
+    {
         sys_evt_process_pending();
 
         update_audio_system_on_game_loop();
@@ -155,36 +158,47 @@ int CSCIWaitMessage(CSCIMessage * cscim)
         // therefore we cannot process all buffered key presses here
         // (unless the whole dialog system is rewritten).
         KeyInput ki;
-        if (run_service_key_controls(ki) && !play.IsIgnoringInput()) {
+        if (run_service_key_controls(ki) && !play.IsIgnoringInput())
+        {
             int keywas = ki.Key;
             int uchar = ki.UChar;
-            if (keywas == eAGSKeyCodeReturn) {
+            if (keywas == eAGSKeyCodeReturn)
+            {
                 cscim->id = finddefaultcontrol(CNF_DEFAULT);
                 cscim->code = CM_COMMAND;
-            } else if (keywas == eAGSKeyCodeEscape) {
+            }
+            else if (keywas == eAGSKeyCodeEscape)
+            {
                 cscim->id = finddefaultcontrol(CNF_CANCEL);
                 cscim->code = CM_COMMAND;
-            } else if ((uchar == 0) && (keywas < eAGSKeyCodeSpace) && (keywas != eAGSKeyCodeBackspace)) ;
-            else if ((keywas >= eAGSKeyCodeUpArrow) && (keywas <= eAGSKeyCodePageDown) && (finddefaultcontrol(CNT_LISTBOX) >= 0))
+            }
+            else if ((uchar == 0) && (keywas < eAGSKeyCodeSpace) && (keywas != eAGSKeyCodeBackspace))
+                ;
+            else if ((keywas >= eAGSKeyCodeUpArrow) && (keywas <= eAGSKeyCodePageDown) &&
+                (finddefaultcontrol(CNT_LISTBOX) >= 0))
                 vobjs[finddefaultcontrol(CNT_LISTBOX)]->processmessage(CTB_KEYPRESS, keywas, 0);
             else if (finddefaultcontrol(CNT_TEXTBOX) >= 0)
                 vobjs[finddefaultcontrol(CNT_TEXTBOX)]->processmessage(CTB_KEYPRESS, keywas, uchar);
 
-            if (cscim->id < 0) {
+            if (cscim->id < 0)
+            {
                 cscim->code = CM_KEYPRESS;
                 cscim->wParam = keywas;
             }
         }
 
         eAGSMouseButton mbut;
-        if (run_service_mb_controls(mbut) && (mbut > kMouseNone) && !play.IsIgnoringInput()) {
-            if (checkcontrols()) {
+        if (run_service_mb_controls(mbut) && (mbut > kMouseNone) && !play.IsIgnoringInput())
+        {
+            if (checkcontrols())
+            {
                 cscim->id = controlid;
                 cscim->code = CM_COMMAND;
             }
         }
 
-        if (smcode) {
+        if (smcode)
+        {
             cscim->code = smcode;
             cscim->id = controlid;
         }
@@ -210,26 +224,34 @@ int CSCICreateControl(int typeandflags, int xx, int yy, int wii, int hii, const 
     size_t usec = vobjs.size();
     vobjs.push_back({});
 
-    int type = typeandflags & 0x00ff;     // 256 control types
-    if (type == CNT_PUSHBUTTON) {
+    int type = typeandflags & 0x00ff; // 256 control types
+    if (type == CNT_PUSHBUTTON)
+    {
         if (wii == -1)
             wii = get_text_width(title, cbuttfont) + 20;
 
         vobjs[usec].reset(new MyPushButton(xx, yy, wii, hii, title));
-
-    } else if (type == CNT_LISTBOX) {
+    }
+    else if (type == CNT_LISTBOX)
+    {
         vobjs[usec].reset(new MyListBox(xx, yy, wii, hii, play.std_gui_textheight));
-    } else if (type == CNT_LABEL) {
+    }
+    else if (type == CNT_LABEL)
+    {
         vobjs[usec].reset(new MyLabel(xx, yy, wii, title, play.std_gui_textheight));
-    } else if (type == CNT_TEXTBOX) {
+    }
+    else if (type == CNT_TEXTBOX)
+    {
         vobjs[usec].reset(new MyTextBox(xx, yy, wii, title, play.std_gui_textheight));
-    } else {
+    }
+    else
+    {
         quit("Unknown control type requested");
     }
 
     vobjs[usec]->typeandflags = typeandflags;
     vobjs[usec]->wlevel = topwindowhandle;
-    vobjs[usec]->draw( get_gui_screen() );
+    vobjs[usec]->draw(get_gui_screen());
     return static_cast<int>(usec);
 }
 
@@ -255,9 +277,12 @@ int checkcontrols()
     const int my = ::mousey - win_y;
 
     smcode = 0;
-    for (int i = 0; static_cast<uint32_t>(i) < vobjs.size(); ++i) {
-        if (vobjs[i] != nullptr) {
-            if (vobjs[i]->mouseisinarea(mx, my)) {
+    for (int i = 0; static_cast<uint32_t>(i) < vobjs.size(); ++i)
+    {
+        if (vobjs[i] != nullptr)
+        {
+            if (vobjs[i]->mouseisinarea(mx, my))
+            {
                 controlid = i;
                 return vobjs[i]->pressedon(mx, my);
             }
@@ -268,7 +293,8 @@ int checkcontrols()
 
 int finddefaultcontrol(int flagmask)
 {
-    for (int i = 0; static_cast<uint32_t>(i) < vobjs.size(); ++i) {
+    for (int i = 0; static_cast<uint32_t>(i) < vobjs.size(); ++i)
+    {
         if (vobjs[i] == nullptr)
             continue;
 

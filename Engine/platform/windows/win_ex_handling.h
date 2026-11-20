@@ -18,8 +18,7 @@
 
 #if !AGS_PLATFORM_WINDOWS_MINGW
 void setup_malloc_handling();
-int  initialize_engine_with_exception_handling(
-    int (initialize_engine)(const AGS::Common::ConfigTree &startup_opts),
+int initialize_engine_with_exception_handling(int(initialize_engine)(const AGS::Common::ConfigTree &startup_opts),
     const AGS::Common::ConfigTree &startup_opts);
 #endif
 

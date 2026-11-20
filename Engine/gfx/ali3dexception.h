@@ -39,7 +39,8 @@ public:
 class Ali3DFullscreenLostException : public Ali3DException
 {
 public:
-    Ali3DFullscreenLostException() : Ali3DException("Direct3D device is lost")
+    Ali3DFullscreenLostException()
+        : Ali3DException("Direct3D device is lost")
     {
     }
 };

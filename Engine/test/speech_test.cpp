@@ -22,9 +22,8 @@
 
 TEST(Speech, SkipStyleRoundTrip)
 {
-    const SkipSpeechStyle styles[] = {kSkipSpeechNone, kSkipSpeechKeyMouseTime, kSkipSpeechKeyTime,
-                                      kSkipSpeechTime, kSkipSpeechKeyMouse,     kSkipSpeechMouseTime,
-                                      kSkipSpeechKey,  kSkipSpeechMouse};
+    const SkipSpeechStyle styles[] = { kSkipSpeechNone, kSkipSpeechKeyMouseTime, kSkipSpeechKeyTime, kSkipSpeechTime,
+        kSkipSpeechKeyMouse, kSkipSpeechMouseTime, kSkipSpeechKey, kSkipSpeechMouse };
     for (SkipSpeechStyle style : styles)
     {
         EXPECT_EQ(style, internal_skip_speech_to_user(user_to_internal_skip_speech(style))) << "style " << style;

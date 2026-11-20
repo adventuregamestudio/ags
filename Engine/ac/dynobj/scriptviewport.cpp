@@ -18,14 +18,17 @@
 
 using namespace AGS::Common;
 
-ScriptViewport::ScriptViewport(int id) : _id(id) {}
+ScriptViewport::ScriptViewport(int id)
+    : _id(id)
+{
+}
 
 const char *ScriptViewport::GetType()
 {
     return "Viewport";
 }
 
-int ScriptViewport::Dispose(void* /*address*/, bool /*force*/)
+int ScriptViewport::Dispose(void * /*address*/, bool /*force*/)
 {
     // Note that ScriptViewport is a reference to actual Viewport object,
     // and this deletes the reference, while viewport may remain in GameState.
@@ -33,12 +36,12 @@ int ScriptViewport::Dispose(void* /*address*/, bool /*force*/)
     return 1;
 }
 
-size_t ScriptViewport::CalcSerializeSize(const void* /*address*/)
+size_t ScriptViewport::CalcSerializeSize(const void * /*address*/)
 {
     return sizeof(int32_t);
 }
 
-void ScriptViewport::Serialize(const void* /*address*/, Stream *out)
+void ScriptViewport::Serialize(const void * /*address*/, Stream *out)
 {
     out->WriteInt32(_id);
 }

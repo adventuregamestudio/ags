@@ -42,8 +42,10 @@ FileBasedAGSDebugger::FileBasedAGSDebugger(const String &config)
             directory = kv.second;
     }
     _sentMessageFile = Path::ConcatPaths(directory, String::FromFormat(SentMessageFileName, instance_token.GetCStr()));
-    _sentMessagePartFile = Path::ConcatPaths(directory, String::FromFormat(SentMessagePartFileName, instance_token.GetCStr()));
-    _receivedMessageFile = Path::ConcatPaths(directory, String::FromFormat(ReceivedMessageFileName, instance_token.GetCStr()));
+    _sentMessagePartFile =
+        Path::ConcatPaths(directory, String::FromFormat(SentMessagePartFileName, instance_token.GetCStr()));
+    _receivedMessageFile =
+        Path::ConcatPaths(directory, String::FromFormat(ReceivedMessageFileName, instance_token.GetCStr()));
 }
 
 bool FileBasedAGSDebugger::Initialize()
@@ -59,7 +61,7 @@ void FileBasedAGSDebugger::Shutdown()
 {
 }
 
-bool FileBasedAGSDebugger::SendMessageToEditor(const char *message) 
+bool FileBasedAGSDebugger::SendMessageToEditor(const char *message)
 {
     while (File::IsFile(_sentMessageFile))
     {

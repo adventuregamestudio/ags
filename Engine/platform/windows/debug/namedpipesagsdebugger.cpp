@@ -46,8 +46,7 @@ bool NamedPipesAGSDebugger::Initialize()
     MultiByteToWideChar(CP_UTF8, 0, pipeNameBuffer, -1, wpipeNameBuf, MAX_PATH_SZ);
     _hPipeReading = CreateFileW(wpipeNameBuf, GENERIC_READ, 0, NULL, OPEN_EXISTING, 0, NULL);
 
-    if ((_hPipeReading == INVALID_HANDLE_VALUE) ||
-        (_hPipeSending == INVALID_HANDLE_VALUE))
+    if ((_hPipeReading == INVALID_HANDLE_VALUE) || (_hPipeSending == INVALID_HANDLE_VALUE))
         return false;
 
     return true;
@@ -63,10 +62,10 @@ void NamedPipesAGSDebugger::Shutdown()
     }
 }
 
-bool NamedPipesAGSDebugger::SendMessageToEditor(const char *message) 
+bool NamedPipesAGSDebugger::SendMessageToEditor(const char *message)
 {
     DWORD bytesWritten;
-    return (WriteFile(_hPipeSending, message, strlen(message), &bytesWritten, NULL ) != 0);
+    return (WriteFile(_hPipeSending, message, strlen(message), &bytesWritten, NULL) != 0);
 }
 
 bool NamedPipesAGSDebugger::IsMessageAvailable()

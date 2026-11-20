@@ -24,11 +24,11 @@ namespace AGS
 {
 namespace Engine
 {
-    
+
 // LockedObjectPtr wraps an object pointer guarded by a mutex lock.
 // Unlocks the mutex on destruction (e.g. when going out of scope).
 // Optionally accepts a condition variable, sends notification on destruction.
-template <typename T>
+template<typename T>
 class LockedObjectPtr
 {
 public:
@@ -54,10 +54,10 @@ public:
     }
 
     operator bool() const { return _object != nullptr; }
-    const T *operator ->() const { return _object; }
-    T *operator ->() { return _object; }
-    const T &operator *() const { return *_object; }
-    T &operator *() { return *_object; }
+    const T *operator->() const { return _object; }
+    T *operator->() { return _object; }
+    const T &operator*() const { return *_object; }
+    T &operator*() { return *_object; }
 
 private:
     T *_object = nullptr;

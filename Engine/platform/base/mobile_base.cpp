@@ -53,7 +53,7 @@ void ResetConfiguration(MobileSetup &setup)
 
 // Reads config from a given file; pass nullptr instead of filename
 // to perform a config reset (all variables will get default values)
-bool ReadConfiguration(MobileSetup &setup, const char* filename, bool read_everything)
+bool ReadConfiguration(MobileSetup &setup, const char *filename, bool read_everything)
 {
     ConfigTree cfg;
     if (filename && !IniUtil::Read(filename, cfg))
@@ -146,7 +146,7 @@ void ApplyEngineConfiguration(const MobileSetup &setup, ConfigTree &cfg)
     //    * 1 - relative mouse touch controls
     //    * 0 - direct touch mouse control
     CfgWriteInt(cfg, "touch", "emul_mouse_relative", setup.mouse_control_mode);
-    CfgWriteFloat(cfg, "mouse", "speed", (float)std::max(setup.mouse_speed, 1)/10.f);
+    CfgWriteFloat(cfg, "mouse", "speed", (float)std::max(setup.mouse_speed, 1) / 10.f);
 
     // translations
     CfgWriteString(cfg, "language", "translation", setup.translation);

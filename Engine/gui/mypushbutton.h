@@ -19,11 +19,11 @@
 
 struct MyPushButton : public NewControl
 {
-  AGS::Common::String text;
-  MyPushButton(int xx, int yy, int wi, int hi, const char *tex);
-  void draw(Common::Bitmap *ds) override;
-  int pressedon(int mx, int my) override;
-  int processmessage(int mcode, int wParam, intptr_t ipParam) override;
+    AGS::Common::String text;
+    MyPushButton(int xx, int yy, int wi, int hi, const char *tex);
+    void draw(Common::Bitmap *ds) override;
+    int pressedon(int mx, int my) override;
+    int processmessage(int mcode, int wParam, intptr_t ipParam) override;
 };
 
 #endif // __AC_PUSHBUTTON_H

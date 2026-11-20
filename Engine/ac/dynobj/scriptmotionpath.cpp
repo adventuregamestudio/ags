@@ -32,9 +32,7 @@ bool ScriptMotionPath::IsValid() const
 
 MoveList *ScriptMotionPath::GetMoveList() const
 {
-    return _moveListID == 0 ?
-        nullptr :
-        get_movelist(_moveListID);
+    return _moveListID == 0 ? nullptr : get_movelist(_moveListID);
 }
 
 void ScriptMotionPath::Invalidate()

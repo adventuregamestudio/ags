@@ -18,13 +18,13 @@
 
 const AGS::Symbol AGS::SrcList::kEOF = 0;
 
-static int currentline;  
+static int currentline;
 
 AGS::LineHandler::LineHandler()
     : _sections()
     , _lineStartTable()
-    , _cacheLineStart(1)    // Invalidate the cache
-    , _cacheLineEnd(0)      // Invalidate the cache
+    , _cacheLineStart(1) // Invalidate the cache
+    , _cacheLineEnd(0)   // Invalidate the cache
     , _cacheSectionLine({})
 {
     _sections.push_back("");
@@ -148,7 +148,7 @@ void AGS::SrcList::SkipTo(SymbolList const &stoplist)
     for (; !ReachedEOF(); GetNext())
     {
         // Note that the scanner/tokenizer has already verified
-        // that all opening symbols get closed and 
+        // that all opening symbols get closed and
         // that we don't have (...] or similar in the input
         Symbol const next_sym = PeekNext();
         switch (next_sym)
@@ -165,7 +165,6 @@ void AGS::SrcList::SkipTo(SymbolList const &stoplist)
             if (--delimeter_nesting_depth < 0)
                 return;
             continue;
-
         }
         if (0 < delimeter_nesting_depth)
             continue;

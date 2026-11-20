@@ -90,12 +90,13 @@ static Common::String ReadScriptNameOf(AGF::EntityParser &parser, const char *xm
 TEST(AGFReader, AudioClipInheritsFolderSettings)
 {
     // A folder keeps its settings in a child element of its own name (AudioClipFolder(XmlNode))
-    const char *xml = "<AudioClipFolder Name=\"Music\"><SubFolders /><AudioClips><AudioClip>"
-                      "<DefaultPriority>Inherit</DefaultPriority><DefaultRepeat>Inherit</DefaultRepeat>"
-                      "<DefaultVolume>-1</DefaultVolume><ID>0</ID><ScriptName>aTheme</ScriptName>"
-                      "</AudioClip></AudioClips>"
-                      "<AudioClipFolder><DefaultPriority>High</DefaultPriority><DefaultRepeat>True</DefaultRepeat>"
-                      "<DefaultVolume>70</DefaultVolume></AudioClipFolder></AudioClipFolder>";
+    const char *xml =
+        "<AudioClipFolder Name=\"Music\"><SubFolders /><AudioClips><AudioClip>"
+        "<DefaultPriority>Inherit</DefaultPriority><DefaultRepeat>Inherit</DefaultRepeat>"
+        "<DefaultVolume>-1</DefaultVolume><ID>0</ID><ScriptName>aTheme</ScriptName>"
+        "</AudioClip></AudioClips>"
+        "<AudioClipFolder><DefaultPriority>High</DefaultPriority><DefaultRepeat>True</DefaultRepeat>"
+        "<DefaultVolume>70</DefaultVolume></AudioClipFolder></AudioClipFolder>";
     tinyxml2::XMLDocument doc;
     ASSERT_EQ(tinyxml2::XML_SUCCESS, doc.Parse(xml));
     AGF::AudioClip parser;
@@ -140,58 +141,50 @@ TEST(AGFReader, EntityScriptNames)
     AGF::InventoryItem item;
     AGF::View view;
     EXPECT_STREQ("dDialog1",
-                 ReadScriptNameOf(dialog, "<Dialog><ID>0</ID><ScriptName>dDialog1</ScriptName></Dialog>").GetCStr());
-    EXPECT_STREQ(
-        "Button2",
+        ReadScriptNameOf(dialog, "<Dialog><ID>0</ID><ScriptName>dDialog1</ScriptName></Dialog>").GetCStr());
+    EXPECT_STREQ("Button2",
         ReadScriptNameOf(control, "<GUIButton><ID>1</ID><ScriptName>Button2</ScriptName></GUIButton>").GetCStr());
-    EXPECT_STREQ("iKey", ReadScriptNameOf(item, "<InventoryItem><ID>1</ID><DisplayName /><ScriptName>iKey</ScriptName>"
-                                                "</InventoryItem>")
-                             .GetCStr());
+    EXPECT_STREQ("iKey",
+        ReadScriptNameOf(item,
+            "<InventoryItem><ID>1</ID><DisplayName /><ScriptName>iKey</ScriptName>"
+            "</InventoryItem>")
+            .GetCStr());
     EXPECT_STREQ("VWALK", ReadScriptNameOf(view, "<View><ID>2</ID><ScriptName>VWALK</ScriptName></View>").GetCStr());
 }
 
 TEST(AGFReader, EnumReadSkipSpeech)
 {
-    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOrKeyboardOrTimer,
-        AGF::ReadSkipSpeech("MouseOrKeyboardOrTimer"));
-    EXPECT_EQ(DataUtil::kSkipSpeech_KeyboardOrTimer,
-        AGF::ReadSkipSpeech("KeyboardOnly"));
-    EXPECT_EQ(DataUtil::kSkipSpeech_TimerOnly,
-        AGF::ReadSkipSpeech("TimerOnly"));
-    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOrKeyboard,
-        AGF::ReadSkipSpeech("MouseOrKeyboard"));
-    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOrTimer,
-        AGF::ReadSkipSpeech("MouseOnly"));
-    EXPECT_EQ(DataUtil::kSkipSpeech_KeyboardOnly,
-        AGF::ReadSkipSpeech("KeyboardOnlyStrict"));
-    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOnly,
-        AGF::ReadSkipSpeech("MouseOnlyStrict"));
-    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOrKeyboardOrTimer,
-        AGF::ReadSkipSpeech("NotARealValue"));
+    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOrKeyboardOrTimer, AGF::ReadSkipSpeech("MouseOrKeyboardOrTimer"));
+    EXPECT_EQ(DataUtil::kSkipSpeech_KeyboardOrTimer, AGF::ReadSkipSpeech("KeyboardOnly"));
+    EXPECT_EQ(DataUtil::kSkipSpeech_TimerOnly, AGF::ReadSkipSpeech("TimerOnly"));
+    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOrKeyboard, AGF::ReadSkipSpeech("MouseOrKeyboard"));
+    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOrTimer, AGF::ReadSkipSpeech("MouseOnly"));
+    EXPECT_EQ(DataUtil::kSkipSpeech_KeyboardOnly, AGF::ReadSkipSpeech("KeyboardOnlyStrict"));
+    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOnly, AGF::ReadSkipSpeech("MouseOnlyStrict"));
+    EXPECT_EQ(DataUtil::kSkipSpeech_MouseOrKeyboardOrTimer, AGF::ReadSkipSpeech("NotARealValue"));
 }
 
 TEST(AGFReader, EnumReadLipSyncType)
 {
     EXPECT_EQ(DataUtil::kLipSync_None, AGF::ReadLipSyncType("None"));
     EXPECT_EQ(DataUtil::kLipSync_Text, AGF::ReadLipSyncType("Text"));
-    EXPECT_EQ(DataUtil::kLipSync_PamelaVoiceFiles,
-        AGF::ReadLipSyncType("PamelaVoiceFiles"));
-    EXPECT_EQ(DataUtil::kLipSync_None,
-        AGF::ReadLipSyncType("NotARealValue"));
+    EXPECT_EQ(DataUtil::kLipSync_PamelaVoiceFiles, AGF::ReadLipSyncType("PamelaVoiceFiles"));
+    EXPECT_EQ(DataUtil::kLipSync_None, AGF::ReadLipSyncType("NotARealValue"));
 }
 
 TEST(AGFReader, GlobalVariablesMayBeArrays)
 {
     tinyxml2::XMLDocument doc;
-    ASSERT_EQ(tinyxml2::XML_SUCCESS, doc.Parse(
-        "<Game><GlobalVariables><Variables>"
-        "<GlobalVariable><ArraySize>0</ArraySize><ArrayType>None</ArrayType><DefaultValue>True</DefaultValue>"
-        "<Name>flag</Name><Type>bool</Type></GlobalVariable>"
-        "<GlobalVariable><ArraySize>5</ArraySize><ArrayType>Array</ArrayType><DefaultValue></DefaultValue>"
-        "<Name>list</Name><Type>int</Type></GlobalVariable>"
-        "<GlobalVariable><ArraySize>0</ArraySize><ArrayType>DynamicArray</ArrayType><DefaultValue>x</DefaultValue>"
-        "<Name>names</Name><Type>String</Type></GlobalVariable>"
-        "</Variables></GlobalVariables></Game>"));
+    ASSERT_EQ(tinyxml2::XML_SUCCESS,
+        doc.Parse(
+            "<Game><GlobalVariables><Variables>"
+            "<GlobalVariable><ArraySize>0</ArraySize><ArrayType>None</ArrayType><DefaultValue>True</DefaultValue>"
+            "<Name>flag</Name><Type>bool</Type></GlobalVariable>"
+            "<GlobalVariable><ArraySize>5</ArraySize><ArrayType>Array</ArrayType><DefaultValue></DefaultValue>"
+            "<Name>list</Name><Type>int</Type></GlobalVariable>"
+            "<GlobalVariable><ArraySize>0</ArraySize><ArrayType>DynamicArray</ArrayType><DefaultValue>x</DefaultValue>"
+            "<Name>names</Name><Type>String</Type></GlobalVariable>"
+            "</Variables></GlobalVariables></Game>"));
     std::vector<DataUtil::Variable> vars;
     AGF::ReadGlobalVariables(vars, doc.RootElement());
     ASSERT_EQ(3u, vars.size());
@@ -200,22 +193,23 @@ TEST(AGFReader, GlobalVariablesMayBeArrays)
     EXPECT_STREQ("import bool flag;\nimport int list[5];\nimport String names[];\n",
         DataUtil::MakeVariablesScriptHeader(vars).GetCStr());
     EXPECT_STREQ("bool flag = true;\nexport flag;\nint list[5];\nexport list;\nString names[];\nexport names;\n"
-        "function game_start() {\n}\n",
+                 "function game_start() {\n}\n",
         DataUtil::MakeVariablesScriptBody(vars).GetCStr());
 }
 
 TEST(AGFReader, CharacterAGS4Properties)
 {
     tinyxml2::XMLDocument doc;
-    ASSERT_EQ(tinyxml2::XML_SUCCESS, doc.Parse(
-        "<Characters>"
-        "<Character><BlendMode>Add</BlendMode><DisplayName>Ego</DisplayName><Enabled>False</Enabled>"
-        "<GraphicAnchor>0.25, 2</GraphicAnchor><GraphicOffset>3, -4</GraphicOffset><ID>0</ID>"
-        "<Interactions><Event Index=\"0\">cEgo_Look</Event></Interactions><OnAnyClick>cEgo_AnyClick</OnAnyClick>"
-        "<ScriptModule>Ego.asc</ScriptModule><ScriptName>cEgo</ScriptName><SpeechColor>0xFFA8A8A8</SpeechColor>"
-        "<Visible>False</Visible></Character>"
-        "<Character><ID>1</ID><ScriptName>cOther</ScriptName></Character>"
-        "</Characters>"));
+    ASSERT_EQ(tinyxml2::XML_SUCCESS,
+        doc.Parse(
+            "<Characters>"
+            "<Character><BlendMode>Add</BlendMode><DisplayName>Ego</DisplayName><Enabled>False</Enabled>"
+            "<GraphicAnchor>0.25, 2</GraphicAnchor><GraphicOffset>3, -4</GraphicOffset><ID>0</ID>"
+            "<Interactions><Event Index=\"0\">cEgo_Look</Event></Interactions><OnAnyClick>cEgo_AnyClick</OnAnyClick>"
+            "<ScriptModule>Ego.asc</ScriptModule><ScriptName>cEgo</ScriptName><SpeechColor>0xFFA8A8A8</SpeechColor>"
+            "<Visible>False</Visible></Character>"
+            "<Character><ID>1</ID><ScriptName>cOther</ScriptName></Character>"
+            "</Characters>"));
     AGF::Character parser;
     DataUtil::CharacterData ego;
     parser.ReadAllData(doc.RootElement()->FirstChildElement("Character"), ego);
@@ -248,22 +242,23 @@ TEST(AGFReader, CharacterAGS4Properties)
 TEST(AGFReader, OtherEntitiesAGS4Properties)
 {
     tinyxml2::XMLDocument doc;
-    ASSERT_EQ(tinyxml2::XML_SUCCESS, doc.Parse(
-        "<Game>"
-        "<MouseCursor><CreateEvent>True</CreateEvent><ID>4</ID><Name>Use</Name><StandardRole>UseInv</StandardRole>"
-        "</MouseCursor>"
-        "<InventoryItem><DisplayName>Key</DisplayName><HotspotAlignment>BottomRight</HotspotAlignment><ID>1</ID>"
-        "<OnAnyClick>iKey_AnyClick</OnAnyClick><ScriptName>iKey</ScriptName></InventoryItem>"
-        "<View><ID>1</ID><Loops><Loop><Frames>"
-        "<ViewFrame><Delay>2</Delay><EventName>step</EventName><Flip>Both</Flip><Image>-1</Image>"
-        "<XOffset>2</XOffset><YOffset>-3</YOffset></ViewFrame>"
-        "</Frames></Loop></Loops><ScriptName>VEGO</ScriptName></View>"
-        "<Sprites><Sprite Slot=\"1\"><Source><ImportColorDepth>Indexed8Bit</ImportColorDepth></Source></Sprite>"
-        "<Sprite Slot=\"2\"><Source><ImportColorDepth>GameDefault</ImportColorDepth></Source></Sprite></Sprites>"
-        "<Font><FontFileName>Fonts/Arial.ttf</FontFileName><ID>3</ID><Name>Arial</Name></Font>"
-        "<FontFiles><FontFile><FileName>Fonts/Arial.ttf</FileName><SourceFilename>C:/Arial.ttf</SourceFilename>"
-        "</FontFile><FontFile><FileName /></FontFile></FontFiles>"
-        "</Game>"));
+    ASSERT_EQ(tinyxml2::XML_SUCCESS,
+        doc.Parse(
+            "<Game>"
+            "<MouseCursor><CreateEvent>True</CreateEvent><ID>4</ID><Name>Use</Name><StandardRole>UseInv</StandardRole>"
+            "</MouseCursor>"
+            "<InventoryItem><DisplayName>Key</DisplayName><HotspotAlignment>BottomRight</HotspotAlignment><ID>1</ID>"
+            "<OnAnyClick>iKey_AnyClick</OnAnyClick><ScriptName>iKey</ScriptName></InventoryItem>"
+            "<View><ID>1</ID><Loops><Loop><Frames>"
+            "<ViewFrame><Delay>2</Delay><EventName>step</EventName><Flip>Both</Flip><Image>-1</Image>"
+            "<XOffset>2</XOffset><YOffset>-3</YOffset></ViewFrame>"
+            "</Frames></Loop></Loops><ScriptName>VEGO</ScriptName></View>"
+            "<Sprites><Sprite Slot=\"1\"><Source><ImportColorDepth>Indexed8Bit</ImportColorDepth></Source></Sprite>"
+            "<Sprite Slot=\"2\"><Source><ImportColorDepth>GameDefault</ImportColorDepth></Source></Sprite></Sprites>"
+            "<Font><FontFileName>Fonts/Arial.ttf</FontFileName><ID>3</ID><Name>Arial</Name></Font>"
+            "<FontFiles><FontFile><FileName>Fonts/Arial.ttf</FileName><SourceFilename>C:/Arial.ttf</SourceFilename>"
+            "</FontFile><FontFile><FileName /></FontFile></FontFiles>"
+            "</Game>"));
     AGF::DocElem root = doc.RootElement();
 
     DataUtil::CursorData cursor;
@@ -362,7 +357,7 @@ const char *kPropertiesAndInteractions = R"xml(
     </Interactions>
 )xml";
 
-template <typename TData>
+template<typename TData>
 void ExpectPropertiesAndInteractions(const TData &data)
 {
     ASSERT_EQ(2u, data.Properties.size());
@@ -1295,7 +1290,8 @@ std::string Control(const char *tag, const char *name, const char *specific)
         <Visible>False</Visible>
         <Width>30</Width>
         <ZOrder>3</ZOrder>
-        <ScriptName>)xml" + name + "</ScriptName><Name>" + name + "</Name>" + specific + "</" + tag + ">";
+        <ScriptName>)xml" +
+        name + "</ScriptName><Name>" + name + "</Name>" + specific + "</" + tag + ">";
 }
 
 void ExpectCommonControlData(const DataUtil::GUIControlData &data, const char *name)
@@ -1552,25 +1548,25 @@ TEST_F(AGFReaderBlocks, GUIControlTextAlignmentNames)
         FrameAlignment Expected;
     };
     const AlignmentCase cases[] = {
-        {"TopLeft", kAlignTopLeft},
-        {"TopCenter", kAlignTopCenter},
-        {"TopRight", kAlignTopRight},
-        {"MiddleLeft", kAlignMiddleLeft},
-        {"MiddleCenter", kAlignMiddleCenter},
-        {"MiddleRight", kAlignMiddleRight},
-        {"BottomLeft", kAlignBottomLeft},
-        {"BottomCenter", kAlignBottomCenter},
-        {"BottomRight", kAlignBottomRight},
-        {"Left", kAlignTopLeft},
-        {"Center", kAlignTopCenter},
-        {"Right", kAlignTopRight},
-        {"Centre", kAlignMiddleCenter},
+        { "TopLeft", kAlignTopLeft },
+        { "TopCenter", kAlignTopCenter },
+        { "TopRight", kAlignTopRight },
+        { "MiddleLeft", kAlignMiddleLeft },
+        { "MiddleCenter", kAlignMiddleCenter },
+        { "MiddleRight", kAlignMiddleRight },
+        { "BottomLeft", kAlignBottomLeft },
+        { "BottomCenter", kAlignBottomCenter },
+        { "BottomRight", kAlignBottomRight },
+        { "Left", kAlignTopLeft },
+        { "Center", kAlignTopCenter },
+        { "Right", kAlignTopRight },
+        { "Centre", kAlignMiddleCenter },
     };
     AGF::GUIControl parser;
     for (size_t i = 0; i < sizeof(cases) / sizeof(cases[0]); ++i)
     {
-        const std::string xml = std::string("<GUILabel><TextAlignment>") + cases[i].Name +
-            "</TextAlignment></GUILabel>";
+        const std::string xml =
+            std::string("<GUILabel><TextAlignment>") + cases[i].Name + "</TextAlignment></GUILabel>";
         AGF::DocElem elem = Parse(xml.c_str());
         ASSERT_TRUE(elem != nullptr);
         DataUtil::GUILabelData label;
@@ -1871,7 +1867,7 @@ TEST_F(AGFReaderBlocks, Rooms)
       </UnloadedRoomFolder>
     </Rooms></Game>)xml");
     ASSERT_TRUE(game != nullptr);
-    std::vector<std::pair<int, AGS::Common::String> > rooms;
+    std::vector<std::pair<int, AGS::Common::String>> rooms;
     AGF::ReadRoomList(rooms, game);
     ASSERT_EQ(3u, rooms.size());
     EXPECT_EQ(1, rooms[0].first);
@@ -2137,8 +2133,8 @@ TEST_F(AGFReaderBlocks, GUIListGivesGUIsAndControls)
     AGF::GUIControl control;
     std::vector<DataUtil::EntityRef> refs = ReadRefs(controls, control, elems[0]);
     ASSERT_EQ(6u, refs.size());
-    const char *names[] = {"btnPlay", "lblInfo", "invAll", "lstGames", "sldVol", "txtName"};
-    const char *types[] = {"Button", "Label", "InvWindow", "ListBox", "Slider", "TextBox"};
+    const char *names[] = { "btnPlay", "lblInfo", "invAll", "lstGames", "sldVol", "txtName" };
+    const char *types[] = { "Button", "Label", "InvWindow", "ListBox", "Slider", "TextBox" };
     for (size_t i = 0; i < refs.size(); ++i)
     {
         EXPECT_EQ(static_cast<int>(i), refs[i].ID);
@@ -2172,7 +2168,7 @@ TEST_F(AGFReaderBlocks, MissingListsGiveNoEntities)
     AGF::Views views;
     AGF::View view;
     EXPECT_EQ(0u, ReadRefs(views, view, game).size());
-    std::vector<std::pair<int, AGS::Common::String> > rooms;
+    std::vector<std::pair<int, AGS::Common::String>> rooms;
     AGF::ReadRoomList(rooms, game);
     EXPECT_EQ(0u, rooms.size());
     std::vector<DataUtil::SpriteData> sprites;

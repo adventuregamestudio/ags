@@ -37,7 +37,7 @@ const char *ROOM_XML_LATEST_VERSION = "4.0.0.27";
 //-----------------------------------------------------------------------------
 
 // Checks that every child element is one of the known properties
-template <size_t N>
+template<size_t N>
 static HError CheckProperties(DocElem elem, const char *const (&properties)[N])
 {
     for (DocElem child = elem->FirstChildElement(); child; child = child->NextSiblingElement())
@@ -54,7 +54,7 @@ static HError CheckProperties(DocElem elem, const char *const (&properties)[N])
         if (!known)
             return new Error(String::FromFormat("Unknown element <%s> in <%s> at line %d; this project may need a "
                                                 "newer version of the tools",
-                                                child->Name(), elem->Name(), child->GetLineNum()));
+                child->Name(), elem->Name(), child->GetLineNum()));
     }
     return HError::None();
 }
@@ -64,7 +64,7 @@ static HError CheckElementName(DocElem elem, const char *class_name)
 {
     if (std::strcmp(elem->Name(), class_name) != 0)
         return new Error(String::FromFormat("Unknown element <%s> at line %d, <%s> expected", elem->Name(),
-                                            elem->GetLineNum(), class_name));
+            elem->GetLineNum(), class_name));
     return HError::None();
 }
 
@@ -75,7 +75,7 @@ static HError CheckScriptName(DocElem elem, const String &name)
     {
         if ((c == name.GetCStr() && std::isdigit(static_cast<unsigned char>(*c))) || !StrUtil::IsScriptWordChar(*c))
             return new Error(String::FromFormat("Invalid script name \"%s\" in <%s> at line %d", name.GetCStr(),
-                                                elem->Name(), elem->GetLineNum()));
+                elem->Name(), elem->GetLineNum()));
     }
     return HError::None();
 }
@@ -86,7 +86,7 @@ static std::vector<DocElem> GetXmlChildren(DocElem root, const char *list_name, 
     std::vector<DocElem> items;
     DocElem list = root->FirstChildElement(list_name);
     for (DocElem item = list ? list->FirstChildElement() : nullptr; item && items.size() < max_limit;
-         item = item->NextSiblingElement())
+        item = item->NextSiblingElement())
         items.push_back(item);
     return items;
 }
@@ -95,7 +95,7 @@ static std::vector<DocElem> GetXmlChildren(DocElem root, const char *list_name, 
 // the first is kept (names compare case-insensitively)
 static HError ReadProperties(DocElem elem, std::vector<CustomPropertyValue> &props)
 {
-    static const char *const kCustomPropertyElements[] = {"Name", "Value"};
+    static const char *const kCustomPropertyElements[] = { "Name", "Value" };
     props.clear();
     DocElem list = elem->FirstChildElement("Properties");
     for (DocElem prop = list ? list->FirstChildElement() : nullptr; prop; prop = prop->NextSiblingElement())
@@ -109,8 +109,8 @@ static HError ReadProperties(DocElem elem, std::vector<CustomPropertyValue> &pro
         CustomPropertyValue value;
         value.Name = ValueParser::ReadString(prop, "Name");
         value.Value = ValueParser::ReadString(prop, "Value");
-        const bool dup = std::any_of(props.begin(), props.end(), [&value](const CustomPropertyValue &p)
-                                     { return p.Name.CompareNoCase(value.Name) == 0; });
+        const bool dup = std::any_of(props.begin(), props.end(),
+            [&value](const CustomPropertyValue &p) { return p.Name.CompareNoCase(value.Name) == 0; });
         if (!dup)
             props.push_back(value);
     }
@@ -146,12 +146,12 @@ static void ReadInteractions(DocElem elem, InteractionsXml &inter)
 // Reads a <RoomObject>
 static HError ReadRoomObject(DocElem elem, RoomObjectXml &obj)
 {
-    static const char *const kRoomObjectElements[] = {
-        "Baseline", "BlendMode", "BlockingRectangle", "Clickable", "DisplayName", "Enabled", "GraphicAnchor",
-        "GraphicOffset", "Image", "OnAnyClick", "OnFrameEvent", "Properties", "ScriptName", "Solid", "StartX",
-        "StartY", "Transparency", "UseRoomAreaLighting", "UseRoomAreaScaling", "Visible", "Interactions",
+    static const char *const kRoomObjectElements[] = { "Baseline", "BlendMode", "BlockingRectangle", "Clickable",
+        "DisplayName", "Enabled", "GraphicAnchor", "GraphicOffset", "Image", "OnAnyClick", "OnFrameEvent", "Properties",
+        "ScriptName", "Solid", "StartX", "StartY", "Transparency", "UseRoomAreaLighting", "UseRoomAreaScaling",
+        "Visible", "Interactions",
         // obsolete names, in older room formats
-        "Description", "Name"};
+        "Description", "Name" };
     HError err = CheckElementName(elem, "RoomObject");
     if (!err)
         return err;
@@ -162,13 +162,13 @@ static HError ReadRoomObject(DocElem elem, RoomObjectXml &obj)
     obj.Baseline = ValueParser::ReadInt(elem, "Baseline");
     obj.BlendMode = ReadBlendMode(ValueParser::ReadString(elem, "BlendMode"));
     std::sscanf(ValueParser::ReadString(elem, "BlockingRectangle", "0,0,0,0"), "%d,%d,%d,%d", &obj.BlockingX,
-                &obj.BlockingY, &obj.BlockingWidth, &obj.BlockingHeight);
+        &obj.BlockingY, &obj.BlockingWidth, &obj.BlockingHeight);
     obj.Clickable = ValueParser::ReadBool(elem, "Clickable", true);
     obj.DisplayName = ValueParser::ReadString(elem, "DisplayName", ValueParser::ReadString(elem, "Description"));
     obj.Enabled = ValueParser::ReadBool(elem, "Enabled", true);
     obj.GraphicAnchor = ReadGraphicAnchor(ValueParser::ReadString(elem, "GraphicAnchor"), Pointf(0.f, 1.f));
     std::sscanf(ValueParser::ReadString(elem, "GraphicOffset", "0,0"), "%d,%d", &obj.GraphicOffset.X,
-                &obj.GraphicOffset.Y);
+        &obj.GraphicOffset.Y);
     obj.Image = std::max(ValueParser::ReadInt(elem, "Image"), 0); // a negative sprite number reads as 0
     obj.OnAnyClick = ValueParser::ReadString(elem, "OnAnyClick");
     obj.OnFrameEvent = ValueParser::ReadString(elem, "OnFrameEvent");
@@ -194,11 +194,10 @@ static HError ReadRoomObject(DocElem elem, RoomObjectXml &obj)
 // Reads a <RoomHotspot>
 static HError ReadRoomHotspot(DocElem elem, RoomHotspotXml &hotspot)
 {
-    static const char *const kRoomHotspotElements[] = {
-        "DisplayName", "OnAnyClick", "OnMouseMove", "OnWalkOn", "Properties", "ScriptName", "WalkToPoint",
-        "Interactions",
+    static const char *const kRoomHotspotElements[] = { "DisplayName", "OnAnyClick", "OnMouseMove", "OnWalkOn",
+        "Properties", "ScriptName", "WalkToPoint", "Interactions",
         // obsolete names, in older room formats
-        "Description", "Name"};
+        "Description", "Name" };
     HError err = CheckElementName(elem, "RoomHotspot");
     if (!err)
         return err;
@@ -218,7 +217,7 @@ static HError ReadRoomHotspot(DocElem elem, RoomHotspotXml &hotspot)
     if (!err)
         return err;
     std::sscanf(ValueParser::ReadString(elem, "WalkToPoint", "0,0"), "%d,%d", &hotspot.WalkToPoint.X,
-                &hotspot.WalkToPoint.Y);
+        &hotspot.WalkToPoint.Y);
     ReadInteractions(elem, hotspot.Interactions);
     return HError::None();
 }
@@ -226,9 +225,8 @@ static HError ReadRoomHotspot(DocElem elem, RoomHotspotXml &hotspot)
 // Reads a <RoomWalkableArea>
 static HError ReadRoomWalkableArea(DocElem elem, RoomWalkableAreaXml &area)
 {
-    static const char *const kRoomWalkableAreaElements[] = {
-        "AreaSpecificView", "FaceDirectionRatio", "MaxScalingLevel", "MinScalingLevel", "Properties",
-        "ScalingLevel", "ScriptName", "UseContinuousScaling"};
+    static const char *const kRoomWalkableAreaElements[] = { "AreaSpecificView", "FaceDirectionRatio",
+        "MaxScalingLevel", "MinScalingLevel", "Properties", "ScalingLevel", "ScriptName", "UseContinuousScaling" };
     HError err = CheckElementName(elem, "RoomWalkableArea");
     if (!err)
         return err;
@@ -255,7 +253,7 @@ static HError ReadRoomWalkableArea(DocElem elem, RoomWalkableAreaXml &area)
 // Reads a <RoomWalkBehind>
 static HError ReadRoomWalkBehind(DocElem elem, RoomWalkBehindXml &area)
 {
-    static const char *const kRoomWalkBehindElements[] = {"Baseline", "ScriptName"};
+    static const char *const kRoomWalkBehindElements[] = { "Baseline", "ScriptName" };
     HError err = CheckElementName(elem, "RoomWalkBehind");
     if (!err)
         return err;
@@ -271,11 +269,11 @@ static HError ReadRoomWalkBehind(DocElem elem, RoomWalkBehindXml &area)
 // Reads a <RoomRegion>
 static HError ReadRoomRegion(DocElem elem, RoomRegionXml &region)
 {
-    static const char *const kRoomRegionElements[] = {
-        "BlueTint", "GreenTint", "LightLevel", "OnStanding", "OnWalksOff", "OnWalksOnto", "Properties",
-        "RedTint", "ScriptName", "TintLuminance", "TintSaturation", "UseColourTint",
+    static const char *const kRoomRegionElements[] = { "BlueTint", "GreenTint", "LightLevel", "OnStanding",
+        "OnWalksOff", "OnWalksOnto", "Properties", "RedTint", "ScriptName", "TintLuminance", "TintSaturation",
+        "UseColourTint",
         // obsolete: old indexed events only
-        "Interactions"};
+        "Interactions" };
     HError err = CheckElementName(elem, "RoomRegion");
     if (!err)
         return err;
@@ -302,7 +300,7 @@ static HError ReadRoomRegion(DocElem elem, RoomRegionXml &region)
     // TintSaturation cannot be 0
     if (region.TintSaturation == 0)
         return new Error(String::FromFormat("Invalid value 0 of <TintSaturation> at line %d",
-                                            elem->FirstChildElement("TintSaturation")->GetLineNum()));
+            elem->FirstChildElement("TintSaturation")->GetLineNum()));
     region.UseColourTint = ValueParser::ReadBool(elem, "UseColourTint");
     ReadInteractions(elem, region.Interactions);
     return HError::None();
@@ -339,7 +337,7 @@ static void ConvertOldEvents(RoomObjectXml &obj)
         return;
     obj.OnAnyClick = IndexedFunction(functions, 4);
     // Walk, Look, Interact, Talk, UseInv, PickUp, Pointer, Wait, Mode8, Mode9
-    RemapIndexedFunctions(functions, {-1, 0, 1, 2, 3, 5, -1, -1, 6, 7});
+    RemapIndexedFunctions(functions, { -1, 0, 1, 2, 3, 5, -1, -1, 6, 7 });
 }
 
 // Moves the functions of a hotspot's old indexed events to its event properties
@@ -351,7 +349,7 @@ static void ConvertOldEvents(RoomHotspotXml &hotspot)
     hotspot.OnWalkOn = IndexedFunction(functions, 0);
     hotspot.OnAnyClick = IndexedFunction(functions, 5);
     hotspot.OnMouseMove = IndexedFunction(functions, 6);
-    RemapIndexedFunctions(functions, {-1, 1, 2, 4, 3, 7, -1, -1, 8, 9});
+    RemapIndexedFunctions(functions, { -1, 1, 2, 4, 3, 7, -1, -1, 8, 9 });
 }
 
 // Moves the functions of a region's old indexed events to its event properties
@@ -405,16 +403,16 @@ static void UpgradeRoom(RoomXml &room)
 // Reads the room's own properties, then its item lists
 HError ReadRoomXml(tinyxml2::XMLDocument &doc, RoomXml &room)
 {
-    static const char *const kRoomElements[] = {
-        "BackgroundAnimationDelay", "BackgroundAnimationEnabled", "BackgroundCount", "BottomEdgeY", "ColorDepth",
-        "Description", "FaceDirectionRatio", "GameID", "Height", "LeftEdgeX", "MaskResolution", "Number",
-        "OnAfterFadeIn", "OnFirstTimeEnter", "OnLeave", "OnLeaveBottom", "OnLeaveLeft", "OnLeaveRight", "OnLeaveTop",
-        "OnLoad", "OnRepExec", "OnUnload", "PlayerCharacterView", "Properties", "RightEdgeX", "ShowPlayerCharacter",
-        "TopEdgeY", "Width", "Objects", "Hotspots", "WalkableAreas", "WalkBehinds", "Regions",
+    static const char *const kRoomElements[] = { "BackgroundAnimationDelay", "BackgroundAnimationEnabled",
+        "BackgroundCount", "BottomEdgeY", "ColorDepth", "Description", "FaceDirectionRatio", "GameID", "Height",
+        "LeftEdgeX", "MaskResolution", "Number", "OnAfterFadeIn", "OnFirstTimeEnter", "OnLeave", "OnLeaveBottom",
+        "OnLeaveLeft", "OnLeaveRight", "OnLeaveTop", "OnLoad", "OnRepExec", "OnUnload", "PlayerCharacterView",
+        "Properties", "RightEdgeX", "ShowPlayerCharacter", "TopEdgeY", "Width", "Objects", "Hotspots", "WalkableAreas",
+        "WalkBehinds", "Regions",
         // obsolete: old indexed events only
         "Interactions",
         // obsolete properties of older formats, skipped
-        "Messages", "MusicVolumeAdjustment", "PlayMusicOnRoomLoad", "SaveLoadEnabled"};
+        "Messages", "MusicVolumeAdjustment", "PlayMusicOnRoomLoad", "SaveLoadEnabled" };
 
     DocElem root = doc.RootElement();
     if (!root || std::strcmp(root->Name(), "Room") != 0)
@@ -425,7 +423,7 @@ HError ReadRoomXml(tinyxml2::XMLDocument &doc, RoomXml &room)
         return new Error(String::FromFormat("Room format %s is older than any AGS 4 room format", version));
     if (CompareXmlVersions(version, ROOM_XML_LATEST_VERSION) > 0)
         return new Error(String::FromFormat("Room format %s is newer than these tools support (%s). Update the tools.",
-                                            version, ROOM_XML_LATEST_VERSION));
+            version, ROOM_XML_LATEST_VERSION));
     HError err = CheckProperties(root, kRoomElements);
     if (!err)
         return err;

@@ -39,7 +39,7 @@ struct Pattern
     PatternType Type;
     std::regex Regex;
     String OriginalPattern; // for debug purposes
-    String RegexPattern; // for debug purposes
+    String RegexPattern;    // for debug purposes
 };
 
 // Creates match pattern list based on textual descriptions
@@ -65,7 +65,9 @@ class PatternMatch
 {
 public:
     PatternMatch(const std::vector<Pattern> &patterns)
-        : _patterns(patterns) {}
+        : _patterns(patterns)
+    {
+    }
 
     bool operator()(const String &item);
 

@@ -54,7 +54,7 @@ HError ReadRoomBuildGame(AGFReader &reader, RoomBuildGame &game)
     {
         if (ValueParser::ReadBool(elem, "CreateEvent"))
             game.InteractionEvents.emplace_back(ValueParser::ReadInt(elem, "ID"),
-                                                ValueParser::ReadString(elem, "EventUID"));
+                ValueParser::ReadString(elem, "EventUID"));
     }
     return HError::None();
 }
@@ -94,10 +94,10 @@ static void SyncWithSchema(std::vector<CustomPropertyValue> &props, const std::v
     std::vector<CustomPropertyValue> synced;
     for (const auto &p : props)
     {
-        auto def = std::find_if(schema.begin(), schema.end(), [&p](const CustomPropertySchemaItem &item)
-                                { return item.Name.CompareNoCase(p.Name) == 0; });
+        auto def = std::find_if(schema.begin(), schema.end(),
+            [&p](const CustomPropertySchemaItem &item) { return item.Name.CompareNoCase(p.Name) == 0; });
         if (def != schema.end())
-            synced.push_back({def->Name, p.Value});
+            synced.push_back({ def->Name, p.Value });
     }
     props = std::move(synced);
 }
@@ -218,14 +218,15 @@ HError ConvertRoomXml(RoomXml room, const RoomBuildGame &game, RoomData &data)
         dst.Baseline = obj.Baseline;
         dst.Name = TextProperty(obj.DisplayName);
         dst.Flags = (OBJF_ENABLED * obj.Enabled) | (OBJF_VISIBLE * obj.Visible) |
-                    (OBJF_USEROOMSCALING * obj.UseRoomAreaScaling) | (OBJF_USEREGIONTINTS * obj.UseRoomAreaLighting) |
-                    (OBJF_NOINTERACT * (!obj.Clickable)) | (OBJF_SOLID * obj.Solid);
+            (OBJF_USEROOMSCALING * obj.UseRoomAreaScaling) | (OBJF_USEREGIONTINTS * obj.UseRoomAreaLighting) |
+            (OBJF_NOINTERACT * (!obj.Clickable)) | (OBJF_SOLID * obj.Solid);
         dst.BlockingRect = RectWH(obj.BlockingX, obj.BlockingY, obj.BlockingWidth, obj.BlockingHeight);
         dst.GraphicAnchor = obj.GraphicAnchor;
         dst.GraphicOffset = obj.GraphicOffset;
         CompileProperties(obj.Properties, dst.Properties);
         ConvertInteractions(obj.Interactions, game, dst.Interactions);
-        dst.GetEvents().SetHandlers(StringMap{{"OnAnyClick", obj.OnAnyClick}, {"OnFrameEvent", obj.OnFrameEvent}});
+        dst.GetEvents().SetHandlers(
+            StringMap{ { "OnAnyClick", obj.OnAnyClick }, { "OnFrameEvent", obj.OnFrameEvent } });
     }
 
     data.HotspotCount = static_cast<uint32_t>(std::min<size_t>(room.Hotspots.size(), MAX_ROOM_HOTSPOTS));
@@ -239,8 +240,8 @@ HError ConvertRoomXml(RoomXml room, const RoomBuildGame &game, RoomData &data)
         dst.WalkTo = hotspot.WalkToPoint;
         CompileProperties(hotspot.Properties, dst.Properties);
         ConvertInteractions(hotspot.Interactions, game, dst.Interactions);
-        dst.GetEvents().SetHandlers(StringMap{
-            {"OnAnyClick", hotspot.OnAnyClick}, {"OnMouseMove", hotspot.OnMouseMove}, {"OnWalkOn", hotspot.OnWalkOn}});
+        dst.GetEvents().SetHandlers(StringMap{ { "OnAnyClick", hotspot.OnAnyClick },
+            { "OnMouseMove", hotspot.OnMouseMove }, { "OnWalkOn", hotspot.OnWalkOn } });
     }
 
     data.WalkAreaCount = static_cast<uint32_t>(std::min<size_t>(room.WalkableAreas.size(), MAX_WALK_AREAS));
@@ -292,22 +293,22 @@ HError ConvertRoomXml(RoomXml room, const RoomBuildGame &game, RoomData &data)
             dst.Light = region.LightLevel - 100;
         }
         CompileProperties(region.Properties, dst.Properties);
-        dst.GetEvents().SetHandlers(StringMap{
-            {"OnStanding", region.OnStanding}, {"OnWalksOff", region.OnWalksOff}, {"OnWalksOnto", region.OnWalksOnto}});
+        dst.GetEvents().SetHandlers(StringMap{ { "OnStanding", region.OnStanding }, { "OnWalksOff", region.OnWalksOff },
+            { "OnWalksOnto", region.OnWalksOnto } });
     }
 
     CompileProperties(room.Properties, data.Properties);
     data.GetEvents().SetHandlers(StringMap{
-        {"OnAfterFadeIn", room.OnAfterFadeIn},
-        {"OnFirstTimeEnter", room.OnFirstTimeEnter},
-        {"OnLeave", room.OnLeave},
-        {"OnLeaveBottom", room.OnLeaveBottom},
-        {"OnLeaveLeft", room.OnLeaveLeft},
-        {"OnLeaveRight", room.OnLeaveRight},
-        {"OnLeaveTop", room.OnLeaveTop},
-        {"OnLoad", room.OnLoad},
-        {"OnRepExec", room.OnRepExec},
-        {"OnUnload", room.OnUnload},
+        { "OnAfterFadeIn", room.OnAfterFadeIn },
+        { "OnFirstTimeEnter", room.OnFirstTimeEnter },
+        { "OnLeave", room.OnLeave },
+        { "OnLeaveBottom", room.OnLeaveBottom },
+        { "OnLeaveLeft", room.OnLeaveLeft },
+        { "OnLeaveRight", room.OnLeaveRight },
+        { "OnLeaveTop", room.OnLeaveTop },
+        { "OnLoad", room.OnLoad },
+        { "OnRepExec", room.OnRepExec },
+        { "OnUnload", room.OnUnload },
     });
 
     // Encoding hint: the room's text is UTF-8
@@ -346,7 +347,7 @@ static PixelBuffer ScaleMask(const PixelBuffer &mask, int width, int height)
 // Loads an area mask: an 8-bit image whose pixel values are area numbers. Values that no area
 // has are cleared to 0. A mask of another size than the given one is scaled to it.
 static HError LoadMask(const String &room_dir, const char *name, int max_areas, int width, int height,
-                       PixelBuffer &mask, std::vector<String> &warnings)
+    PixelBuffer &mask, std::vector<String> &warnings)
 {
     const String filename = Path::ConcatPaths(room_dir, String::FromFormat("%s.png", name));
     Palette pal;
@@ -372,18 +373,18 @@ static HError LoadMask(const String &room_dir, const char *name, int max_areas, 
     if (invalid)
         warnings.push_back(String::FromFormat("%s uses colours beyond the first %d palette entries; those pixels "
                                               "were cleared to no area",
-                                              filename.GetCStr(), max_areas));
+            filename.GetCStr(), max_areas));
     if (mask.GetWidth() != width || mask.GetHeight() != height)
     {
         warnings.push_back(String::FromFormat("%s is %dx%d; scaled to %dx%d, the size the room's mask resolution needs",
-                                              filename.GetCStr(), mask.GetWidth(), mask.GetHeight(), width, height));
+            filename.GetCStr(), mask.GetWidth(), mask.GetHeight(), width, height));
         mask = ScaleMask(mask, width, height);
     }
     return HError::None();
 }
 
 HError LoadRoomImages(const String &room_dir, const RoomXml &room, const RoomBuildGame &game, RoomData &data,
-                      std::vector<String> &warnings)
+    std::vector<String> &warnings)
 {
     // Backgrounds: a missing file other than background0.png is skipped. In a 256-colour game a
     // background has the game's colours, and its own in the palette slots for backgrounds.
@@ -425,15 +426,15 @@ HError LoadRoomImages(const String &room_dir, const RoomXml &room, const RoomBui
     const int height = data.BgFrames[0].GraphicBuf.GetHeight();
     const int mask_res = std::max(data.MaskResolution, 1);
     HError err = LoadMask(room_dir, "hotspots", MAX_ROOM_HOTSPOTS, width / mask_res, height / mask_res,
-                          data.HotspotMaskBuf, warnings);
+        data.HotspotMaskBuf, warnings);
     if (err)
         err = LoadMask(room_dir, "walkbehinds", MAX_WALK_BEHINDS, width, height, data.WalkBehindMaskBuf, warnings);
     if (err)
         err = LoadMask(room_dir, "walkableareas", MAX_WALK_AREAS, width / mask_res, height / mask_res,
-                       data.WalkAreaMaskBuf, warnings);
+            data.WalkAreaMaskBuf, warnings);
     if (err)
-        err = LoadMask(room_dir, "regions", MAX_ROOM_REGIONS, width / mask_res, height / mask_res,
-                       data.RegionMaskBuf, warnings);
+        err = LoadMask(room_dir, "regions", MAX_ROOM_REGIONS, width / mask_res, height / mask_res, data.RegionMaskBuf,
+            warnings);
     return err;
 }
 

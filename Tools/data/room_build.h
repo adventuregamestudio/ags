@@ -66,7 +66,7 @@ Common::HError ConvertRoomXml(RoomXml room, const RoomBuildGame &game, Common::R
 // Loads the background images and area masks from the room directory into room data, which
 // ConvertRoomXml has filled: the masks are scaled to the room data's mask resolution
 Common::HError LoadRoomImages(const String &room_dir, const RoomXml &room, const RoomBuildGame &game,
-                              Common::RoomData &data, std::vector<String> &warnings);
+    Common::RoomData &data, std::vector<String> &warnings);
 
 // Last steps before writing: calculates the walkable areas' top and bottom lines
 void FinishRoomData(Common::RoomData &data);

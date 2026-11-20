@@ -38,7 +38,7 @@ void GetChattyCommand(int lines, String &exe, String &params)
     exe = "sh";
     params = String::FromFormat("-c 'i=0; while [ $i -lt %d ]; do echo 0123456789abcdef0123456789abcdef line $i; "
                                 "i=$((i+1)); done'",
-                                lines);
+        lines);
 #endif
 }
 

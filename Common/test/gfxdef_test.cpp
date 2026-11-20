@@ -16,7 +16,8 @@
 
 using namespace AGS::Common;
 
-TEST(GfxDef, LegacyTransparency) {
+TEST(GfxDef, LegacyTransparency)
+{
     // Test that every transparency which is a multiple of 10 is converted
     // forth and back without loosing precision
     const size_t arr_sz = 11;

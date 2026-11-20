@@ -56,8 +56,7 @@ int GUIInvWindow::GetItemIndexAt(int at_x, int at_y)
     if (!_innerRect.IsInside(at_x, at_y))
         return -1;
 
-    return _topItem +
-        ((at_x - _innerRect.Left) / _itemWidth + ((at_y - _innerRect.Top) / _itemHeight) * _colCount);
+    return _topItem + ((at_x - _innerRect.Left) / _itemWidth + ((at_y - _innerRect.Top) / _itemHeight) * _colCount);
 }
 
 void GUIInvWindow::OnMouseEnter()

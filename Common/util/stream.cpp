@@ -286,12 +286,19 @@ int32_t StreamSection::WriteByte(uint8_t b)
 soff_t StreamSection::Seek(soff_t offset, StreamSeek origin)
 {
     soff_t want_pos = -1;
-    switch(origin)
+    switch (origin)
     {
-        case StreamSeek::kSeekCurrent:  want_pos = _position   + offset; break;
-        case StreamSeek::kSeekBegin:    want_pos = _start      + offset; break;
-        case StreamSeek::kSeekEnd:      want_pos = _end        + offset; break;
-        default: return -1;
+    case StreamSeek::kSeekCurrent:
+        want_pos = _position + offset;
+        break;
+    case StreamSeek::kSeekBegin:
+        want_pos = _start + offset;
+        break;
+    case StreamSeek::kSeekEnd:
+        want_pos = _end + offset;
+        break;
+    default:
+        return -1;
     }
 
     want_pos = std::min(std::max(want_pos, _start), _end);

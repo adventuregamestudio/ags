@@ -38,7 +38,7 @@ RoomBgFrame::RoomBgFrame(const RoomBgFrame &src)
     *this = src;
 }
 
-RoomBgFrame &RoomBgFrame::operator =(const RoomBgFrame &src)
+RoomBgFrame &RoomBgFrame::operator=(const RoomBgFrame &src)
 {
     std::copy(src.Palette, src.Palette + 256, Palette);
     IsPaletteShared = src.IsPaletteShared;
@@ -62,11 +62,8 @@ RoomEdges::RoomEdges(int l, int r, int t, int b)
 {
 }
 
-/* static */ ScriptEventSchema RoomHotspot::_eventSchema = {{
-        { "OnAnyClick", kHotspotEvent_AnyClick },
-        { "OnMouseMove", kHotspotEvent_MouseOver },
-        { "OnWalkOn", kHotspotEvent_StandOn }
-    }};
+/* static */ ScriptEventSchema RoomHotspot::_eventSchema = { { { "OnAnyClick", kHotspotEvent_AnyClick },
+    { "OnMouseMove", kHotspotEvent_MouseOver }, { "OnWalkOn", kHotspotEvent_StandOn } } };
 
 void RoomHotspot::RemapOldInteractions()
 {
@@ -79,7 +76,7 @@ void RoomHotspot::RemapOldInteractions()
     new_interactions[STD_MODE_LOOK] = old_interactions[1];
     new_interactions[STD_MODE_HAND] = old_interactions[2];
     new_interactions[STD_MODE_TALK] = old_interactions[4];
-    new_interactions[STD_MODE_USE]  = old_interactions[3];
+    new_interactions[STD_MODE_USE] = old_interactions[3];
     new_interactions[STD_MODE_PICKUP] = old_interactions[7];
     new_interactions[STD_MODE_CUSTOM1] = old_interactions[8];
     new_interactions[STD_MODE_CUSTOM2] = old_interactions[9];
@@ -91,10 +88,10 @@ void RoomHotspot::RemapOldInteractions()
     _events.SetHandler(kHotspotEvent_MouseOver, old_interactions[6].FunctionName);
 }
 
-/* static */ ScriptEventSchema RoomObjectInfo::_eventSchema = {{
-        { "OnAnyClick", kRoomObjectEvent_AnyClick },
-        { "OnFrameEvent", kRoomObjectEvent_OnFrameEvent },
-    }};
+/* static */ ScriptEventSchema RoomObjectInfo::_eventSchema = { {
+    { "OnAnyClick", kRoomObjectEvent_AnyClick },
+    { "OnFrameEvent", kRoomObjectEvent_OnFrameEvent },
+} };
 
 void RoomObjectInfo::RemapOldInteractions()
 {
@@ -117,11 +114,11 @@ void RoomObjectInfo::RemapOldInteractions()
     _events.SetHandler(kRoomObjectEvent_AnyClick, old_interactions[4].FunctionName);
 }
 
-/* static */ ScriptEventSchema RoomRegion::_eventSchema = {{
-        { "OnStanding", kRegionEvent_Standing },
-        { "OnWalksOnto", kRegionEvent_WalkOn },
-        { "OnWalksOff", kRegionEvent_WalkOff },
-    }};
+/* static */ ScriptEventSchema RoomRegion::_eventSchema = { {
+    { "OnStanding", kRegionEvent_Standing },
+    { "OnWalksOnto", kRegionEvent_WalkOn },
+    { "OnWalksOff", kRegionEvent_WalkOff },
+} };
 
 void RoomRegion::RemapOldInteractions()
 {
@@ -156,7 +153,7 @@ RoomData::~RoomData()
     Free();
 }
 
-RoomData &RoomData::operator =(const RoomData &src)
+RoomData &RoomData::operator=(const RoomData &src)
 {
     RoomObjectBase::operator=(src);
 
@@ -238,20 +235,20 @@ void RoomData::Free()
 
 void RoomData::InitDefaults()
 {
-    DataVersion     = kRoomVersion_Current;
-    GameID          = NO_GAME_ID_IN_ROOM_FILE;
+    DataVersion = kRoomVersion_Current;
+    GameID = NO_GAME_ID_IN_ROOM_FILE;
 
-    MaskResolution  = 1;
-    Width           = 320;
-    Height          = 200;
+    MaskResolution = 1;
+    Width = 320;
+    Height = 200;
 
-    Options         = RoomOptions();
-    Edges           = RoomEdges(0, 317, 40, 199);
+    Options = RoomOptions();
+    Edges = RoomEdges(0, 317, 40, 199);
 
-    BgFrameCount    = 1;
-    HotspotCount    = 0;
-    RegionCount     = 0;
-    WalkAreaCount   = 0;
+    BgFrameCount = 1;
+    HotspotCount = 0;
+    RegionCount = 0;
+    WalkAreaCount = 0;
     WalkBehindCount = 0;
 
     BgFrames.resize(BgFrameCount);
@@ -271,10 +268,10 @@ void RoomData::InitDefaults()
     memset(Palette, 0, sizeof(Palette));
 }
 
-/* static */ ScriptEventSchema RoomData::_eventSchema = {{
+/* static */ ScriptEventSchema RoomData::_eventSchema = { {
     { "OnLeaveLeft", kRoomEvent_EdgeLeft },
     { "OnLeaveRight", kRoomEvent_EdgeRight },
-    { "OnLeaveBottom", kRoomEvent_EdgeBottom},
+    { "OnLeaveBottom", kRoomEvent_EdgeBottom },
     { "OnLeaveTop", kRoomEvent_EdgeTop },
     { "OnFirstTimeEnter", kRoomEvent_FirstEnter },
     { "OnLoad", kRoomEvent_BeforeFadein },
@@ -282,7 +279,7 @@ void RoomData::InitDefaults()
     { "OnAfterFadeIn", kRoomEvent_AfterFadein },
     { "OnLeave", kRoomEvent_BeforeFadeout },
     { "OnUnload", kRoomEvent_AfterFadeout },
-    }};
+} };
 
 void RoomData::RemapOldInteractions()
 {
@@ -307,11 +304,17 @@ const BitmapData &RoomData::GetMask(RoomAreaMask mask) const
 {
     switch (mask)
     {
-    case kRoomAreaHotspot: return HotspotMaskBuf;
-    case kRoomAreaWalkBehind: return WalkBehindMaskBuf;
-    case kRoomAreaWalkable: return WalkAreaMaskBuf;
-    case kRoomAreaRegion: return RegionMaskBuf;
-    default: assert(false); return WalkAreaMaskBuf; // have to return a reference to something...
+    case kRoomAreaHotspot:
+        return HotspotMaskBuf;
+    case kRoomAreaWalkBehind:
+        return WalkBehindMaskBuf;
+    case kRoomAreaWalkable:
+        return WalkAreaMaskBuf;
+    case kRoomAreaRegion:
+        return RegionMaskBuf;
+    default:
+        assert(false);
+        return WalkAreaMaskBuf; // have to return a reference to something...
     }
 }
 
@@ -319,11 +322,21 @@ void RoomData::SetMask(RoomAreaMask mask, PixelBuffer &&pxbuf)
 {
     switch (mask)
     {
-    case kRoomAreaHotspot: HotspotMaskBuf = std::move(pxbuf); break;
-    case kRoomAreaWalkBehind: WalkBehindMaskBuf = std::move(pxbuf); break;
-    case kRoomAreaWalkable: WalkAreaMaskBuf = std::move(pxbuf); break;
-    case kRoomAreaRegion: RegionMaskBuf = std::move(pxbuf); break;
-    default: assert(0); break;
+    case kRoomAreaHotspot:
+        HotspotMaskBuf = std::move(pxbuf);
+        break;
+    case kRoomAreaWalkBehind:
+        WalkBehindMaskBuf = std::move(pxbuf);
+        break;
+    case kRoomAreaWalkable:
+        WalkAreaMaskBuf = std::move(pxbuf);
+        break;
+    case kRoomAreaRegion:
+        RegionMaskBuf = std::move(pxbuf);
+        break;
+    default:
+        assert(0);
+        break;
     }
 }
 
@@ -331,12 +344,14 @@ float RoomData::GetMaskScale(RoomAreaMask mask) const
 {
     switch (mask)
     {
-    case kRoomAreaWalkBehind: return 1.f; // walk-behinds always 1:1 with room size
+    case kRoomAreaWalkBehind:
+        return 1.f; // walk-behinds always 1:1 with room size
     case kRoomAreaHotspot:
     case kRoomAreaWalkable:
     case kRoomAreaRegion:
         return 1.f / MaskResolution;
-    default: return 0.f;
+    default:
+        return 0.f;
     }
 }
 

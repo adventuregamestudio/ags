@@ -59,7 +59,8 @@ Version::Version(int32_t major, int32_t minor, int32_t release, int32_t revision
     MakeString();
 }
 
-Version::Version(int32_t major, int32_t minor, int32_t release, int32_t revision, const String &special, const String &build_info)
+Version::Version(int32_t major, int32_t minor, int32_t release, int32_t revision, const String &special,
+    const String &build_info)
     : Major(major)
     , Minor(minor)
     , Release(release)
@@ -123,12 +124,12 @@ void Version::SetFromString(const String &version_string)
             seek_ptr++;
         }
     }
-    
+
     Revision = revision_section.Left(revision_length).ToInt();
     // In old version format a special tag was added right after revision digits.
     // In new version format a special tag is separated from revision digits with single space char.
     Special = revision_section.Mid(revision_length + (old_version_format ? 0 : 1));
-    
+
     MakeString();
 }
 

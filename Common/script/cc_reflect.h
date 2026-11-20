@@ -192,6 +192,10 @@ public:
     };
 
     // Virtual function table entry (a virtual function)
+    // RTTI's virtual table only lists functions that the current type implements.
+    // The linker should gather the full table by joining type's table with tables
+    // of all of its parents. VTE's index tells which table's slot this implementation
+    // occupies.
     struct VTEntry
     {
         friend RTTI; friend RTTIBuilder; friend RTTISerializer; friend JointRTTI;
@@ -243,7 +247,7 @@ private:
     std::vector<Type> _types;
     // Type fields' descriptions
     std::vector<Field> _fields;
-    // Virtual table: type's virtual functions
+    // Virtual table: each type's virtual functions
     std::vector<VTEntry> _vt;
     // All RTTI strings packed, separated by null-terminators
     std::vector<char> _strings;

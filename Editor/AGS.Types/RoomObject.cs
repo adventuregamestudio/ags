@@ -11,8 +11,8 @@ namespace AGS.Types
     [DefaultProperty("Image")]
 	public class RoomObject : IHasID, IComparable<RoomObject>, IChangeNotification, ICustomTypeDescriptor, IToXml
     {
-		public const string PROPERTY_NAME_SCRIPT_NAME = "ScriptName";
-        public const string PROPERTY_NAME_DESCRIPTION = "Description";
+		public const string PROPERTY_NAME_SCRIPTNAME = "ScriptName";
+        public const string PROPERTY_NAME_DISPLAYNAME = "DisplayName";
 
         private int _id;
         private int _image;
@@ -210,6 +210,7 @@ namespace AGS.Types
             set { _y = value; }
         }
 
+        [DisplayName(PROPERTY_NAME_DISPLAYNAME)]
         [Description("Description of the object")]
         [Category("Appearance")]
         [EditorAttribute(typeof(MultiLineStringUIEditor), typeof(System.Drawing.Design.UITypeEditor))]
@@ -227,7 +228,7 @@ namespace AGS.Types
             set { DisplayName = value; }
         }
 
-        [DisplayName(PROPERTY_NAME_SCRIPT_NAME)]
+        [DisplayName(PROPERTY_NAME_SCRIPTNAME)]
         [Description("The script name of the object")]
         [Category("Design")]
         [BrowsableMultiedit(false)]

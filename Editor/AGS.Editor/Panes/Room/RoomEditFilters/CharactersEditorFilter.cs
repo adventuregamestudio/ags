@@ -39,7 +39,7 @@ namespace AGS.Editor
             if (cmp != null)
             {
                 cmp.OnCharacterIDChanged += OnCharacterIDChanged;
-                cmp.OnCharacterDescriptionChanged += Cmp_OnCharacterDescriptionChanged;
+                cmp.OnCharacterDisplayNameChanged += Cmp_OnCharacterDisplayNameChanged;
                 cmp.OnCharacterRoomChanged += OnCharacterRoomChanged;
             }
         }
@@ -410,7 +410,7 @@ namespace AGS.Editor
         // when matching menu items; and in case of Characters, their Description
         // is the part of that label. We'd need to rewrite how this matching works,
         // in order to avoid using human-readable texts as (parts of) identifiers.
-        private void Cmp_OnCharacterDescriptionChanged(object sender, CharacterDescriptionChangedEventArgs e)
+        private void Cmp_OnCharacterDisplayNameChanged(object sender, CharacterDescriptionChangedEventArgs e)
         {
             UpdateObjectRef(e.Character, GetItemID(e.Character.ID));
             OnItemsChanged(this, null);

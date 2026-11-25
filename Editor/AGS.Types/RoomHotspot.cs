@@ -8,11 +8,11 @@ using System.Xml;
 namespace AGS.Types
 {
     [PropertyTab(typeof(PropertyTabEvents), PropertyTabScope.Component)]
-    [DefaultProperty("Description")]
+    [DefaultProperty("DisplayName")]
     public class RoomHotspot : IHasID, IChangeNotification, IToXml
     {
-		public const string PROPERTY_NAME_SCRIPT_NAME = "ScriptName";
-        public const string PROPERTY_NAME_DESCRIPTION = "Description";
+		public const string PROPERTY_NAME_SCRIPTNAME = "ScriptName";
+        public const string PROPERTY_NAME_DISPLAYNAME = "DisplayName";
 
         private int _id;
         private string _scriptName = string.Empty;
@@ -50,6 +50,7 @@ namespace AGS.Types
             set { _id = value; }
         }
 
+        [DisplayName(PROPERTY_NAME_DISPLAYNAME)]
         [Description("Description of the hotspot")]
         [Category("Appearance")]
         [EditorAttribute(typeof(MultiLineStringUIEditor), typeof(System.Drawing.Design.UITypeEditor))]
@@ -67,7 +68,7 @@ namespace AGS.Types
             set { DisplayName = value; }
         }
 
-        [DisplayName(PROPERTY_NAME_SCRIPT_NAME)]
+        [DisplayName(PROPERTY_NAME_SCRIPTNAME)]
 		[Description("The script name of the hotspot")]
         [Category("Design")]
         [BrowsableMultiedit(false)]

@@ -218,7 +218,7 @@ namespace AGS.Types
             // still optional due to current AGS rules). For the rest we must
             // expect that they do not exist in the current document.
             _id = Convert.ToInt32(SerializeUtils.GetElementString(node, "ID"));
-            // old-style script name (will get overridden by new one
+            // old-style script name (will get overridden by new one)
             _scriptName = SerializeUtils.GetElementStringOrDefault(node, "Name", _scriptName);
             _scriptName = SerializeUtils.GetElementStringOrDefault(node, "ScriptName", _scriptName);
             _showTextParser = Boolean.Parse(SerializeUtils.GetElementStringOrDefault(node, "ShowTextParser", bool.FalseString));

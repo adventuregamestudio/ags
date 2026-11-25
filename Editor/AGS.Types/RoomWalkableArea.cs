@@ -10,7 +10,7 @@ namespace AGS.Types
     [DefaultProperty("ScalingLevel")]
     public class RoomWalkableArea : IHasID, IChangeNotification, ICustomTypeDescriptor, IToXml
     {
-        public const string PROPERTY_NAME_SCRIPT_NAME = "ScriptName";
+        public const string PROPERTY_NAME_SCRIPTNAME = "ScriptName";
 
         private int _id;
         private string _scriptName = string.Empty;
@@ -51,7 +51,7 @@ namespace AGS.Types
             set { _id = value; }
         }
 
-        [DisplayName(PROPERTY_NAME_SCRIPT_NAME)]
+        [DisplayName(PROPERTY_NAME_SCRIPTNAME)]
         [Description("The script name of the walkable area")]
         [Category("Design")]
         [BrowsableMultiedit(false)]

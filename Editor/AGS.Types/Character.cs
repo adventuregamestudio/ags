@@ -13,7 +13,7 @@ namespace AGS.Types
     public class Character : IHasID, ICustomTypeDescriptor, IToXml, IComparable<Character>, ICloneable
     {
         public const string PROPERTY_NAME_SCRIPTNAME = "ScriptName";
-        public const string PROPERTY_NAME_DESCRIPTION = "Description";
+        public const string PROPERTY_NAME_DISPLAYNAME = "DisplayName";
         public const string PROPERTY_NAME_STARTINGROOM = "StartingRoom";
         public const int NARRATOR_CHARACTER_ID = 999;
 
@@ -89,6 +89,7 @@ namespace AGS.Types
             set { _scriptName = Utilities.ValidateScriptName(value); }
         }
 
+        [DisplayName(PROPERTY_NAME_DISPLAYNAME)]
         [Description("The full name of the character")]
         [Category("Design")]
         [EditorAttribute(typeof(MultiLineStringUIEditor), typeof(System.Drawing.Design.UITypeEditor))]

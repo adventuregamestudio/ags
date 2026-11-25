@@ -95,6 +95,7 @@ namespace AGS.Types
         public View(XmlNode node)
         {
             _id = Convert.ToInt32(SerializeUtils.GetElementString(node, "ID"));
+            // old-style script name (will get overridden by new one)
             _scriptName = SerializeUtils.GetElementStringOrDefault(node, "Name", _scriptName);
             _scriptName = SerializeUtils.GetElementStringOrDefault(node, "ScriptName", _scriptName);
             foreach (XmlNode loopNode in SerializeUtils.GetChildNodes(node, "Loops"))

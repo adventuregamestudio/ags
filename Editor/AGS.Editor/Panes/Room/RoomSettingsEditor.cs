@@ -1016,15 +1016,15 @@ namespace AGS.Editor
             }
 
             if (needRefresh ||
-                propertyName == RoomHotspot.PROPERTY_NAME_SCRIPT_NAME ||
-                propertyName == RoomHotspot.PROPERTY_NAME_DESCRIPTION ||
-                propertyName == RoomObject.PROPERTY_NAME_SCRIPT_NAME ||
-                propertyName == RoomObject.PROPERTY_NAME_DESCRIPTION ||
+                propertyName == RoomHotspot.PROPERTY_NAME_SCRIPTNAME ||
+                propertyName == RoomHotspot.PROPERTY_NAME_DISPLAYNAME ||
+                propertyName == RoomObject.PROPERTY_NAME_SCRIPTNAME ||
+                propertyName == RoomObject.PROPERTY_NAME_DISPLAYNAME ||
                 propertyName == Character.PROPERTY_NAME_SCRIPTNAME ||
-                propertyName == Character.PROPERTY_NAME_DESCRIPTION ||
-                propertyName == RoomRegion.PROPERTY_NAME_SCRIPT_NAME ||
-                propertyName == RoomWalkableArea.PROPERTY_NAME_SCRIPT_NAME ||
-                propertyName == RoomWalkBehind.PROPERTY_NAME_SCRIPT_NAME)
+                propertyName == Character.PROPERTY_NAME_DISPLAYNAME ||
+                propertyName == RoomRegion.PROPERTY_NAME_SCRIPTNAME ||
+                propertyName == RoomWalkableArea.PROPERTY_NAME_SCRIPTNAME ||
+                propertyName == RoomWalkBehind.PROPERTY_NAME_SCRIPTNAME)
             {
                 if (_layer != null)
                 {

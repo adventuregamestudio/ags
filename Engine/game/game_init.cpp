@@ -525,7 +525,7 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
 
     play.score_sound = game.scoreClipID;
     play.fade_effect = game.options[OPT_FADETYPE];
-    play.std_gui_textheight = get_font_height_outlined(0) + 1;
+    play.std_gui_textheight = get_font_height_outlined(FONT_NORMAL) + 1;
     play.enable_antialiasing = usetup.AntialiasSprites;
     play.SetGameTextLanguage(game.GameTextLanguage);
     if (game.GameInfo.count("dev_error_text") > 0)

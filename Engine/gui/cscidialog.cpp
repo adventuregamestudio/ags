@@ -53,36 +53,17 @@ std::vector<std::unique_ptr<OnScreenWindow>> oswi;
 
 int windowcount = 0, curswas = 0;
 int win_x = 0, win_y = 0, win_width = 0, win_height = 0;
+const Size default_res = Size(320, 200);
+Size window_screen_res = Size(320, 200);
 int controlid = 0;
 
 
-int GetBaseWidth()
+inline void adjust_resolution(int &x1, int &y1, int &x2, int &y2)
 {
-    return play.GetUIViewport().GetWidth();
-}
-
-inline void multiply_up_to_game_res(int &x1, int &y1, int &x2, int &y2)
-{
-    x1 = get_fixed_pixel_size(x1);
-    y1 = get_fixed_pixel_size(y1);
-    x2 = get_fixed_pixel_size(x2);
-    y2 = get_fixed_pixel_size(y2);
-
-    // TODO: this is silly, make a uniform formula
-    if ((GetBaseWidth() == 400) || (GetBaseWidth() == 800))
-    {
-        x1 = (x1 * 5) / 4;
-        x2 = (x2 * 5) / 4;
-        y1 = (y1 * 3) / 2;
-        y2 = (y2 * 3) / 2;
-    }
-    else if (GetBaseWidth() == 1024)
-    {
-        x1 = (x1 * 16) / 10;
-        x2 = (x2 * 16) / 10;
-        y1 = (y1 * 384) / 200;
-        y2 = (y2 * 384) / 200;
-    }
+    x1 = x1 * window_screen_res.Width / default_res.Width;
+    y1 = y1 * window_screen_res.Height / default_res.Height;
+    x2 = x2 * window_screen_res.Width / default_res.Width;
+    y2 = y2 * window_screen_res.Height / default_res.Height;
 }
 
 int checkcontrols();
@@ -105,6 +86,11 @@ int CSCIGetVersion()
     return 0x0100;
 }
 
+void CSCISetScreenRes(const Size &screen_res)
+{
+    window_screen_res = screen_res;
+}
+
 int CSCIDrawWindow(int xx, int yy, int wid, int hit)
 {
     if (oswi.size() >= INT32_MAX)
@@ -114,7 +100,7 @@ int CSCIDrawWindow(int xx, int yy, int wid, int hit)
     }
 
     ignore_bounds++;
-    multiply_up_to_game_res(xx, yy, wid, hit);
+    adjust_resolution(xx, yy, wid, hit);
     const size_t drawit = oswi.size();
     oswi.push_back(std::make_unique<OnScreenWindow>());
 
@@ -220,7 +206,7 @@ int CSCICreateControl(int typeandflags, int xx, int yy, int wii, int hii, const 
         return -1;
     }
 
-    multiply_up_to_game_res(xx, yy, wii, hii);
+    adjust_resolution(xx, yy, wii, hii);
     size_t usec = vobjs.size();
     vobjs.push_back({});
 
@@ -257,6 +243,11 @@ int CSCISendControlMessage(int haa, int mess, int wPar, intptr_t ipPar)
     if (vobjs[haa] == nullptr)
         return -1;
     return vobjs[haa]->processmessage(mess, wPar, ipPar);
+}
+
+void CSCISetRealResolution(const Size &screen_res)
+{
+    window_screen_res = screen_res;
 }
 
 int checkcontrols()

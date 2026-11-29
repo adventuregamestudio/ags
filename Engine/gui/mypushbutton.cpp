@@ -57,7 +57,8 @@ void MyPushButton::draw(Bitmap *ds)
 
     ds->DrawLine(Line(x, y, x + wid - 1, y), draw_color);
     ds->DrawLine(Line(x, y, x, y + hit - 1), draw_color);
-    wouttextxy(ds, x + (wid / 2 - get_text_width(text.GetCStr(), cbuttfont) / 2), y + 2, cbuttfont, text_color, text.GetCStr());
+    wouttextxy(ds, x + (wid / 2 - get_text_width(text.GetCStr(), cbuttfont) / 2),
+        y + 1 + hit / 2 - get_font_height_outlined(cbuttfont) / 2, cbuttfont, text_color, text.GetCStr());
     if (typeandflags & CNF_DEFAULT)
         draw_color = ds->GetCompatibleColor(0);
     else

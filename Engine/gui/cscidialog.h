@@ -20,8 +20,10 @@
 
 #include "gui/guidialogdefines.h"
 #include "platform/types.h"
+#include "util/geometry.h"
 
 int  CSCIGetVersion();
+void CSCISetScreenRes(const Size &screen_res);
 int  CSCIDrawWindow(int xx, int yy, int wid, int hit);
 void CSCIEraseWindow(int handl);
 int  CSCIWaitMessage(CSCIMessage * cscim);

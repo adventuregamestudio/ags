@@ -75,37 +75,30 @@
 // TextBox messages
 #define CTB_GETTEXT   1
 #define CTB_SETTEXT   2
+// Helper constants
+#define GUI_GETTEXT_BUFFER_LEN 260
 
 #define CTB_KEYPRESS 91
 
 namespace AGS { namespace Common { class Bitmap; } }
 using namespace AGS; // FIXME later
 
-//  =========  STRUCTS  ========
-#ifdef OBSOLETE
-struct DisplayProperties
-{
-    int width;
-    int height;
-    int colors;
-    int textheight;
-};
-#endif // OBSOLETE
-
 struct CSCIMessage
 {
-    int code;
-    int id;
-    int wParam;
+    int code = 0;
+    int id = 0;
+    int wParam = 0;
+
+    CSCIMessage() = default;
 };
 
 struct OnScreenWindow
 {
-    int x, y;
-    int handle;
-    int oldtop;
+    int x = 0, y = 0;
+    int handle = -1;
+    int oldtop = -1;
 
-    OnScreenWindow();
+    OnScreenWindow() = default;
 };
 
 #endif // __AGS_EE_GUI__GUIDIALOGDEFINES_H

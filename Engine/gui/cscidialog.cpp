@@ -22,48 +22,77 @@
 #include "ac/mouse.h"
 #include "ac/sys_events.h"
 #include "ac/runtime_defines.h"
+#include "ac/timer.h"
 #include "font/fonts.h"
+#include "gfx/graphicsdriver.h"
+#include "gfx/bitmap.h"
 #include "gui/guidialog.h"
 #include "gui/guimain.h"
 #include "gui/mycontrols.h"
 #include "main/game_run.h"
-#include "gfx/graphicsdriver.h"
-#include "gfx/bitmap.h"
 #include "media/audio/audio_system.h"
 #include "platform/base/agsplatformdriver.h"
-#include "ac/timer.h"
+#include "util/memory_compat.h"
 
 using namespace AGS::Common;
 using namespace AGS::Engine;
 
-extern IGraphicsDriver *gfxDriver;
-
-
 //-----------------------------------------------------------------------------
 // DIALOG SYSTEM STUFF below
 
-int windowbackgroundcolor = COL254, pushbuttondarkcolor = COL255;
+int windowbackgroundcolor = COL254;
+int pushbuttondarkcolor = COL255;
 int pushbuttonlightcolor = COL253;
 int topwindowhandle = -1;
 int cbuttfont;
-
 int acdialog_font;
-
 int smcode = 0;
 
-#define MAXCONTROLS 20
-#define MAXSCREENWINDOWS 5
-NewControl *vobjs[MAXCONTROLS];
-OnScreenWindow oswi[MAXSCREENWINDOWS];
+std::vector<std::unique_ptr<NewControl>> vobjs;
+std::vector<std::unique_ptr<OnScreenWindow>> oswi;
 
+int windowcount = 0, curswas = 0;
+int win_x = 0, win_y = 0, win_width = 0, win_height = 0;
 int controlid = 0;
 
+
+int GetBaseWidth()
+{
+    return play.GetUIViewport().GetWidth();
+}
+
+inline void multiply_up_to_game_res(int &x1, int &y1, int &x2, int &y2)
+{
+    x1 = get_fixed_pixel_size(x1);
+    y1 = get_fixed_pixel_size(y1);
+    x2 = get_fixed_pixel_size(x2);
+    y2 = get_fixed_pixel_size(y2);
+
+    // TODO: this is silly, make a uniform formula
+    if ((GetBaseWidth() == 400) || (GetBaseWidth() == 800))
+    {
+        x1 = (x1 * 5) / 4;
+        x2 = (x2 * 5) / 4;
+        y1 = (y1 * 3) / 2;
+        y2 = (y2 * 3) / 2;
+    }
+    else if (GetBaseWidth() == 1024)
+    {
+        x1 = (x1 * 16) / 10;
+        x2 = (x2 * 16) / 10;
+        y1 = (y1 * 384) / 200;
+        y2 = (y2 * 384) / 200;
+    }
+}
+
+int checkcontrols();
+int finddefaultcontrol(int flagmask);
 
 //-----------------------------------------------------------------------------
 
 void __my_wbutt(Bitmap *ds, int x1, int y1, int x2, int y2)
 {
-    color_t draw_color = ds->GetCompatibleColor(COL254);            //wsetcolor(15);
+    color_t draw_color = ds->GetCompatibleColor(COL254);
     ds->FillRect(Rect(x1, y1, x2, y2), draw_color);
     draw_color = ds->GetCompatibleColor(0);
     ds->DrawRect(Rect(x1, y1, x2, y2), draw_color);
@@ -71,34 +100,23 @@ void __my_wbutt(Bitmap *ds, int x1, int y1, int x2, int y2)
 
 //-----------------------------------------------------------------------------
 
-OnScreenWindow::OnScreenWindow()
-{
-    x = y = 0;
-    handle = -1;
-    oldtop = -1;
-}
-
 int CSCIGetVersion()
 {
     return 0x0100;
 }
 
-int windowcount = 0, curswas = 0;
-int win_x = 0, win_y = 0, win_width = 0, win_height = 0;
 int CSCIDrawWindow(int xx, int yy, int wid, int hit)
 {
-    ignore_bounds++;
-    multiply_up(&xx, &yy, &wid, &hit);
-    int drawit = -1;
-    for (int aa = 0; aa < MAXSCREENWINDOWS; aa++) {
-        if (oswi[aa].handle < 0) {
-            drawit = aa;
-            break;
-        }
+    if (oswi.size() >= INT32_MAX)
+    {
+        quit("Too many built-in windows created.");
+        return -1;
     }
 
-    if (drawit < 0)
-        quit("Too many windows created.");
+    ignore_bounds++;
+    multiply_up_to_game_res(xx, yy, wid, hit);
+    const size_t drawit = oswi.size();
+    oswi.push_back(std::make_unique<OnScreenWindow>());
 
     windowcount++;
     xx -= 2;
@@ -106,33 +124,33 @@ int CSCIDrawWindow(int xx, int yy, int wid, int hit)
     wid += 4;
     hit += 4;
     Bitmap *ds = prepare_gui_screen(xx, yy, wid, hit, true);
-    oswi[drawit].x = xx;
-    oswi[drawit].y = yy;
+    oswi[drawit]->x = xx;
+    oswi[drawit]->y = yy;
     __my_wbutt(ds, 0, 0, wid - 1, hit - 1);    // wbutt goes outside its area
-    oswi[drawit].oldtop = topwindowhandle;
+    oswi[drawit]->oldtop = topwindowhandle;
     topwindowhandle = drawit;
-    oswi[drawit].handle = topwindowhandle;
+    oswi[drawit]->handle = topwindowhandle;
     win_x = xx;
     win_y = yy;
     win_width = wid;
     win_height = hit;
-    return drawit;
+    return static_cast<int>(drawit);
 }
 
 void CSCIEraseWindow(int handl)
 {
     ignore_bounds--;
-    topwindowhandle = oswi[handl].oldtop;
-    oswi[handl].handle = -1;
+    topwindowhandle = oswi[handl]->oldtop;
+    oswi.erase(oswi.begin() + handl);
     windowcount--;
     clear_gui_screen();
 }
 
 int CSCIWaitMessage(CSCIMessage * cscim)
 {
-    for (int uu = 0; uu < MAXCONTROLS; uu++) {
-        if (vobjs[uu] != nullptr) {
-            vobjs[uu]->drawifneeded();
+    for (auto &vobj : vobjs) {
+        if (vobj) {
+            vobj->drawifneeded();
         }
     }
 
@@ -196,43 +214,41 @@ int CSCIWaitMessage(CSCIMessage * cscim)
 
 int CSCICreateControl(int typeandflags, int xx, int yy, int wii, int hii, const char *title)
 {
-    multiply_up(&xx, &yy, &wii, &hii);
-    int usec = -1;
-    for (int hh = 1; hh < MAXCONTROLS; hh++) {
-        if (vobjs[hh] == nullptr) {
-            usec = hh;
-            break;
-        }
+    if (vobjs.size() >= INT32_MAX)
+    {
+        quit("Too many controls for built-in windows created.");
+        return -1;
     }
 
-    if (usec < 0)
-        quit("Too many controls created");
+    multiply_up_to_game_res(xx, yy, wii, hii);
+    size_t usec = vobjs.size();
+    vobjs.push_back({});
 
     int type = typeandflags & 0x00ff;     // 256 control types
     if (type == CNT_PUSHBUTTON) {
         if (wii == -1)
             wii = get_text_width(title, cbuttfont) + 20;
 
-        vobjs[usec] = new MyPushButton(xx, yy, wii, hii, title);
+        vobjs[usec].reset(new MyPushButton(xx, yy, wii, hii, title));
 
     } else if (type == CNT_LISTBOX) {
-        vobjs[usec] = new MyListBox(xx, yy, wii, hii, play.std_gui_textheight);
+        vobjs[usec].reset(new MyListBox(xx, yy, wii, hii, play.std_gui_textheight));
     } else if (type == CNT_LABEL) {
-        vobjs[usec] = new MyLabel(xx, yy, wii, title, play.std_gui_textheight);
+        vobjs[usec].reset(new MyLabel(xx, yy, wii, title, play.std_gui_textheight));
     } else if (type == CNT_TEXTBOX) {
-        vobjs[usec] = new MyTextBox(xx, yy, wii, title, play.std_gui_textheight);
-    } else
+        vobjs[usec].reset(new MyTextBox(xx, yy, wii, title, play.std_gui_textheight));
+    } else {
         quit("Unknown control type requested");
+    }
 
     vobjs[usec]->typeandflags = typeandflags;
     vobjs[usec]->wlevel = topwindowhandle;
     vobjs[usec]->draw( get_gui_screen() );
-    return usec;
+    return static_cast<int>(usec);
 }
 
 void CSCIDeleteControl(int haa)
 {
-    delete vobjs[haa];
     vobjs[haa] = nullptr;
 }
 
@@ -241,34 +257,6 @@ int CSCISendControlMessage(int haa, int mess, int wPar, intptr_t ipPar)
     if (vobjs[haa] == nullptr)
         return -1;
     return vobjs[haa]->processmessage(mess, wPar, ipPar);
-}
-
-void multiply_up_to_game_res(int *x, int *y)
-{
-    x[0] = get_fixed_pixel_size(x[0]);
-    y[0] = get_fixed_pixel_size(y[0]);
-}
-
-// TODO: this is silly, make a uniform formula
-void multiply_up(int *x1, int *y1, int *x2, int *y2)
-{
-    multiply_up_to_game_res(x1, y1);
-    multiply_up_to_game_res(x2, y2);
-
-    // adjust for 800x600
-    if ((GetBaseWidth() == 400) || (GetBaseWidth() == 800)) {
-        x1[0] = (x1[0] * 5) / 4;
-        x2[0] = (x2[0] * 5) / 4;
-        y1[0] = (y1[0] * 3) / 2;
-        y2[0] = (y2[0] * 3) / 2;
-    }
-    else if (GetBaseWidth() == 1024)
-    {
-        x1[0] = (x1[0] * 16) / 10;
-        x2[0] = (x2[0] * 16) / 10;
-        y1[0] = (y1[0] * 384) / 200;
-        y2[0] = (y2[0] * 384) / 200;
-    }
 }
 
 int checkcontrols()
@@ -281,11 +269,11 @@ int checkcontrols()
     const int my = ::mousey - win_y;
 
     smcode = 0;
-    for (int kk = 0; kk < MAXCONTROLS; kk++) {
-        if (vobjs[kk] != nullptr) {
-            if (vobjs[kk]->mouseisinarea(mx, my)) {
-                controlid = kk;
-                return vobjs[kk]->pressedon(mx, my);
+    for (int i = 0; static_cast<uint32_t>(i) < vobjs.size(); ++i) {
+        if (vobjs[i] != nullptr) {
+            if (vobjs[i]->mouseisinarea(mx, my)) {
+                controlid = i;
+                return vobjs[i]->pressedon(mx, my);
             }
         }
     }
@@ -294,20 +282,16 @@ int checkcontrols()
 
 int finddefaultcontrol(int flagmask)
 {
-    for (int ff = 0; ff < MAXCONTROLS; ff++) {
-        if (vobjs[ff] == nullptr)
+    for (int i = 0; static_cast<uint32_t>(i) < vobjs.size(); ++i) {
+        if (vobjs[i] == nullptr)
             continue;
 
-        if (vobjs[ff]->wlevel != topwindowhandle)
+        if (vobjs[i]->wlevel != topwindowhandle)
             continue;
 
-        if (vobjs[ff]->typeandflags & flagmask)
-            return ff;
+        if (vobjs[i]->typeandflags & flagmask)
+            return i;
     }
 
     return -1;
-}
-
-int GetBaseWidth () {
-    return play.GetUIViewport().GetWidth();
 }

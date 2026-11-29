@@ -30,13 +30,13 @@ extern int pushbuttonlightcolor;
 extern int cbuttfont;
 
 MyPushButton::MyPushButton(int xx, int yy, int wi, int hi, const char *tex)
-{                             //wlevel=2;
+{
     x = xx;
     y = yy;
     wid = wi;
-    hit = hi + 1;               //hit=hi;
+    hit = hi + 1;
     state = 0;
-    snprintf(text, sizeof(text), "%s", tex);
+    text = tex;
 };
 
 void MyPushButton::draw(Bitmap *ds)
@@ -57,7 +57,7 @@ void MyPushButton::draw(Bitmap *ds)
 
     ds->DrawLine(Line(x, y, x + wid - 1, y), draw_color);
     ds->DrawLine(Line(x, y, x, y + hit - 1), draw_color);
-    wouttextxy(ds, x + (wid / 2 - get_text_width(text, cbuttfont) / 2), y + 2, cbuttfont, text_color, text);
+    wouttextxy(ds, x + (wid / 2 - get_text_width(text.GetCStr(), cbuttfont) / 2), y + 2, cbuttfont, text_color, text.GetCStr());
     if (typeandflags & CNF_DEFAULT)
         draw_color = ds->GetCompatibleColor(0);
     else

@@ -11,19 +11,19 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-
 #ifndef __AC_MYLISTBOX_H
 #define __AC_MYLISTBOX_H
 
+#include <vector>
 #include "gui/newcontrol.h"
+#include "util/string.h"
 
-#define MAXLISTITEM 300
 #define ARROWWIDTH 8
 
-struct MyListBox:public NewControl
+struct MyListBox : public NewControl
 {
   int items, topitem, numonscreen, selected;
-  char *itemnames[MAXLISTITEM];
+  std::vector<AGS::Common::String> itemnames;
   int textheight; // TODO: use font instead
 
   MyListBox(int xx, int yy, int wii, int hii, int textheight);
@@ -32,7 +32,7 @@ struct MyListBox:public NewControl
 
   void draw(Common::Bitmap *ds) override;
   int pressedon(int mx, int my) override;
-  void additem(char *texx);
+  void additem(const char *texx);
   int processmessage(int mcode, int wParam, intptr_t ipParam) override;
 };
 

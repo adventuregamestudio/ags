@@ -82,6 +82,9 @@ int ags_strncpy_s(char *dest, size_t dest_sz, const char *src, size_t count)
         return EINVAL;
     }
 
+    if (count == SIZE_MAX)
+        count = strlen(src);
+
     const size_t copy_len = (count < dest_sz - 1) ? count : dest_sz - 1; // reserve null-terminator
     const char *psrc = src;
     const char *src_end = src + copy_len;

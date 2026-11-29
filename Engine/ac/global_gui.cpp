@@ -56,7 +56,7 @@ int FindGUIID (const char* GUIName) {
 }
 
 void InterfaceOn(int ifn) {
-  if ((ifn<0) | (ifn>=game.numgui))
+  if ((ifn<0) || (ifn>=game.numgui))
     quit("!GUIOn: invalid GUI specified");
 
   EndSkippingUntilCharStops();
@@ -73,7 +73,7 @@ void InterfaceOn(int ifn) {
 }
 
 void InterfaceOff(int ifn) {
-  if ((ifn<0) | (ifn>=game.numgui)) quit("!GUIOff: invalid GUI specified");
+  if ((ifn<0) || (ifn>=game.numgui)) quit("!GUIOff: invalid GUI specified");
   if (!guis[ifn].IsVisible()) {
     return;
   }
@@ -141,14 +141,14 @@ void SetGUIClickable(int guin, int clickable) {
 
 // pass trans=0 for fully solid, trans=100 for fully transparent
 void SetGUITransparency(int ifn, int trans) {
-  if ((ifn < 0) | (ifn >= game.numgui))
+  if ((ifn < 0) || (ifn >= game.numgui))
     quit("!SetGUITransparency: invalid GUI number");
 
   GUI_SetTransparency(&scrGui[ifn], trans);
 }
 
 void CentreGUI (int ifn) {
-  if ((ifn<0) | (ifn>=game.numgui))
+  if ((ifn<0) || (ifn>=game.numgui))
     quit("!CentreGUI: invalid GUI number");
 
   GUI_Centre(&scrGui[ifn]);
@@ -184,7 +184,7 @@ int GetFontLineSpacing(int fontnum)
 }
 
 void SetGUIBackgroundPic (int guin, int slotn) {
-  if ((guin<0) | (guin>=game.numgui))
+  if ((guin<0) || (guin>=game.numgui))
     quit("!SetGUIBackgroundPic: invalid GUI number");
 
   GUI_SetBackgroundGraphic(&scrGui[guin], slotn);
@@ -282,7 +282,7 @@ int GetGUIAt2(int x, int y)
 }
 
 void SetTextWindowGUI (int guinum) {
-    if ((guinum < -1) | (guinum >= game.numgui))
+    if ((guinum < -1) || (guinum >= game.numgui))
         quit("!SetTextWindowGUI: invalid GUI number");
 
     if (guinum < 0) ;  // disable it

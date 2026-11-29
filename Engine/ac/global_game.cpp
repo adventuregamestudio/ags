@@ -356,7 +356,7 @@ int GetLastSaveSlot()
 }
 
 void SetGlobalInt(int index,int valu) {
-    if ((index<0) | (index>=MAXGSVALUES))
+    if ((index<0) || (index>=MAXGSVALUES))
         quitprintf("!SetGlobalInt: invalid index %d, supported range is %d - %d", index, 0, MAXGSVALUES - 1);
 
     if (play.globalscriptvars[index] != valu) {
@@ -368,20 +368,20 @@ void SetGlobalInt(int index,int valu) {
 
 
 int GetGlobalInt(int index) {
-    if ((index<0) | (index>=MAXGSVALUES))
+    if ((index<0) || (index>=MAXGSVALUES))
         quitprintf("!GetGlobalInt: invalid index %d, supported range is %d - %d", index, 0, MAXGSVALUES - 1);
     return play.globalscriptvars[index];
 }
 
 void SetGlobalString (int index, const char *newval) {
-    if ((index<0) | (index >= MAXGLOBALSTRINGS))
+    if ((index<0) || (index >= MAXGLOBALSTRINGS))
         quitprintf("!SetGlobalString: invalid index %d, supported range is %d - %d", index, 0, MAXGLOBALSTRINGS - 1);
     debug_script_log("GlobalString %d set to '%s'", index, newval);
     snprintf(play.globalstrings[index], MAX_MAXSTRLEN, "%s", newval);
 }
 
 void GetGlobalString (int index, char *strval) {
-    if ((index<0) | (index >= MAXGLOBALSTRINGS))
+    if ((index<0) || (index >= MAXGLOBALSTRINGS))
         quitprintf("!GetGlobalString: invalid index %d, supported range is %d - %d", index, 0, MAXGLOBALSTRINGS - 1);
     snprintf(strval, MAX_MAXSTRLEN, "%s", play.globalstrings[index]);
 }

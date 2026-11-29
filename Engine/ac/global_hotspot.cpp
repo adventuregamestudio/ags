@@ -42,14 +42,14 @@ extern CCHotspot ccDynamicHotspot;
 
 
 void DisableHotspot(int hsnum) {
-    if ((hsnum<1) | (hsnum>=MAX_ROOM_HOTSPOTS))
+    if ((hsnum<1) || (hsnum>=MAX_ROOM_HOTSPOTS))
         quit("!DisableHotspot: invalid hotspot specified");
     croom->hotspot[hsnum].Enabled = false;
     debug_script_log("Hotspot %d disabled", hsnum);
 }
 
 void EnableHotspot(int hsnum) {
-    if ((hsnum<1) | (hsnum>=MAX_ROOM_HOTSPOTS))
+    if ((hsnum<1) || (hsnum>=MAX_ROOM_HOTSPOTS))
         quit("!EnableHotspot: invalid hotspot specified");
     croom->hotspot[hsnum].Enabled = true;
     debug_script_log("Hotspot %d re-enabled", hsnum);
@@ -121,7 +121,7 @@ void RunHotspotInteraction (int hotspothere, int mood) {
         play.usedinv = playerchar->activeinv;
     }
 
-    if ((game.options[OPT_WALKONLOOK]==0) & (mood==MODE_LOOK)) ;
+    if ((game.options[OPT_WALKONLOOK]==0) && (mood==MODE_LOOK)) ;
     else if (play.auto_use_walkto_points == 0) ;
     else if ((mood!=MODE_WALK) && (play.check_interaction_only == 0))
         MoveCharacterToHotspot(game.playercharacter,hotspothere);

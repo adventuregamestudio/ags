@@ -361,8 +361,8 @@ void ListBox_ScrollUp(GUIListBox *listbox) {
 
 
 GUIListBox* is_valid_listbox (int guin, int objn) {
-  if ((guin<0) | (guin>=game.numgui)) quit("!ListBox: invalid GUI number");
-  if ((objn<0) | (objn>=guis[guin].GetControlCount())) quit("!ListBox: invalid object number");
+  if ((guin<0) || (guin>=game.numgui)) quit("!ListBox: invalid GUI number");
+  if ((objn<0) || (objn>=guis[guin].GetControlCount())) quit("!ListBox: invalid object number");
   if (guis[guin].GetControlType(objn)!=kGUIListBox)
     quit("!ListBox: specified control is not a list box");
   return (GUIListBox*)guis[guin].GetControl(objn);

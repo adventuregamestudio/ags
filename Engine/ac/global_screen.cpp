@@ -38,7 +38,7 @@ extern AGSPlatformDriver *platform;
 extern RGB palette[256];
 
 void FlipScreen(int amount) {
-    if ((amount<0) | (amount>3)) quit("!FlipScreen: invalid argument (0-3)");
+    if ((amount<0) || (amount>3)) quit("!FlipScreen: invalid argument (0-3)");
     play.screen_flipped=amount;
 }
 

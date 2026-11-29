@@ -1036,6 +1036,7 @@ void SetSpeechFont (int fontnum) {
 void SetNormalFont (int fontnum) {
     fontnum = ValidateFontNumber("SetNormalFont", fontnum);
     play.normal_font = fontnum;
+    play.std_gui_textheight = get_font_height_outlined(FONT_NORMAL) + 1;
 }
 
 void _sc_AbortGame(const char* text) {

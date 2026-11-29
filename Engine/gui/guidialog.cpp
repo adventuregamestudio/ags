@@ -53,7 +53,7 @@ std::vector<time_t> filedates;
 CSCIMessage smes;
 
 char buff[200];
-int myscrnwid = 320, myscrnhit = 200;
+const int myscrnwid = 320, myscrnhit = 200;
 
 }
 
@@ -114,7 +114,9 @@ int loadgamedialog(int min_slot, int max_slot)
   const int wnd_height = 120;
   const int boxleft = myscrnwid / 2 - wnd_width / 2;
   const int boxtop = myscrnhit / 2 - wnd_height / 2;
-  const int buttonhit = play.std_gui_textheight + 5;
+  const int buttonhit = 10 + 5;
+
+  CSCISetScreenRes(game.GetGameRes());
 
   int handl = CSCIDrawWindow(boxleft, boxtop, wnd_width, wnd_height);
   int ctrlok =
@@ -131,7 +133,7 @@ int loadgamedialog(int min_slot, int max_slot)
   lpTemp = nullptr;
   int toret = -1;
   while (1) {
-    CSCIWaitMessage(&mes);      //printf("mess: %d, id %d ",mes.code,mes.id);
+    CSCIWaitMessage(&mes);
     if (mes.code == CM_COMMAND) {
       if (mes.id == ctrlok) {
         int cursel = CSCISendControlMessage(ctrllist, CLB_GETCURSEL, 0, 0);
@@ -167,10 +169,13 @@ int savegamedialog(int min_slot, int max_slot)
   const int wnd_height = 120;
   const int boxleft = myscrnwid / 2 - wnd_width / 2;
   const int boxtop = myscrnhit / 2 - wnd_height / 2;
-  const int buttonhit = play.std_gui_textheight + 5;
+  const int buttonhit = 10 + 5;
   int labeltop = 5;
 
+  CSCISetScreenRes(game.GetGameRes());
+
   int handl = CSCIDrawWindow(boxleft, boxtop, wnd_width, wnd_height);
+  int ctrlok = CSCICreateControl(CNT_PUSHBUTTON | CNF_DEFAULT, 135, 5, 60, 10, okbuttontext);
   int ctrlcancel =
     CSCICreateControl(CNT_PUSHBUTTON | CNF_CANCEL, 135, 5 + buttonhit, 60, 10,
                       get_global_message(MSG_CANCEL));
@@ -186,7 +191,6 @@ int savegamedialog(int min_slot, int max_slot)
   } else
     ctrltbox = CSCICreateControl(CNT_TEXTBOX, 10, 29, 120, 0, nullptr);
 
-  int ctrlok = CSCICreateControl(CNT_PUSHBUTTON | CNF_DEFAULT, 135, 5, 60, 10, okbuttontext);
   int ctrltex1 = CSCICreateControl(CNT_LABEL, 10, labeltop, 120, 0, labeltext);
   CSCIMessage mes;
 
@@ -200,7 +204,7 @@ int savegamedialog(int min_slot, int max_slot)
 
   int toret = -1;
   while (1) {
-    CSCIWaitMessage(&mes);      //printf("mess: %d, id %d ",mes.code,mes.id);
+    CSCIWaitMessage(&mes);
     if (mes.code == CM_COMMAND) {
       if (mes.id == ctrlok) {
         int cursell = CSCISendControlMessage(ctrllist, CLB_GETCURSEL, 0, 0);
@@ -325,12 +329,15 @@ String enterstringwindow(const char *prompttext)
 {
   const int wnd_width = 200;
   const int wnd_height = 40;
-  const int boxleft = 60, boxtop = 80;
+  const int boxleft = myscrnwid / 2 - wnd_width / 2;
+  const int boxtop = myscrnhit / 2 - wnd_height / 2;
   int wantCancel = 0;
   if (prompttext[0] == '!') {
     wantCancel = 1;
     prompttext++;
   }
+
+  CSCISetScreenRes(game.GetGameRes());
   
   int handl = CSCIDrawWindow(boxleft, boxtop, wnd_width, wnd_height);
   int ctrlok = CSCICreateControl(CNT_PUSHBUTTON | CNF_DEFAULT, 135, 5, 60, 10, "OK");
@@ -378,6 +385,8 @@ int roomSelectorWindow(int currentRoom, int numRooms,
   const int boxtop = myscrnhit / 2 - wnd_height / 2;
   const int labeltop = 5;
 
+  CSCISetScreenRes(game.GetGameRes());
+
   int handl = CSCIDrawWindow(boxleft, boxtop, wnd_width, wnd_height);
   int ctrllist = CSCICreateControl(CNT_LISTBOX, 10, 40, 220, 100, nullptr);
   int ctrlcancel =
@@ -406,7 +415,7 @@ int roomSelectorWindow(int currentRoom, int numRooms,
 
   int toret = -1;
   while (1) {
-    CSCIWaitMessage(&mes);      //printf("mess: %d, id %d ",mes.code,mes.id);
+    CSCIWaitMessage(&mes);
     if (mes.code == CM_COMMAND) 
     {
       if (mes.id == ctrlok) 
@@ -446,8 +455,10 @@ int myscimessagebox(const char *lpprompt, const char *btn1, const char *btn2)
 {
     const int wnd_width = 240 - 80;
     const int wnd_height = 120 - 80;
-    const int boxleft = 80;
-    const int boxtop = 80;
+    const int boxleft = myscrnwid / 2 - wnd_width / 2;
+    const int boxtop = myscrnhit / 2 - wnd_height / 2;
+
+    CSCISetScreenRes(game.GetGameRes());
 
     int windl = CSCIDrawWindow(boxleft, boxtop, wnd_width, wnd_height);
     int lbl1 = CSCICreateControl(CNT_LABEL, 10, 5, 150, 0, lpprompt);

@@ -41,11 +41,12 @@ void MyLabel::draw(Bitmap *ds)
     const char *draw_text = skip_voiceover_token(text.GetCStr());
     if (break_up_text_into_lines(draw_text, Lines, wid, acdialog_font) == 0)
         return;
-    for (size_t ee = 0; ee < Lines.Count(); ee++) {
+    for (size_t i = 0; i < Lines.Count(); ++i)
+    {
         if (loaded_game_file_version < kGameVersion_256)
-            wouttextxy(ds, x, cyp, acdialog_font, text_color, Lines[ee].GetCStr());
+            wouttextxy(ds, x, cyp, acdialog_font, text_color, Lines[i].GetCStr());
         else
-            wouttext_outline(ds, x, cyp, acdialog_font, text_color, Lines[ee].GetCStr());
+            wouttext_outline(ds, x, cyp, acdialog_font, text_color, Lines[i].GetCStr());
         cyp += textheight;
     }
 }

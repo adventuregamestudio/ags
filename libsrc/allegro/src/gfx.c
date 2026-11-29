@@ -251,7 +251,7 @@ void select_palette(AL_CONST PALETTE p)
    if (_color_depth != 8) {
       for (c=0; c<PAL_SIZE; c++) {
         prev_palette_color[c] = palette_color[c];
-        palette_color[c] = makecol(p[c].r, p[c].g, p[c].b);
+        palette_color[c] = makeacol(p[c].r, p[c].g, p[c].b, p[c].a);
       }
    }
 
@@ -303,10 +303,11 @@ static int *palette_expansion_table(int bpp)
 
    if (_current_palette_changed & (1<<(bpp-1))) {
       for (c=0; c<PAL_SIZE; c++) {
-        table[c] = makecol_depth(bpp,
+        table[c] = makeacol_depth(bpp,
           _current_palette[c].r, 
           _current_palette[c].g, 
-          _current_palette[c].b);
+          _current_palette[c].b,
+          _current_palette[c].a);
       }
 
       _current_palette_changed &= ~(1<<(bpp-1));

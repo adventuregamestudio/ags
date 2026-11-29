@@ -363,9 +363,9 @@ BITMAP *create_bitmap_userdata(int color_depth, int width, int height,
    if (data_pitch == 0)
       data_pitch = bitmap->w * BYTES_PER_PIXEL(bitmap->vtable->color_depth);
 
-   /* Ignore extra padding made for algorithm safety from get_bitmapdata_size,
-   * save only valid size of pixel data. */
-   bitmap->dat_sz = width * height * BYTES_PER_PIXEL(color_depth);
+   /* We must rely on the provided data size and pitch, even if it's different
+      from standard Allegro calculations. */
+   bitmap->dat_sz = data_sz;
    bitmap->pitch = data_pitch;
    assign_bitmap_lines(bitmap, data, data_pitch);
    return bitmap;

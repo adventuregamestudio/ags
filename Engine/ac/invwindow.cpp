@@ -465,7 +465,7 @@ bool InventoryScreen::RunMouse(eAGSMouseButton mbut, int mx, int my, int isonite
 {
     if (mbut == kMouseLeft)
     {
-        if ((my < 0) | (my > windowhit) | (mx < 0) | (mx > windowwid))
+        if ((my < 0) || (my > windowhit) || (mx < 0) || (mx > windowwid))
         {
             return false; // not handled
         }

@@ -364,7 +364,7 @@ int Overlay_GetTransparency(ScriptOverlay *scover)
 void Overlay_SetTransparency(ScriptOverlay *scover, int trans)
 {
     auto *over = GetOverlayValidate("Overlay.Transparency", scover);
-    if ((trans < 0) | (trans > 100))
+    if ((trans < 0) || (trans > 100))
         quit("!SetTransparency: transparency value must be between 0 and 100");
 
     if (over)

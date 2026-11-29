@@ -34,7 +34,7 @@ void RunDialog(int dlg)
 
 void RunDialogOption(int dlg, int opt)
 {
-    if ((dlg <0) | (dlg >=game.numdialog))
+    if ((dlg <0) || (dlg >=game.numdialog))
         quit("!Dialog.Start: invalid topic number specified");
 
     can_run_delayed_command();
@@ -68,9 +68,9 @@ void StopDialog()
 
 void SetDialogOption(int dlg, int opt, int onoroff, bool dlg_script)
 {
-  if ((dlg<0) | (dlg>=game.numdialog))
+  if ((dlg<0) || (dlg>=game.numdialog))
     quit("!SetDialogOption: Invalid topic number specified");
-  if ((opt<1) | (static_cast<uint32_t>(opt) > dialog[dlg].GetOptionCount()))
+  if ((opt<1) || (static_cast<uint32_t>(opt) > dialog[dlg].GetOptionCount()))
   {
     // Pre-3.1.1 games had "dialog scripts" that were written in different language and
     // parsed differently; its "option-on/off" commands were more permissive.
@@ -84,16 +84,16 @@ void SetDialogOption(int dlg, int opt, int onoroff, bool dlg_script)
   opt--;
 
   dialog[dlg].Options[opt].Flags&=~DFLG_ON;
-  if ((onoroff==1) & ((dialog[dlg].Options[opt].Flags & DFLG_OFFPERM)==0))
+  if ((onoroff==1) && ((dialog[dlg].Options[opt].Flags & DFLG_OFFPERM)==0))
     dialog[dlg].Options[opt].Flags |=DFLG_ON;
   else if (onoroff==2)
     dialog[dlg].Options[opt].Flags |=DFLG_OFFPERM;
 }
 
 int GetDialogOption (int dlg, int opt) {
-  if ((dlg<0) | (dlg>=game.numdialog))
+  if ((dlg<0) || (dlg>=game.numdialog))
     quit("!GetDialogOption: Invalid topic number specified");
-  if ((opt<1) | (static_cast<uint32_t>(opt) > dialog[dlg].GetOptionCount()))
+  if ((opt<1) || (static_cast<uint32_t>(opt) > dialog[dlg].GetOptionCount()))
     quit("!GetDialogOption: Invalid option number specified");
   opt--;
 

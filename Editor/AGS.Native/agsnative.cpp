@@ -1083,7 +1083,7 @@ void drawGUIAt(HDC hdc, int x, int y, int x1, int y1, int x2, int y2, int resolu
 
     if (x1 >= 0)
     {
-        final_gui->DrawRect(Rect (x1, y1, x2, y2), 14);
+        final_gui->DrawRect(Rect (x1, y1, x2, y2), AGS::Common::GUI::GetStandardColorForBitmap(14));
     }
 
     // GDI's StretchDIBits ignores alpha when displaying the GUI preview.

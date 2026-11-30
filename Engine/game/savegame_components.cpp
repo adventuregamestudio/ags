@@ -472,6 +472,7 @@ enum AudioSvgVersion
     kAudioSvgVersion_36130    = 3060130, // playback state
     kAudioSvgVersion_36215    = 3060215, // clips referenced by filename
     kAudioSvgVersion_36303    = 3060303, // explicit audio type
+    kAudioSvgVersion_40034    = 4000034, // new audio api
 };
 
 HSaveError WriteAudio(Stream *out)
@@ -517,8 +518,8 @@ HSaveError WriteAudio(Stream *out)
                 playback_flags |= kSvgAudioPaused;
             out->WriteInt32(playback_flags);
             out->WriteInt32(ch->GetSourceAudioType());
-            out->WriteInt32(0); // reserved
-            out->WriteInt32(0);
+            out->WriteInt32(ch->GetAudioPlaybackID()); // valid since kAudioSvgVersion_40034
+            out->WriteInt32(ch->GetScriptHandle());
         }
         else
         {
@@ -557,7 +558,7 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
     if (!AssertGameContent(err, audiocliptype_read, game.audioClipTypes.size(), "Audio Clip Types", r_data.Result, r_data.DataCounts.AudioClipTypes))
         return err;
 
-    int total_channels, max_game_channels;
+    int total_channels = TOTAL_AUDIO_CHANNELS, max_game_channels = MAX_GAME_CHANNELS;
     if (cmp_ver >= kAudioSvgVersion_36009)
     {
         total_channels = in->ReadInt8();
@@ -615,8 +616,9 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
             {
                 chan_info.Flags = in->ReadInt32();
                 int audio_type = in->ReadInt32();
-                in->ReadInt32(); // reserved
-                in->ReadInt32();
+                // valid since kAudioSvgVersion_40034
+                chan_info.PlaybackID = in->ReadInt32();
+                chan_info.ScriptHandle = in->ReadInt32();
 
                 // Because 0 is also a valid audiotype index, check the save version explicitly
                 chan_info.AudioType = (cmp_ver >= kAudioSvgVersion_36303) ? audio_type : AUDIOTYPE_UNDEFINED;

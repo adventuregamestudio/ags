@@ -54,17 +54,20 @@ static std::array<std::shared_ptr<SoundClip>, TOTAL_AUDIO_CHANNELS> _channels;
 static std::array<int, TOTAL_AUDIO_CHANNELS> _chanIDToPlaybackID;
 static std::unordered_map<int, int> _playbackIDToChanID;
 
-std::shared_ptr<SoundClip> AudioPlays::AddPlayback(std::unique_ptr<SoundClip> &&clip)
+std::shared_ptr<SoundClip> AudioPlays::AddPlayback(std::unique_ptr<SoundClip> &&clip, int playback_id)
 {
     std::shared_ptr<SoundClip> clip_shptr(clip.release());
-    int playback_id = _playbacks.Add(clip_shptr);
+    if (playback_id < 0)
+        playback_id = _playbacks.Add(clip_shptr);
+    else
+        _playbacks.Set(clip_shptr, playback_id);
     clip_shptr->SetPlaybackID(playback_id);
     return clip_shptr;
 }
 
-std::shared_ptr<SoundClip> AudioPlays::AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id)
+std::shared_ptr<SoundClip> AudioPlays::AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id, int playback_id)
 {
-    auto clip_shptr = AddPlayback(std::move(clip));
+    auto clip_shptr = AddPlayback(std::move(clip), playback_id);
     AudioChans::SetToChannel(chan_id, clip_shptr);
     return clip_shptr;
 }
@@ -453,11 +456,12 @@ static void queue_audio_clip_to_play(const ScriptAudioClip *clip, int priority, 
 
 std::shared_ptr<SoundClip> play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
 {
-    return play_audio_clip_direct(AudioPlaySetup(clip, clip ? clip->type : AUDIOTYPE_UNDEFINED), channel, priority, repeat, fromOffset, std::move(soundfx));
+    return play_audio_clip_direct(AudioPlaySetup(clip, clip ? clip->type : AUDIOTYPE_UNDEFINED, channel), priority, repeat, fromOffset, std::move(soundfx));
 }
 
-std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
+std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
 {
+    // This is either a AudioClip, or externally loaded sound
     assert(aplay.Clip || soundfx);
     assert((aplay.AudioType != AUDIOTYPE_UNDEFINED) || soundfx);
 
@@ -468,14 +472,14 @@ std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, i
     if (soundfx == nullptr)
     {
         debug_script_log("AudioClip.Play: unable to load sound file");
-        if (play.crossfading_in_channel == channel)
+        if (play.crossfading_in_channel == aplay.AudioChannel)
         {
             play.crossfading_in_channel = 0;
         }
         return nullptr;
     }
 
-    if (play.crossfading_in_channel == channel)
+    if (play.crossfading_in_channel == aplay.AudioChannel)
     {
         soundfx->SetVolume100(0);
     }
@@ -510,7 +514,7 @@ std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, i
         apply_volume_drop_to_clip(soundfx.get());
 
     soundfx->SetPriority(priority);
-    return AudioPlays::AddPlaybackToChannel(std::move(soundfx), channel);
+    return AudioPlays::AddPlaybackToChannel(std::move(soundfx), aplay.AudioChannel, aplay.AudioPlaybackID);
 }
 
 void remove_clips_of_type_from_queue(int audioType) 
@@ -544,7 +548,7 @@ void update_queued_clips_volume(int audioType, int new_vol)
     }
 }
 
-std::shared_ptr<SoundClip> play_audio_clip_as_type(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
+std::shared_ptr<SoundClip> play_audio_clip_as_type(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
     assert(aplay.Clip);
     assert(aplay.AudioType != AUDIOTYPE_UNDEFINED);
@@ -559,6 +563,7 @@ std::shared_ptr<SoundClip> play_audio_clip_as_type(const AudioPlaySetup &aplay, 
     if (repeat == SCR_NO_VALUE)
         repeat = clip->defaultRepeat;
 
+    int channel = aplay.AudioChannel;
     if (channel < 0)
         channel = find_free_audio_channel(aplay, priority, !queueIfNoChannel, queueIfNoChannel);
     if (channel < 0)
@@ -571,17 +576,17 @@ std::shared_ptr<SoundClip> play_audio_clip_as_type(const AudioPlaySetup &aplay, 
         return nullptr;
     }
 
-    return play_audio_clip_direct(aplay, channel, priority, repeat, fromOffset);
+    return play_audio_clip_direct(AudioPlaySetup(aplay.Clip, aplay.AudioType, channel, aplay.AudioPlaybackID), priority, repeat, fromOffset);
 }
 
 std::shared_ptr<SoundClip> play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
-    return play_audio_clip_as_type(AudioPlaySetup(clip, clip->type), -1, priority, repeat, fromOffset, queueIfNoChannel);
+    return play_audio_clip_as_type(AudioPlaySetup(clip, clip->type), priority, repeat, fromOffset, queueIfNoChannel);
 }
 
-std::shared_ptr<SoundClip> play_audio_clip(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
+std::shared_ptr<SoundClip> play_audio_clip(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
-    return play_audio_clip_as_type(aplay, channel, priority, repeat, fromOffset, queueIfNoChannel);
+    return play_audio_clip_as_type(aplay, priority, repeat, fromOffset, queueIfNoChannel);
 }
 
 std::shared_ptr<SoundClip> play_audio_clip_by_index(int audioClipIndex)

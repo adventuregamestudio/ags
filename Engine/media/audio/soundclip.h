@@ -94,6 +94,8 @@ public:
     void SetPriority(int priority) { _priority = priority; }
     // Sets id of a audio playback in the game logic that this SoundClip represents
     void SetPlaybackID(int playback_id);
+    // Sets associated script object handle
+    void SetScriptHandle(int sc_handle);
 
     // Gets if the playback is valid (playing or ready to play)
     inline bool IsReady() const

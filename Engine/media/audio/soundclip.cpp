@@ -37,13 +37,7 @@ SoundClip::~SoundClip()
     if (_slot >= 0)
         audio_core_slot_stop(_slot);
 
-    if (_scHandle > 0)
-    {
-        ScriptAudioPlayback *sc_aplay = reinterpret_cast<ScriptAudioPlayback*>(ccGetObjectAddressFromHandle(_scHandle));
-        if (sc_aplay)
-            sc_aplay->Invalidate();
-        ccReleaseObjectReference(_scHandle);
-    }
+    _scHandle = ccRemoveAutoRefObjectHandle(_scHandle);
 }
 
 ScriptAudioPlayback *SoundClip::GetScriptPlayback()
@@ -54,7 +48,7 @@ ScriptAudioPlayback *SoundClip::GetScriptPlayback()
     // We generate a script object here even if this SoundClip does not have a audio playback ID assigned,
     // in which case the script object will begin invalidated.
     auto *sc_aplay = new ScriptAudioPlayback(_audioPlaybackID);
-    _scHandle = ccRegisterManagedObject(sc_aplay, sc_aplay);
+    _scHandle = ccRegisterManagedObjectAndRef(sc_aplay, sc_aplay);
     return sc_aplay;
 }
 
@@ -77,6 +71,14 @@ void SoundClip::SetPlaybackID(int playback_id)
         if (sc_aplay)
             sc_aplay->SetID(_audioPlaybackID);
     }
+}
+
+void SoundClip::SetScriptHandle(int sc_handle)
+{
+    // This should not normally happen, but if there's already a handle attached,
+    // then replace one object with another, invalidating old one, and assigning our
+    // playback ID to the new one.
+    _scHandle = ccReplaceAutoRefObjectHandle(_scHandle, sc_handle, _audioPlaybackID);
 }
 
 bool SoundClip::Play()

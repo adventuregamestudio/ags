@@ -12,6 +12,7 @@
 //
 //=============================================================================
 #include "ac/dynobj/dynobj_manager.h"
+#include "ac/dynobj/cc_dynamicautoobjectref.h"
 #include "ac/dynobj/scriptshader.h"
 #include <stdlib.h>
 #include <string.h>
@@ -186,6 +187,42 @@ int ccReplaceObjectHandle(int32_t old_handle, int32_t new_handle)
 int ccReplaceObjectHandle(int32_t old_handle, void *new_address)
 {
     return ccReplaceObjectHandle(old_handle, ccGetObjectHandleFromAddress(new_address));
+}
+
+int ccAddAutoRefObjectReference(int handle, int ref_id)
+{
+    if (handle > 0)
+    {
+        ccAddObjectReference(handle);
+        auto *autorefobj = reinterpret_cast<CCDynamicAutoObjectRef*>(ccGetObjectAddressFromHandle(handle));
+        if (autorefobj)
+            autorefobj->SetID(ref_id);
+    }
+    return handle;
+}
+
+int ccRemoveAutoRefObjectHandle(int handle)
+{
+    if (handle > 0)
+    {
+        auto *autorefobj = reinterpret_cast<CCDynamicAutoObjectRef*>(ccGetObjectAddressFromHandle(handle));
+        if (autorefobj)
+            autorefobj->Invalidate();
+        ccReleaseObjectReference(handle);
+    }
+    return 0;
+}
+
+int ccReplaceAutoRefObjectHandle(int32_t old_handle, int32_t new_handle, int ref_id)
+{
+    if (old_handle == new_handle)
+        return new_handle;
+
+    if (old_handle > 0)
+        ccRemoveAutoRefObjectHandle(old_handle);
+    if (new_handle > 0)
+        ccAddAutoRefObjectReference(new_handle, ref_id);
+    return new_handle;
 }
 
 void ccTraverseManagedObjects(const String &type, PfnProcessManagedObject callback)

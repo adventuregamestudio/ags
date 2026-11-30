@@ -17,6 +17,7 @@
 #include "ac/dynobj/all_scriptclasses.h"
 #include "ac/dynobj/dynobj_manager.h"
 #include "ac/dynobj/cc_dynamicarray.h"
+#include "ac/dynobj/scriptaudioplayback.h"
 #include "ac/dynobj/scriptuserobject.h"
 #include "ac/dynobj/scriptcamera.h"
 #include "ac/dynobj/scriptcontainers.h"
@@ -201,6 +202,11 @@ void AGSDeSerializer::Unserialize(int index, const char *objectType, const char 
     else if (strcmp(objectType, "AudioClip") == 0)
     {
         ccDynamicAudioClip.Unserialize(index, &mems, data_sz);
+    }
+    else if (strcmp(objectType, "AudioPlayback") == 0)
+    {
+        ScriptAudioPlayback *scaplay = new ScriptAudioPlayback();
+        scaplay->Unserialize(index, &mems, data_sz);
     }
     else if (strcmp(objectType, "Joystick") == 0)
     {

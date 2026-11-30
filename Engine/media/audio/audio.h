@@ -29,21 +29,25 @@ struct AudioPlaySetup
 {
     const ScriptAudioClip *Clip = nullptr;
     int AudioType = AUDIOTYPE_UNDEFINED;
+    int AudioChannel = -1;
+    int AudioPlaybackID = -1;
 
     AudioPlaySetup() = default;
     AudioPlaySetup(const ScriptAudioClip *clip)
         : Clip(clip), AudioType(clip ? clip->type : AUDIOTYPE_UNDEFINED) {}
     AudioPlaySetup(const ScriptAudioClip *clip, int audio_type)
         : Clip(clip), AudioType(audio_type) {}
+    AudioPlaySetup(const ScriptAudioClip *clip, int audio_type, int audio_chan, int audio_playid = -1)
+        : Clip(clip), AudioType(audio_type), AudioChannel(audio_chan), AudioPlaybackID(audio_playid) {}
 };
 
 namespace AudioPlays
 {
-    // Adds a clip to the list of active playbacks
-    std::shared_ptr<SoundClip> AddPlayback(std::unique_ptr<SoundClip> &&clip);
+    // Adds a clip to the list of active playbacks; optionally specifies exact playback slot
+    std::shared_ptr<SoundClip> AddPlayback(std::unique_ptr<SoundClip> &&clip, int playback_id = -1);
     // Adds a clip to the list of active playbacks,
-    // and immediately puts it on the given channel
-    std::shared_ptr<SoundClip> AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id);
+    // and immediately puts it on the given channel; optionally specifies exact playback slot
+    std::shared_ptr<SoundClip> AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id, int playback_id = -1);
     // Gets a clip of this playback index
     std::shared_ptr<SoundClip> GetPlayback(int playback_id);
     // Removes a clip from the list of active playbacks.
@@ -97,11 +101,6 @@ void        update_volume_drop_if_voiceover();
 // If there's no suitable channel then optionally adds the clip into the queue,
 // otherwise fails.
 std::shared_ptr<SoundClip> play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
-// Loads sound, specified by the AudioPlaySetup config, selects playback settings
-// based on the clip's audio type, looks up for the free channel to begin playback in.
-// If there's no suitable channel then optionally adds the clip into the queue,
-// otherwise fails.
-std::shared_ptr<SoundClip> play_audio_clip(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
 // Loads sound, specified by the audio clip's index, selects playback settings
 // based on the clip's audio type, looks up for the free channel to begin playback in.
 // If there's no suitable channel then fails.
@@ -113,7 +112,7 @@ std::shared_ptr<SoundClip> play_audio_clip_direct(const ScriptAudioClip *clip, i
 // Loads sound, specified by the AudioPlaySetup config, and begins playback on the given channel.
 // Optionally provides a already loaded SoundClip object, in which case AudioPlaySetup is used only
 // for the reference.
-std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
+std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
 
 void        stop_and_destroy_channel (int chid);
 

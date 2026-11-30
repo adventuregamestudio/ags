@@ -195,6 +195,8 @@ struct RestoredData
         String FileName;
         AudioClipBundle BundlingType = kAudioBundle_Undefined;
         int AudioType = AUDIOTYPE_UNDEFINED;
+        int PlaybackID = -1;
+        int ScriptHandle = 0;
         int Flags = 0;
         int Pos = 0;
         int Priority = 0;

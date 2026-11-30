@@ -100,7 +100,7 @@ void calculate_reserved_channel_count()
     reserved_channel_count = reservedChannels;
 }
 
-int get_playback_start_volume(const AudioPlayback &aplay)
+int get_playback_start_volume(const AudioPlaySetup &aplay)
 {
     // Accoring to the existing rules, audio type's volume, if set at runtime,
     // will override the clip's own default volume.
@@ -110,7 +110,7 @@ int get_playback_start_volume(const AudioPlayback &aplay)
     return aplay.Clip->defaultVolume;
 }
 
-void start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlayback &newSound)
+void start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &newSound)
 {
     int crossfadeSpeed = game.audioClipTypes[newSound.AudioType].crossfadeSpeed;
     if (crossfadeSpeed > 0)
@@ -121,7 +121,7 @@ void start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlayb
     }
 }
 
-static void move_track_to_crossfade_channel(int currentChannel, int crossfadeSpeed, int fadeInChannel, const AudioPlayback &newSound)
+static void move_track_to_crossfade_channel(int currentChannel, int crossfadeSpeed, int fadeInChannel, const AudioPlaySetup &newSound)
 {
     stop_and_destroy_channel(SPECIAL_CROSSFADE_CHANNEL);
     auto *cfade_clip = AudioChans::MoveChannel(SPECIAL_CROSSFADE_CHANNEL, currentChannel);
@@ -141,7 +141,7 @@ static void move_track_to_crossfade_channel(int currentChannel, int crossfadeSpe
 }
 
 // NOTE: this function assumes one of the user channels
-void stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel, const AudioPlayback &newSound)
+void stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel, const AudioPlaySetup &newSound)
 {
     int play_atype = AudioChannel_GetPlayingType(&scrAudioChannel[fadeOutChannel]);
     if ((play.fast_forward == 0) && // don't crossfade if skipping a cutscene
@@ -155,7 +155,7 @@ void stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel, const Audio
     }
 }
 
-static int find_free_audio_channel(const AudioPlayback &aplay, int priority, bool interruptEqualPriority,
+static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bool interruptEqualPriority,
     bool for_queue = true)
 {
     int lowestPrioritySoFar = 9999999;
@@ -230,7 +230,7 @@ bool is_audiotype_allowed_to_play(AudioFileType /*type*/)
     return usetup.AudioEnabled;
 }
 
-std::unique_ptr<SoundClip> load_sound_clip(const AudioPlayback &aplay, bool repeat)
+std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool repeat)
 {
     const ScriptAudioClip *audioClip = aplay.Clip;
     if (!is_audiotype_allowed_to_play((AudioFileType)audioClip->fileType))
@@ -268,7 +268,7 @@ std::unique_ptr<SoundClip> load_sound_clip(const String &filename, uint8_t bundl
 
 std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, bool repeat)
 {
-    return load_sound_clip(AudioPlayback(audioClip), repeat);
+    return load_sound_clip(AudioPlaySetup(audioClip), repeat);
 }
 
 static void audio_update_polled_stuff()
@@ -333,7 +333,7 @@ static void audio_update_polled_stuff()
                     play.new_music_queue[j] = std::move(play.new_music_queue[j + 1]);
                 }
 
-                play_audio_clip_on_channel(clip, channel, itemToPlay.priority, itemToPlay.repeat, 0, std::move(itemToPlay.cachedClip));
+                play_audio_clip_direct(clip, channel, itemToPlay.priority, itemToPlay.repeat, 0, std::move(itemToPlay.cachedClip));
                 i--;
             }
         }
@@ -356,8 +356,8 @@ static void audio_update_polled_stuff()
 // Applies a volume drop modifier to the clip, in accordance to its audio type
 static void apply_volume_drop_to_clip(SoundClip *clip)
 {
-    int audiotype = clip->sourceClipType;
-    clip->apply_volume_modifier(-(game.audioClipTypes[audiotype].volume_reduction_while_speech_playing * 255 / 100));
+    if (clip->sourceClipType != AUDIOTYPE_UNDEFINED)
+        clip->apply_volume_modifier(-(game.audioClipTypes[clip->sourceClipType].volume_reduction_while_speech_playing * 255 / 100));
 }
 
 static void queue_audio_clip_to_play(const ScriptAudioClip *clip, int priority, int repeat)
@@ -378,17 +378,17 @@ static void queue_audio_clip_to_play(const ScriptAudioClip *clip, int priority, 
     }
 }
 
-ScriptAudioChannel *play_audio_clip_on_channel(const ScriptAudioClip *clip, int channel, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&cachedClip)
+ScriptAudioChannel *play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
 {
-    return play_audio_clip_direct(AudioPlayback(clip, clip->type), channel, priority, repeat, fromOffset, std::move(cachedClip));
+    return play_audio_clip_direct(AudioPlaySetup(clip, clip ? clip->type : AUDIOTYPE_UNDEFINED), channel, priority, repeat, fromOffset, std::move(soundfx));
 }
 
-ScriptAudioChannel *play_audio_clip_direct(const AudioPlayback &aplay, int channel, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
+ScriptAudioChannel *play_audio_clip_direct(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
 {
-    assert(aplay.Clip);
-    assert(aplay.AudioType != AUDIOTYPE_UNDEFINED);
+    assert(aplay.Clip || soundfx);
+    assert((aplay.AudioType != AUDIOTYPE_UNDEFINED) || soundfx);
 
-    if (soundfx == nullptr)
+    if ((soundfx == nullptr) && aplay.Clip)
     {
         soundfx = load_sound_clip(aplay, (repeat) ? true : false);
     }
@@ -420,7 +420,7 @@ ScriptAudioChannel *play_audio_clip_direct(const AudioPlayback &aplay, int chann
         // disable the clip under condition that there's more than one
         // channel for this audio type? It does not even check if
         // anything of this type is currently playing.
-        if (game.audioClipTypes[aplay.AudioType].reservedChannels != 1)
+        if ((aplay.AudioType != AUDIOTYPE_UNDEFINED) && (game.audioClipTypes[aplay.AudioType].reservedChannels != 1))
             soundfx->set_volume100(0);
     }
 
@@ -486,7 +486,7 @@ void update_queued_clips_volume(int audioType, int new_vol)
     }
 }
 
-ScriptAudioChannel *play_audio_clip_as_type(const AudioPlayback &aplay, int channel, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
+ScriptAudioChannel *play_audio_clip_as_type(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
     assert(aplay.Clip);
     assert(aplay.AudioType != AUDIOTYPE_UNDEFINED);
@@ -518,10 +518,10 @@ ScriptAudioChannel *play_audio_clip_as_type(const AudioPlayback &aplay, int chan
 
 ScriptAudioChannel *play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
-    return play_audio_clip_as_type(AudioPlayback(clip, clip->type), -1, priority, repeat, fromOffset, queueIfNoChannel);
+    return play_audio_clip_as_type(AudioPlaySetup(clip, clip->type), -1, priority, repeat, fromOffset, queueIfNoChannel);
 }
 
-ScriptAudioChannel *play_audio_clip(const AudioPlayback &aplay, int channel, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
+ScriptAudioChannel *play_audio_clip(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
     return play_audio_clip_as_type(aplay, channel, priority, repeat, fromOffset, queueIfNoChannel);
 }
@@ -529,7 +529,7 @@ ScriptAudioChannel *play_audio_clip(const AudioPlayback &aplay, int channel, int
 ScriptAudioChannel* play_audio_clip_by_index(int audioClipIndex)
 {
     if ((audioClipIndex >= 0) && ((size_t)audioClipIndex < game.audioClips.size()))
-        return AudioClip_Play(&game.audioClips[audioClipIndex], SCR_NO_VALUE, SCR_NO_VALUE);
+        return play_audio_clip(&game.audioClips[audioClipIndex], SCR_NO_VALUE, SCR_NO_VALUE);
     else 
         return nullptr;
 }

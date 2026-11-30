@@ -49,37 +49,56 @@ private:
     ~AudioChans() = delete;
 };
 
-// Helper struct, pairing audio clip and playback setting overrides
-struct AudioPlayback
+// Helper struct, pairing audio clip and play start setting overrides
+struct AudioPlaySetup
 {
     const ScriptAudioClip *Clip = nullptr;
     int AudioType = AUDIOTYPE_UNDEFINED;
 
-    AudioPlayback() = default;
-    AudioPlayback(const ScriptAudioClip *clip)
-        : Clip(clip), AudioType(clip->type) {}
-    AudioPlayback(const ScriptAudioClip *clip, int audio_type)
+    AudioPlaySetup() = default;
+    AudioPlaySetup(const ScriptAudioClip *clip)
+        : Clip(clip), AudioType(clip ? clip->type : AUDIOTYPE_UNDEFINED) {}
+    AudioPlaySetup(const ScriptAudioClip *clip, int audio_type)
         : Clip(clip), AudioType(audio_type) {}
 };
 
 
 void        calculate_reserved_channel_count();
-int         get_playback_start_volume(const AudioPlayback &aplay);
-void        start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlayback &aplay);
-void        stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel = -1, const AudioPlayback &aplay = {});
+int         get_playback_start_volume(const AudioPlaySetup &aplay);
+void        start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &aplay);
+void        stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel = -1, const AudioPlaySetup &aplay = {});
+// Loads sound data, specified by the script's AudioClip object, returns initialized SoundClip playback instance
 std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, bool repeat);
+// Loads sound data, specified by the AudioPlaySetup config, returns initialized SoundClip playback instance
+std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool repeat);
+// Loads sound data from the asset file, returns initialized SoundClip playback instance
 std::unique_ptr<SoundClip> load_sound_clip(const AGS::Common::String &filename, uint8_t bundleType, bool repeat);
-std::unique_ptr<SoundClip> load_sound_clip(const AudioPlayback &aplay, bool repeat);
-ScriptAudioChannel *play_audio_clip_on_channel(const ScriptAudioClip *clip, int channel, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&cachedClip = nullptr);
-ScriptAudioChannel *play_sound_on_channel(std::unique_ptr<SoundClip> &&sound, int channel, int priority, int repeat, int fromOffset);
-ScriptAudioChannel *play_audio_clip_direct(const AudioPlayback &aplay, int channel, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&cachedClip = nullptr);
 void        remove_clips_of_type_from_queue(int audioType);
 void        update_queued_clips_volume(int audioType, int new_vol);
 // Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
 void        update_volume_drop_if_voiceover();
+// Loads sound, specified by the script's AudioClip object, selects playback settings
+// based on the clip's audio type, looks up for the free channel to begin playback in.
+// If there's no suitable channel then optionally adds the clip into the queue,
+// otherwise fails.
 ScriptAudioChannel* play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
+// Loads sound, specified by the AudioPlaySetup config, selects playback settings
+// based on the clip's audio type, looks up for the free channel to begin playback in.
+// If there's no suitable channel then optionally adds the clip into the queue,
+// otherwise fails.
+ScriptAudioChannel *play_audio_clip(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
+// Loads sound, specified by the audio clip's index, selects playback settings
+// based on the clip's audio type, looks up for the free channel to begin playback in.
+// If there's no suitable channel then fails.
 ScriptAudioChannel* play_audio_clip_by_index(int audioClipIndex);
-ScriptAudioChannel *play_audio_clip(const AudioPlayback &aplay, int channel, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
+// Loads sound, specified by the script's AudioClip object, and begins playback on the given channel.
+// Optionally provides a already loaded SoundClip object, in which case ScriptAudioClip is used only
+// for the reference.
+ScriptAudioChannel *play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
+// Loads sound, specified by the AudioPlaySetup config, and begins playback on the given channel.
+// Optionally provides a already loaded SoundClip object, in which case AudioPlaySetup is used only
+// for the reference.
+ScriptAudioChannel *play_audio_clip_direct(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
 void        stop_and_destroy_channel_ex(int chid, bool resetLegacyMusicSettings);
 void        stop_and_destroy_channel (int chid);
 

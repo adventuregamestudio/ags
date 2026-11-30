@@ -621,7 +621,7 @@ const ScriptAudioChannel *play_voice_clip_as_type(int charid, int sndid, int typ
     sc_clip.fileName = apath.Name;
     sc_clip.fileType = ScriptAudioClip::GetAudioFileTypeFromExt(Path::GetFileExtension(apath.Name).GetCStr());
     sc_clip.bundlingType = kAudioBundle_SpeechVox;
-    return play_audio_clip(AudioPlayback(&sc_clip, type), chan, priority, repeat, 0, false);
+    return play_audio_clip(AudioPlaySetup(&sc_clip, type), chan, priority, repeat, 0, false);
 }
 
 void stop_voice_speech()

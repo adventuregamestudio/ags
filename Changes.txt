@@ -10,6 +10,8 @@ Common:
  - Rooms now save their background images using max Deflate compression.
 
 Editor:
+ - When saving or building, detect if Game.agf was modified outside the editor and ask whether
+   to reload it, overwrite it, or cancel.
  - All input fields that allow decimal values with a fractional part now use a dot ('.') separator
    regardless of the local system settings. This is done primarily to make it easier to share
    values between property fields and script.

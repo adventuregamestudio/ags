@@ -180,6 +180,9 @@ namespace AGS.Editor
 		private bool _applicationStarted = false;
         private FileSystemWatcher _fileWatcher = null;
         private FileStream _lockFile = null;
+        // Last known write time of Game.agf after load or a successful save by this editor.
+        // Used to detect external edits before overwriting the file on Save/Build.
+        private DateTime _gameFileLastWriteUtc = DateTime.MinValue;
 
         private static readonly IDictionary<ScriptAPIVersion, string> _scriptAPIVersionMacros =
             new SortedDictionary<ScriptAPIVersion, string>();
@@ -791,6 +794,7 @@ namespace AGS.Editor
 			_game.FromXml(doc.DocumentElement);
 
             Factory.Events.OnGameLoad(doc.DocumentElement);
+            RememberGameFileTimestamp();
         }
 
         public void RefreshEditorAfterGameLoad(Game newGame, CompileMessages errors)
@@ -1429,6 +1433,11 @@ namespace AGS.Editor
                 return false;
             }
 
+            if (!ConfirmSaveDespiteExternalGameFileChange())
+            {
+                return false;
+            }
+
 			PreSaveGameEventArgs evArgs = new PreSaveGameEventArgs();
 			if (PreSaveGame != null)
             {
@@ -1720,6 +1729,67 @@ namespace AGS.Editor
                 return false;
             }
 
+            RememberGameFileTimestamp();
+            return true;
+        }
+
+        private void RememberGameFileTimestamp()
+        {
+            string gameFile = Utilities.ResolveSourcePath(GAME_FILE_NAME);
+            if (File.Exists(gameFile))
+            {
+                _gameFileLastWriteUtc = File.GetLastWriteTimeUtc(gameFile);
+            }
+            else
+            {
+                _gameFileLastWriteUtc = DateTime.MinValue;
+            }
+        }
+
+        /// <summary>
+        /// If Game.agf changed on disk since we last loaded or saved it, ask whether to
+        /// reload, overwrite, or cancel. Returns false when the save should not proceed.
+        /// </summary>
+        private bool ConfirmSaveDespiteExternalGameFileChange()
+        {
+            if (_gameFileLastWriteUtc == DateTime.MinValue)
+            {
+                return true;
+            }
+
+            string gameFile = Utilities.ResolveSourcePath(GAME_FILE_NAME);
+            if (!File.Exists(gameFile))
+            {
+                return true;
+            }
+
+            DateTime onDisk = File.GetLastWriteTimeUtc(gameFile);
+            if (onDisk == _gameFileLastWriteUtc)
+            {
+                return true;
+            }
+
+            DialogResult result = MessageBox.Show(
+                "The project file Game.agf has been modified outside the editor." + Environment.NewLine + Environment.NewLine +
+                "Yes - reload Game.agf from disk. Unsaved project changes in the editor will be discarded." + Environment.NewLine +
+                "No - overwrite the file on disk with the editor's version." + Environment.NewLine +
+                "Cancel - abort saving.",
+                "Adventure Game Studio",
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Warning);
+
+            if (result == DialogResult.Cancel)
+            {
+                return false;
+            }
+
+            if (result == DialogResult.Yes)
+            {
+                Factory.GUIController.InteractiveTasks.LoadGameFromDisk(gameFile);
+                return false;
+            }
+
+            // DialogResult.No: keep the editor's version and overwrite the file on disk.
             return true;
         }
 

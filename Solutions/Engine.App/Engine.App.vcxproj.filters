@@ -480,9 +480,6 @@
     <ClCompile Include="..\..\Engine\media\audio\audio.cpp">
       <Filter>Source Files\media\audio</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\Engine\media\audio\queuedaudioitem.cpp">
-      <Filter>Source Files\media\audio</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\Engine\media\audio\sound.cpp">
       <Filter>Source Files\media\audio</Filter>
     </ClCompile>
@@ -1124,9 +1121,6 @@
     <ClInclude Include="..\..\Engine\media\audio\audiodefines.h">
       <Filter>Header Files\media\audio</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\Engine\media\audio\queuedaudioitem.h">
-      <Filter>Header Files\media\audio</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\Engine\media\audio\sound.h">
       <Filter>Header Files\media\audio</Filter>
     </ClInclude>
@@ -1563,6 +1557,7 @@
     <None Include="..\..\Engine\ac\route_finder_jps.inl">
       <Filter>Header Files\ac</Filter>
     </None>
+    <None Include="$(AGS_SDL_DLL)" />
     <None Include="$(AGS_SDL_DLL)" />
     <None Include="$(AGS_SDL_DLL)" />
     <None Include="$(AGS_SDL_DLL)" />

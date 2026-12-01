@@ -734,13 +734,21 @@ void GamePlayState::ReadFromSavegame(Stream *in, GameDataVersion data_ver, GameS
     in->ReadInt32(); // was get_loc_name_save_cursor, should not serialize
     restore_cursor_mode_to = in->ReadInt32();
     restore_cursor_image_to = in->ReadInt32();
-    in->ReadInt16(); // legacy music queue
-    for (int i = 0; i < MAX_QUEUED_MUSIC; ++i)
-        in->ReadInt16();
-    new_music_queue_size = in->ReadInt16();
-    for (int i = 0; i < MAX_QUEUED_MUSIC; ++i)
+
+    if (svg_ver < kGSSvgVersion_400_34)
     {
-        new_music_queue[i].ReadFromSavegame(in);
+        in->ReadInt16(); // legacy music queue
+        for (int i = 0; i < LEGACY_MAX_QUEUED_MUSIC; ++i)
+            in->ReadInt16();
+        in->ReadInt16(); // [DEPRECATED]
+        // [DEPRECATED] "new" music queue
+        for (int i = 0; i < LEGACY_MAX_QUEUED_MUSIC; ++i)
+        { // TODO: read into r_data
+            in->ReadInt16();
+            in->ReadInt16();
+            in->ReadInt8();
+            in->ReadInt32();
+        }
     }
 
     crossfading_out_channel = in->ReadInt16();
@@ -1000,13 +1008,6 @@ void GamePlayState::WriteForSavegame(Stream *out) const
     out->WriteInt32( 0); // was get_loc_name_save_cursor, should not serialize
     out->WriteInt32( restore_cursor_mode_to);
     out->WriteInt32( restore_cursor_image_to);
-    out->WriteInt16( 0 ); // legacy music queue
-    out->WriteByteCount( 0, sizeof(int16_t) * MAX_QUEUED_MUSIC);
-    out->WriteInt16(new_music_queue_size);
-    for (int i = 0; i < MAX_QUEUED_MUSIC; ++i)
-    {
-        new_music_queue[i].WriteToSavegame(out);
-    }
 
     out->WriteInt16( crossfading_out_channel);
     out->WriteInt16( crossfade_step);

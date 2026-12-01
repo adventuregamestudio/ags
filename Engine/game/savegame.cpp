@@ -514,15 +514,6 @@ void FillPreservedParams(PreservedParams &pp)
 
 static HSaveError RestoreAudio(const RestoredData &r_data)
 {
-    // recache queued clips
-    // FIXME: this looks wrong, investigate if these
-    // a) have to be deleted instead of resetting to null (store in unique_ptr!)
-    // b) perhaps this should be done in DoBeforeRestore instead
-    for (int i = 0; i < play.new_music_queue_size; ++i)
-    {
-        play.new_music_queue[i].cachedClip = nullptr;
-    }
-
     if (play.audio_master_volume >= 0)
     {
         int temp_vol = play.audio_master_volume;
@@ -539,7 +530,7 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
     
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
     {
-        const RestoredData::ChannelInfo &chan_info = r_data.AudioChans[i];
+        const RestoredData::PlaybackInfo &chan_info = r_data.AudioChans[i];
         if (chan_info.ClipID < 0 && chan_info.FileName.IsEmpty())
             continue;
 

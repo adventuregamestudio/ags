@@ -189,7 +189,7 @@ struct RestoredData
     int                     CursorID;
     int                     CursorMode;
     // General audio
-    struct ChannelInfo
+    struct PlaybackInfo
     {
         int ClipID = -1;
         String FileName;
@@ -205,12 +205,12 @@ struct RestoredData
         int VolAsPercent = 0;
         int Pan = 0;
         int Speed = 0;
-        // since version 1
         int XSource = -1;
         int YSource = -1;
         int MaxDist = 0;
     };
-    ChannelInfo             AudioChans[TOTAL_AUDIO_CHANNELS];
+    PlaybackInfo            AudioChans[TOTAL_AUDIO_CHANNELS];
+    std::vector<PlaybackInfo> AudioQueue;
     // Viewport and camera data, has to be preserved and applied only after
     // room gets loaded, because we must clamp these to room parameters.
     struct ViewportData

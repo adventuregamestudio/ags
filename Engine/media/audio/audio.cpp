@@ -48,11 +48,18 @@ using namespace AGS::Engine;
 //
 // Sound playbacks and channels management.
 //
+// AudioPlaybackPool is used to store all playbacks, both active and queued.
+// Their order is arbitrary and does not matter for the game logic nor script.
 typedef IndexedObjectPool<std::shared_ptr<SoundClip>, int32_t, -1> AudioPlaybackPool;
 static AudioPlaybackPool _playbacks;
 static std::array<std::shared_ptr<SoundClip>, TOTAL_AUDIO_CHANNELS> _channels;
 static std::array<int, TOTAL_AUDIO_CHANNELS> _chanIDToPlaybackID;
 static std::unordered_map<int, int> _playbackIDToChanID;
+// Active playbacks are the ones that are started on channels.
+// They are stored in the order they started, and used for exporting this list to script.
+static std::vector<std::shared_ptr<SoundClip>> _activePlays;
+// Queued playbacks (use vector, because they may be started or removed from the middle too).
+static std::vector<std::shared_ptr<SoundClip>> _audioQueue;
 
 std::shared_ptr<SoundClip> AudioPlays::AddPlayback(std::unique_ptr<SoundClip> &&clip, int playback_id)
 {
@@ -68,13 +75,36 @@ std::shared_ptr<SoundClip> AudioPlays::AddPlayback(std::unique_ptr<SoundClip> &&
 std::shared_ptr<SoundClip> AudioPlays::AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id, int playback_id)
 {
     auto clip_shptr = AddPlayback(std::move(clip), playback_id);
+    _activePlays.push_back(clip_shptr);
     AudioChans::SetToChannel(chan_id, clip_shptr);
+    return clip_shptr;
+}
+
+std::shared_ptr<SoundClip> AudioPlays::AddPlaybackToQueue(std::unique_ptr<SoundClip> &&clip, int playback_id)
+{
+    auto clip_shptr = AddPlayback(std::move(clip), playback_id);
+    _audioQueue.push_back(clip_shptr);
     return clip_shptr;
 }
 
 std::shared_ptr<SoundClip> AudioPlays::GetPlayback(int playback_id)
 {
     return _playbacks.IsInUse(playback_id) ? _playbacks[playback_id] : nullptr;
+}
+
+const std::vector<std::shared_ptr<SoundClip>> &AudioPlays::GetQueue()
+{
+    return _audioQueue;
+}
+
+void AudioPlays::MoveQueuedPlaybackToChannel(size_t queue_index, int chan_id)
+{
+    if (queue_index >= 0 && queue_index < _audioQueue.size())
+    {
+        auto clip = _audioQueue[queue_index];
+        _audioQueue.erase(_audioQueue.begin() + queue_index);
+        AudioChans::SetToChannel(chan_id, clip);
+    }
 }
 
 void AudioPlays::RemovePlayback(int playback_id)
@@ -86,10 +116,31 @@ void AudioPlays::RemovePlayback(int playback_id)
         {
             _channels[chan_id] = nullptr;
             _chanIDToPlaybackID[chan_id] = -1;
+            auto it_queue = std::find(_activePlays.begin(), _activePlays.end(), _playbacks[playback_id]);
+            if (it_queue != _activePlays.end())
+                _activePlays.erase(it_queue);
+        }
+        else
+        {
+            auto it_queue = std::find(_audioQueue.begin(), _audioQueue.end(), _playbacks[playback_id]);
+            if (it_queue != _audioQueue.end())
+                _audioQueue.erase(it_queue);
         }
         _playbackIDToChanID.erase(playback_id);
         _playbacks.Free(playback_id);
     }
+}
+
+void AudioPlays::RemoveAllPlaybacks()
+{
+    _playbacks.Clear();
+    for (auto &chan : _channels)
+        chan = {};
+    for (auto &id : _chanIDToPlaybackID)
+        id = -1;
+    _playbackIDToChanID.clear();
+    _activePlays.clear();
+    _audioQueue.clear();
 }
 
 ScriptAudioPlayback *AudioPlays::CreateEmptyScriptPlayback()
@@ -347,6 +398,63 @@ std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, boo
     return load_sound_clip(AudioPlaySetup(audioClip), repeat);
 }
 
+// Applies a volume drop modifier to the clip, in accordance to its audio type
+static void apply_volume_drop_to_clip(SoundClip *clip)
+{
+    if (clip->GetSourceAudioType() != AUDIOTYPE_UNDEFINED)
+        clip->ApplyVolumeModifier(-(game.audioClipTypes[clip->GetSourceAudioType()].volume_reduction_while_speech_playing * 255 / 100));
+}
+
+static std::shared_ptr<SoundClip> queue_audio_clip_to_play(const ScriptAudioClip *clip, int priority, int repeat)
+{
+    auto soundfx = load_sound_clip(clip, (repeat != 0));
+    if (soundfx)
+    {
+        soundfx->SetPriority(priority);
+        return AudioPlays::AddPlaybackToQueue(std::move(soundfx));
+    }
+    else
+    {
+        debug_script_warn("Can't queue playback: failed to load clip %s", clip->scriptName.GetCStr());
+        return nullptr;
+    }
+}
+
+// Various volume adjustments done right before SoundClip is set onto the channel
+static void adjust_volume_before_play(SoundClip *soundfx, int for_chan_id)
+{
+    if (play.crossfading_in_channel == for_chan_id)
+    {
+        soundfx->SetVolume100(0);
+    }
+
+    // Mute the audio clip if fast-forwarding the cutscene
+    if (play.fast_forward) 
+    {
+        soundfx->SetMute(true);
+
+        // CHECKME!!
+        // [IKM] According to the 3.2.1 logic the clip will restore
+        // its value after cutscene, but only if originalVolAsPercentage
+        // is not zeroed. Something I am not sure about: why does it
+        // disable the clip under condition that there's more than one
+        // channel for this audio type? It does not even check if
+        // anything of this type is currently playing.
+        if ((soundfx->GetSourceAudioType() != AUDIOTYPE_UNDEFINED)
+            && (game.audioClipTypes[soundfx->GetSourceAudioType()].reservedChannels != 1))
+        {
+            soundfx->SetVolume100(0);
+        }
+    }
+
+    // Apply volume drop if any speech voice-over is currently playing
+    // NOTE: there is a confusing logic in sound clip classes, that they do not use
+    // any modifiers when begin playing, therefore we must apply this only after
+    // playback was started.
+    if (!play.fast_forward && play.speech_has_voice)
+        apply_volume_drop_to_clip(soundfx);
+}
+
 static void audio_update_polled_stuff()
 {
     ///////////////////////////////////////////////////////////////////////////
@@ -393,24 +501,17 @@ static void audio_update_polled_stuff()
 
     ///////////////////////////////////////////////////////////////////////////
     // Do audio queue
-    if (play.new_music_queue_size > 0)
+    const auto &audio_queue = AudioPlays::GetQueue();
+    if (!audio_queue.empty())
     {
-        for (int i = 0; i < play.new_music_queue_size; i++)
+        for (size_t i = 0; i < audio_queue.size(); ++i)
         {
-            const ScriptAudioClip *clip = &game.audioClips[play.new_music_queue[i].audioClipIndex];
+            const ScriptAudioClip *clip = &game.audioClips[audio_queue[i]->GetSourceClipID()];
             int channel = find_free_audio_channel(clip, clip->defaultPriority, false, true);
             if (channel >= 0)
             {
-                QueuedAudioItem itemToPlay = std::move(play.new_music_queue[i]);
-
-                play.new_music_queue_size--;
-                for (int j = i; j < play.new_music_queue_size; j++)
-                {
-                    play.new_music_queue[j] = std::move(play.new_music_queue[j + 1]);
-                }
-
-                play_audio_clip_direct(clip, channel, itemToPlay.priority, itemToPlay.repeat, 0, std::move(itemToPlay.cachedClip));
-                i--;
+                adjust_volume_before_play(audio_queue[i].get(), channel);
+                AudioPlays::MoveQueuedPlaybackToChannel(i, channel);
             }
         }
     }
@@ -426,31 +527,6 @@ static void audio_update_polled_stuff()
         {
             stop_voice_nonblocking();
         }
-    }
-}
-
-// Applies a volume drop modifier to the clip, in accordance to its audio type
-static void apply_volume_drop_to_clip(SoundClip *clip)
-{
-    if (clip->GetSourceAudioType() != AUDIOTYPE_UNDEFINED)
-        clip->ApplyVolumeModifier(-(game.audioClipTypes[clip->GetSourceAudioType()].volume_reduction_while_speech_playing * 255 / 100));
-}
-
-static void queue_audio_clip_to_play(const ScriptAudioClip *clip, int priority, int repeat)
-{
-    if (play.new_music_queue_size >= MAX_QUEUED_MUSIC) {
-        debug_script_log("Too many queued music, cannot add %s", clip->scriptName.GetCStr());
-        return;
-    }
-
-    auto cachedClip = load_sound_clip(clip, (repeat != 0));
-    if (cachedClip != nullptr)
-    {
-        play.new_music_queue[play.new_music_queue_size].audioClipIndex = clip->id;
-        play.new_music_queue[play.new_music_queue_size].priority = priority;
-        play.new_music_queue[play.new_music_queue_size].repeat = (repeat != 0);
-        play.new_music_queue[play.new_music_queue_size].cachedClip = std::move(cachedClip);
-        play.new_music_queue_size++;
     }
 }
 
@@ -479,72 +555,39 @@ std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, i
         return nullptr;
     }
 
-    if (play.crossfading_in_channel == aplay.AudioChannel)
-    {
-        soundfx->SetVolume100(0);
-    }
-
-    // Mute the audio clip if fast-forwarding the cutscene
-    if (play.fast_forward) 
-    {
-        soundfx->SetMute(true);
-
-        // CHECKME!!
-        // [IKM] According to the 3.2.1 logic the clip will restore
-        // its value after cutscene, but only if originalVolAsPercentage
-        // is not zeroed. Something I am not sure about: why does it
-        // disable the clip under condition that there's more than one
-        // channel for this audio type? It does not even check if
-        // anything of this type is currently playing.
-        if ((aplay.AudioType != AUDIOTYPE_UNDEFINED) && (game.audioClipTypes[aplay.AudioType].reservedChannels != 1))
-            soundfx->SetVolume100(0);
-    }
-
     if (!soundfx->PlayFrom(fromOffset))
     {
         debug_script_log("AudioClip.Play: failed to play sound file");
         return nullptr;
     }
 
-    // Apply volume drop if any speech voice-over is currently playing
-    // NOTE: there is a confusing logic in sound clip classes, that they do not use
-    // any modifiers when begin playing, therefore we must apply this only after
-    // playback was started.
-    if (!play.fast_forward && play.speech_has_voice)
-        apply_volume_drop_to_clip(soundfx.get());
-
     soundfx->SetPriority(priority);
+    adjust_volume_before_play(soundfx.get(), aplay.AudioChannel);
     return AudioPlays::AddPlaybackToChannel(std::move(soundfx), aplay.AudioChannel, aplay.AudioPlaybackID);
 }
 
 void remove_clips_of_type_from_queue(int audioType) 
 {
-    int aa;
-    for (aa = 0; aa < play.new_music_queue_size; aa++)
+    for (size_t i = 0; i < _audioQueue.size();)
     {
-        const ScriptAudioClip *clip = &game.audioClips[play.new_music_queue[aa].audioClipIndex];
-        if ((audioType == SCR_NO_VALUE) || (clip->type == audioType))
+        auto soundfx = _audioQueue[i];
+        if ((audioType == SCR_NO_VALUE) || (soundfx->GetSourceAudioType() == audioType))
         {
-            play.new_music_queue_size--;
-            for (int bb = aa; bb < play.new_music_queue_size; bb++)
-                play.new_music_queue[bb] = std::move(play.new_music_queue[bb + 1]);
-            aa--;
+            AudioPlays::RemovePlayback(soundfx->GetAudioPlaybackID());
+        }
+        else
+        {
+            i++;
         }
     }
 }
 
 void update_queued_clips_volume(int audioType, int new_vol)
 {
-    for (int i = 0; i < play.new_music_queue_size; ++i)
+    for (auto &soundfx : _audioQueue)
     {
-        // NOTE: if clip is uncached, the volume will be set from defaults when it is loaded
-        SoundClip *sndclip = play.new_music_queue[i].cachedClip.get();
-        if (sndclip)
-        {
-            const ScriptAudioClip *clip = &game.audioClips[play.new_music_queue[i].audioClipIndex];
-            if (clip->type == audioType)
-                sndclip->SetVolume100(new_vol);
-        }
+        if (soundfx->GetSourceAudioType() == audioType)
+            soundfx->SetVolume100(new_vol);
     }
 }
 
@@ -569,10 +612,9 @@ std::shared_ptr<SoundClip> play_audio_clip_as_type(const AudioPlaySetup &aplay, 
     if (channel < 0)
     {
         if (queueIfNoChannel)
-            queue_audio_clip_to_play(clip, priority, repeat);
-        else
-            debug_script_log("AudioClip.Play: no channels available to interrupt PRI:%d TYPE:%d", priority, aplay.AudioType);
-
+            return queue_audio_clip_to_play(clip, priority, repeat);
+        
+        debug_script_log("AudioClip.Play: no channels available to interrupt PRI:%d TYPE:%d", priority, aplay.AudioType);
         return nullptr;
     }
 
@@ -655,9 +697,8 @@ void stop_all_sound_and_music()
     stop_voice_nonblocking();
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
         stop_and_destroy_channel(i);
-    // Sound queues
-    for (int i = 0; i < MAX_QUEUED_MUSIC; ++i)
-        play.new_music_queue[i] = QueuedAudioItem();
+    // This will also clear the queues
+    AudioPlays::RemoveAllPlaybacks();
 }
 
 void shutdown_sound() 

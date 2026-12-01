@@ -350,8 +350,6 @@ target_sources(engine
     media/audio/openalsource.cpp
     media/audio/openalsource.h
     media/audio/openal.h
-    media/audio/queuedaudioitem.cpp
-    media/audio/queuedaudioitem.h
     media/audio/sound.cpp
     media/audio/sound.h
     media/audio/soundclip.cpp

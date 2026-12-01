@@ -48,11 +48,19 @@ namespace AudioPlays
     // Adds a clip to the list of active playbacks,
     // and immediately puts it on the given channel; optionally specifies exact playback slot
     std::shared_ptr<SoundClip> AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id, int playback_id = -1);
+    // Adds a clip to the queue of playbacks; optionally specifies exact playback slot
+    std::shared_ptr<SoundClip> AddPlaybackToQueue(std::unique_ptr<SoundClip> &&clip, int playback_id = -1);
     // Gets a clip of this playback index
     std::shared_ptr<SoundClip> GetPlayback(int playback_id);
+    // Provides a queue of scheduled playbacks, which wait till be started on a channel
+    const std::vector<std::shared_ptr<SoundClip>> &GetQueue();
+    // Moves the queued playback item to the respective channel
+    void MoveQueuedPlaybackToChannel(size_t queue_index, int chan_id);
     // Removes a clip from the list of active playbacks.
     // This also invalidates the connected AudioPlayback script object, if one was created.
     void RemovePlayback(int playback_id);
+    // Removes all playbacks, both active and queued.
+    void RemoveAllPlaybacks();
     // Creates and registers an empty (stub) script audio playback object.
     // This is useful if you want to return a non-working playback to script in case of failure.
     ScriptAudioPlayback *CreateEmptyScriptPlayback();

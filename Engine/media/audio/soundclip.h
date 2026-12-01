@@ -102,6 +102,10 @@ public:
     {
         return IsPlaybackReady(_state);
     }
+    inline bool IsPlayStarted() const
+    {
+        return _state == PlayStatePlaying || _state == PlayStatePaused;
+    }
     // Gets if the playback is currently paused
     inline bool IsPaused() const
     {
@@ -126,11 +130,11 @@ public:
     inline bool IsMuted() const { return _muted; }
 
     // Gets current position in clip's type meaning
-    int GetPos() { return _pos; }
+    int GetPos() const { return _pos; }
     // Gets current position in ms
-    int GetPosMs() { return _posMs; }
+    int GetPosMs() const { return _posMs; }
     // Gets total clip length in ms (or 0)
-    int GetLengthMs() { return _lengthMs; }
+    int GetLengthMs() const { return _lengthMs; }
 
     // Sets the current volume property, as percentage (0 - 100).
     inline void SetVolume100(int volume)

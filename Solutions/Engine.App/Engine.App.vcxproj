@@ -736,7 +736,6 @@
     <ClCompile Include="..\..\Engine\media\audio\audioplayer.cpp" />
     <ClCompile Include="..\..\Engine\media\audio\audio_core.cpp" />
     <ClCompile Include="..\..\Engine\media\audio\openalsource.cpp" />
-    <ClCompile Include="..\..\Engine\media\audio\queuedaudioitem.cpp" />
     <ClCompile Include="..\..\Engine\media\audio\sdldecoder.cpp" />
     <ClCompile Include="..\..\Engine\media\audio\sound.cpp" />
     <ClCompile Include="..\..\Engine\media\audio\soundclip.cpp" />
@@ -991,7 +990,6 @@
     <ClInclude Include="..\..\Engine\media\audio\sdldecoder.h" />
     <ClInclude Include="..\..\Engine\media\audio\openal.h" />
     <ClInclude Include="..\..\Engine\media\audio\openalsource.h" />
-    <ClInclude Include="..\..\Engine\media\audio\queuedaudioitem.h" />
     <ClInclude Include="..\..\Engine\media\audio\sound.h" />
     <ClInclude Include="..\..\Engine\media\audio\soundclip.h" />
     <ClInclude Include="..\..\Engine\media\video\flic_player.h" />

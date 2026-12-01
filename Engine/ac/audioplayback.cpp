@@ -28,12 +28,12 @@ extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
 extern CCAudioChannel ccDynamicAudio;
 extern CCAudioClip ccDynamicAudioClip;
 
-SoundClip *GetPlaybackValidate(ScriptAudioPlayback *sc_playback, const char *api_name)
+std::shared_ptr<SoundClip> GetPlaybackValidate(ScriptAudioPlayback *sc_playback, const char *api_name)
 {
     auto clip = AudioPlays::GetPlayback(sc_playback->GetID());
     if (!clip)
         debug_script_error("%s: invalid playback object", api_name);
-    return clip.get();
+    return clip;
 }
 
 ScriptAudioChannel *AudioPlayback_GetChannel(ScriptAudioPlayback *sc_playback)
@@ -50,25 +50,25 @@ ScriptAudioChannel *AudioPlayback_GetChannel(ScriptAudioPlayback *sc_playback)
 
 bool AudioPlayback_GetIsPlaying(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.IsPlaying");
-    return clip ? clip->IsReady() : false;
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.IsPlaying");
+    return clip ? clip->IsPlayStarted() : false;
 }
 
 bool AudioPlayback_GetIsPaused(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.IsPaused");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.IsPaused");
     return clip ? clip->IsPaused() : false;
 }
 
 int AudioPlayback_GetPanning(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Panning");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Panning");
     return clip ? clip->GetPanning() : 0;
 }
 
 void AudioPlayback_SetPanning(ScriptAudioPlayback *sc_playback, int panning)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Panning");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Panning");
     if (!clip)
         return;
 
@@ -83,31 +83,31 @@ void AudioPlayback_SetPanning(ScriptAudioPlayback *sc_playback, int panning)
 
 ScriptAudioClip* AudioPlayback_GetPlayingClip(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.PlayingClip");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.PlayingClip");
     return (clip && clip->GetSourceClipID() >= 0) ? &game.audioClips[clip->GetSourceClipID()] : nullptr;
 }
 
 int AudioPlayback_GetPlayingType(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.PlayingType");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.PlayingType");
     return clip ? clip->GetSourceAudioType() : AUDIOTYPE_UNDEFINED;
 }
 
 int AudioPlayback_GetPosition(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Position");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Position");
     return clip ? clip->GetPos() : 0;
 }
 
 int AudioPlayback_GetPositionMs(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.PositionMs");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.PositionMs");
     return clip ? clip->GetPosMs() : 0;
 }
 
 int AudioPlayback_GetLengthMs(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.LengthMs");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.LengthMs");
     return clip ? clip->GetLengthMs() : 0;
 }
 
@@ -118,13 +118,13 @@ bool AudioPlayback_GetValid(ScriptAudioPlayback *sc_playback)
 
 int AudioPlayback_GetVolume(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Volume");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Volume");
     return clip ? clip->GetVolume100() : 0;
 }
 
 void AudioPlayback_SetVolume(ScriptAudioPlayback *sc_playback, int volume)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Volume");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Volume");
     if (!clip)
         return;
 
@@ -139,47 +139,56 @@ void AudioPlayback_SetVolume(ScriptAudioPlayback *sc_playback, int volume)
 
 int AudioPlayback_GetSpeed(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Speed");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Speed");
     return clip ? clip->GetSpeed() : 0;
 }
 
 void AudioPlayback_SetSpeed(ScriptAudioPlayback *sc_playback, int speed)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Speed");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Speed");
     if (clip)
         clip->SetSpeed(speed);
 }
 
 void AudioPlayback_Stop(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Stop");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Stop");
     if (clip)
     {
-        int chan_id = AudioChans::GetChannelIDFromPlayback(clip->GetAudioPlaybackID());
-        if (chan_id == SCHAN_SPEECH && play.IsNonBlockingVoiceSpeech())
-            stop_voice_nonblocking();
-        else if (chan_id >= 0 && chan_id < TOTAL_AUDIO_CHANNELS)
-            stop_or_fade_out_channel(chan_id, -1);
+        if (clip->IsPlayStarted())
+        {
+            // Playback started: must be on a channel, requires special processing
+            int chan_id = AudioChans::GetChannelIDFromPlayback(clip->GetAudioPlaybackID());
+            if (chan_id >= 0 && chan_id < TOTAL_AUDIO_CHANNELS)
+            {
+                if (chan_id == SCHAN_SPEECH && play.IsNonBlockingVoiceSpeech())
+                    stop_voice_nonblocking();
+                else 
+                    stop_or_fade_out_channel(chan_id, -1);
+            }
+        }
+        AudioPlays::RemovePlayback(sc_playback->GetID());
     }
 }
 
 void AudioPlayback_Pause(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Pause");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Pause");
     if (clip)
         clip->Pause();
 }
 
 void AudioPlayback_Resume(ScriptAudioPlayback *sc_playback)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Resume");
-    if (clip)
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Resume");
+    // Only resume if the playback was started on a channel
+    if (clip && clip->IsPlayStarted())
         clip->Resume();
 }
 
 void AudioPlayback_Seek(ScriptAudioPlayback *sc_playback, int pos)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Seek");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Seek");
     if (!clip)
         return;
 
@@ -194,7 +203,7 @@ void AudioPlayback_Seek(ScriptAudioPlayback *sc_playback, int pos)
 
 void AudioPlayback_SeekMs(ScriptAudioPlayback *sc_playback, int posms)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.SeekMs");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.SeekMs");
     if (!clip)
         return;
 
@@ -209,7 +218,7 @@ void AudioPlayback_SeekMs(ScriptAudioPlayback *sc_playback, int posms)
 
 void AudioPlayback_SetRoomLocation(ScriptAudioPlayback *sc_playback, int xpos, int ypos, int max_dist)
 {
-    auto *clip = GetPlaybackValidate(sc_playback, "AudioPlayback.SetRoomLocation");
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.SetRoomLocation");
     if (clip)
     {
         if ((max_dist < 1) || (thisroom.Width <= max_dist))

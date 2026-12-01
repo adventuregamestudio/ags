@@ -583,7 +583,7 @@ struct GameSettings
     int DefaultRoomMaskResolution = 1;
     String Description;
     String DeveloperErrorText;
-    float FaceDirectionRatio{};
+    float FaceDirectionRatio = 1.0f;
     String DeveloperName;
     String DeveloperURL;
     bool DialogOptionsBackwards = false;

@@ -915,7 +915,7 @@ void GameSettings::ReadAllData(DocElem elem, DataUtil::GameSettings& s)
     s.EnforceNewAudio = ReadBool(elem, "EnforceNewAudio", s.EnforceNewAudio);
     s.EnforceNewStrings = ReadBool(elem, "EnforceNewStrings", s.EnforceNewStrings);
     s.EnforceObjectBasedScript = ReadBool(elem, "EnforceObjectBasedScript", s.EnforceObjectBasedScript);
-    s.FaceDirectionRatio = ReadFloat(elem, "FaceDirectionRatio");
+    s.FaceDirectionRatio = ReadFloat(elem, "FaceDirectionRatio", s.FaceDirectionRatio);
     s.GUIHandleOnlyLeftMouseButton = ReadBool(elem, "GUIHandleOnlyLeftMouseButton", s.GUIHandleOnlyLeftMouseButton);
     s.GUIDAsString = ReadString(elem, "GUIDAsString");
     s.GameFileName = ReadString(elem, "GameFileName");

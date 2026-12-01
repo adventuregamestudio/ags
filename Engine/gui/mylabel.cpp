@@ -25,12 +25,12 @@ extern int acdialog_font;
 
 MyLabel::MyLabel(int xx, int yy, int wii, const char *tee, int textheight_)
 {
-    snprintf(text, sizeof(text), "%s", tee);
     x = xx;
     y = yy;
     wid = wii;
     textheight = textheight_;
     hit = textheight;
+    text = tee;
 }
 
 void MyLabel::draw(Bitmap *ds)
@@ -38,11 +38,12 @@ void MyLabel::draw(Bitmap *ds)
     int cyp = y;
     color_t text_color = GUI::GetStandardColorForBitmap(0);
 
-    const char *draw_text = skip_voiceover_token(text);
+    const char *draw_text = skip_voiceover_token(text.GetCStr());
     if (break_up_text_into_lines(draw_text, Lines, wid, acdialog_font) == 0)
         return;
-    for (size_t ee = 0; ee < Lines.Count(); ee++) {
-        wouttext_outline(ds, x, cyp, acdialog_font, text_color, Lines[ee].GetCStr());
+    for (size_t i = 0; i < Lines.Count(); ++i)
+    {
+        wouttext_outline(ds, x, cyp, acdialog_font, text_color, Lines[i].GetCStr());
         cyp += textheight;
     }
 }

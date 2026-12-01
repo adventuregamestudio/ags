@@ -50,7 +50,7 @@ int FindGUIID (const char* GUIName) {
 }
 
 void InterfaceOn(int ifn) {
-  if ((ifn<0) | (ifn>=game.numgui))
+  if ((ifn<0) || (ifn>=game.numgui))
     quit("!GUIOn: invalid GUI specified");
 
   EndSkippingUntilCharStops();
@@ -67,7 +67,7 @@ void InterfaceOn(int ifn) {
 }
 
 void InterfaceOff(int ifn) {
-  if ((ifn<0) | (ifn>=game.numgui)) quit("!GUIOff: invalid GUI specified");
+  if ((ifn<0) || (ifn>=game.numgui)) quit("!GUIOff: invalid GUI specified");
   if (!guis[ifn].IsVisible()) {
     return;
   }
@@ -159,7 +159,7 @@ int IsInterfaceEnabled() {
 }
 
 void SetTextWindowGUI (int guinum) {
-    if ((guinum < -1) | (guinum >= game.numgui))
+    if ((guinum < -1) || (guinum >= game.numgui))
         quit("!SetTextWindowGUI: invalid GUI number");
 
     if (guinum < 0) ;  // disable it

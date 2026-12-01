@@ -24,6 +24,7 @@
     <ClCompile Include="..\..\Common\test\characterinfo_test.cpp" />
     <ClCompile Include="..\..\Common\test\cmdlineopts_test.cpp" />
     <ClCompile Include="..\..\Common\test\common_stubs.cpp" />
+    <ClCompile Include="..\..\Common\test\compress_test.cpp" />
     <ClCompile Include="..\..\Common\test\datahelpers_test.cpp" />
     <ClCompile Include="..\..\Common\test\deflatestream_test.cpp" />
     <ClCompile Include="..\..\Common\test\error_test.cpp" />

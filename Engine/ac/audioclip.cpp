@@ -108,7 +108,7 @@ ScriptAudioChannel* AudioClip_PlayOnChannel(ScriptAudioClip *clip, int chan, int
         priority = clip->defaultPriority;
     if (repeat == SCR_NO_VALUE)
         repeat = clip->defaultRepeat;
-    return play_audio_clip_on_channel(clip, chan, priority, repeat);
+    return play_audio_clip_direct(clip, chan, priority, repeat);
 }
 
 ScriptAudioChannel *AudioClip_PlayAsType(ScriptAudioClip *clip, int type, int chan, int priority, int repeat)
@@ -125,7 +125,7 @@ ScriptAudioChannel *AudioClip_PlayAsType(ScriptAudioClip *clip, int type, int ch
         priority = clip->defaultPriority;
     if (repeat == SCR_NO_VALUE)
         repeat = clip->defaultRepeat;
-    return play_audio_clip(AudioPlayback(clip, type), chan, priority, repeat);
+    return play_audio_clip(AudioPlaySetup(clip, type), chan, priority, repeat);
 }
 
 int AudioClip_GetProperty(ScriptAudioClip *clip, const char *property)

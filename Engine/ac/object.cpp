@@ -1337,8 +1337,8 @@ Rect get_object_blocking_rect(int objid)
 // bitmap_original tells whether bitmap is an original sprite, or transformed version
 int is_pos_in_sprite(int xx, int yy, int arx, int ary, Bitmap *sprit,
                      int spww, int sphh, Common::SpriteTransformFlags sprite_flags) {
-    if (spww==0) spww = sprit->GetWidth() - 1;
-    if (sphh==0) sphh = sprit->GetHeight() - 1;
+    if (spww==0) spww = sprit->GetWidth();
+    if (sphh==0) sphh = sprit->GetHeight();
 
     if (!RectWH(arx, ary, spww, sphh).IsInside(xx, yy))
         return false;

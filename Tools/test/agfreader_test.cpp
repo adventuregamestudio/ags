@@ -12,8 +12,10 @@
 //
 //=============================================================================
 #include <cstdio>
+#include <cstring>
 #include <fstream>
 #include <memory>
+#include <new>
 #include <string>
 #include <utility>
 #include <vector>
@@ -538,6 +540,72 @@ TEST_F(AGFReaderBlocks, GameSettings)
     EXPECT_EQ(Common::kGuiDis_Blackout, s.WhenInterfaceDisabled);
 }
 
+// The scalar defaults of AGS.Types.Settings (Editor), except RunGameLoopsWhileDialogOptionsDisplayed,
+// which is not the same in a new game and in one read from a Game.agf without the element
+static void ExpectEditorScalarDefaults(const DataUtil::GameSettings &s)
+{
+    EXPECT_FALSE(s.AllowRelativeAssetResolutions);
+    EXPECT_FALSE(s.AlwaysDisplayTextAsSpeech);
+    EXPECT_EQ(1, s.AndroidAppVersionCode);
+    EXPECT_FALSE(s.AntiAliasFonts);
+    EXPECT_FALSE(s.AntiGlideMode); // a hidden setting without a DefaultValue
+    EXPECT_FALSE(s.AttachDataToExe);
+    EXPECT_EQ(1, s.AudioIndexer); // AudioClip.FixedIndexBase
+    EXPECT_TRUE(s.AutoMoveInWalkMode);
+    EXPECT_FALSE(s.BackwardsText);
+    EXPECT_TRUE(s.ClipGUIControls);
+    EXPECT_FALSE(s.DebugMode);
+    EXPECT_EQ(1, s.DefaultRoomMaskResolution);
+    EXPECT_FALSE(s.DialogOptionsBackwards);
+    EXPECT_EQ(0, s.DialogOptionsBullet);
+    EXPECT_EQ(0, s.DialogOptionsGUI);
+    EXPECT_EQ(0, s.DialogOptionsGap);
+    EXPECT_FALSE(s.DisplayMultipleInventory);
+    EXPECT_FALSE(s.DisplaySingleDialogOption);
+    EXPECT_TRUE(s.EnforceNewAudio);
+    EXPECT_TRUE(s.EnforceNewStrings);
+    EXPECT_TRUE(s.EnforceObjectBasedScript);
+    EXPECT_EQ(60, s.GameFPS);
+    EXPECT_FALSE(s.GUIHandleOnlyLeftMouseButton);
+    EXPECT_EQ(5, s.GlobalSpeechAnimationDelay);
+    EXPECT_TRUE(s.HandleInvClicksInScript);
+    EXPECT_TRUE(s.InventoryCursors);
+    EXPECT_EQ(0u, s.InventoryHotspotMarkerCrosshairColor);
+    EXPECT_EQ(0u, s.InventoryHotspotMarkerDotColor);
+    EXPECT_EQ(0, s.InventoryHotspotMarkerSprite);
+    EXPECT_FALSE(s.LeftToRightPrecedence);
+    EXPECT_FALSE(s.LetterboxMode);
+    EXPECT_EQ(0, s.MaximumScore);
+    EXPECT_TRUE(s.MouseWheelEnabled);
+    EXPECT_TRUE(s.OptimizeSpriteStorage);
+    EXPECT_TRUE(s.PixelPerfect);
+    EXPECT_EQ(0, s.PlaySoundOnScore);
+    EXPECT_FALSE(s.SaveScreenshots);
+    EXPECT_TRUE(s.ScaleCharacterSpriteOffsets);
+    EXPECT_FALSE(s.ScaleMovementSpeedWithMaskResolution);
+    EXPECT_EQ(0, s.TextWindowGUI);
+    EXPECT_EQ(0, s.ThoughtGUI);
+    EXPECT_FALSE(s.TurnBeforeFacing);
+    EXPECT_FALSE(s.TurnBeforeWalking);
+    EXPECT_EQ(0, s.UniqueID);
+    EXPECT_FALSE(s.UseGlobalSpeechAnimationDelay);
+    EXPECT_FALSE(s.UseLowResCoordinatesInScript);
+    EXPECT_FALSE(s.UseOldCustomDialogOptionsAPI);
+    EXPECT_FALSE(s.UseOldKeyboardHandling);
+    EXPECT_FALSE(s.UseOldVoiceClipNaming);
+}
+
+TEST_F(AGFReaderBlocks, GameSettingsDefaultConstructed)
+{
+    // not value-initialized: members without an initializer would be indeterminate here
+    alignas(DataUtil::GameSettings) unsigned char storage[sizeof(DataUtil::GameSettings)];
+    memset(storage, 0xA5, sizeof(storage));
+    DataUtil::GameSettings *s = new (storage) DataUtil::GameSettings;
+    ExpectEditorScalarDefaults(*s);
+    EXPECT_TRUE(s->RunGameLoopsWhileDialogOptionsDisplayed); // the field's initializer in Settings.cs
+    s->~GameSettings();
+}
+
 TEST_F(AGFReaderBlocks, GameSettingsDefaults)
 {
     // Absent elements give the defaults of the Editor: this is what a project of an older Editor gets
@@ -546,10 +614,11 @@ TEST_F(AGFReaderBlocks, GameSettingsDefaults)
     DataUtil::GameSettings s;
     AGF::ReadGameSettings(s, game);
 
-    // (DebugMode and NumberDialogOptions are left out: their defaults are not the same in all readers)
-    EXPECT_FALSE(s.PixelPerfect);
+    ExpectEditorScalarDefaults(s);
+    // Settings.FromXml sets this one to false before reading, so the Editor does not turn it on
+    // in a project from before the setting existed
+    EXPECT_FALSE(s.RunGameLoopsWhileDialogOptionsDisplayed);
     EXPECT_STREQ("", s.GameName.GetCStr());
-    EXPECT_EQ(40, s.GameFPS);
     EXPECT_EQ(DataUtil::kAndroidBuild_ApkEmbedded, s.AndroidBuildFormat);
     EXPECT_EQ(DataUtil::kGameColorDepth_TrueColor, s.ColorDepth);
     EXPECT_EQ(Common::kSprCompress_None, s.CompressSpritesType);
@@ -578,7 +647,7 @@ TEST_F(AGFReaderBlocks, GameSettingsUnknownEnumNamesGiveTheDefault)
     EXPECT_EQ(kScrTran_Fade, s.RoomTransition);
     EXPECT_EQ(DataUtil::kSpeechStyle_Lucasarts, s.SpeechStyle);
     EXPECT_EQ(Common::kGuiDis_Greyout, s.WhenInterfaceDisabled);
-    EXPECT_EQ(40, s.GameFPS);
+    EXPECT_EQ(60, s.GameFPS);
 }
 
 TEST_F(AGFReaderBlocks, CustomDataDirectories)

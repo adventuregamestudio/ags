@@ -214,6 +214,10 @@ void CharacterExtras::ReadFromSavegame(CharacterInfo *chin, Stream *in, Characte
         in->ReadInt32();
         in->ReadInt32();
     }
+    else
+    {
+        audio_speed = 1000; // default: normal speed
+    }
 
     if (save_ver >= kCharSvgVersion_400)
     {

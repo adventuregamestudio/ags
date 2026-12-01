@@ -49,8 +49,8 @@ namespace AGS.Types
         private string _gameTextEncoding = Encoding.UTF8.WebName;
         private string _gameTextLanguage = "en-US";
         private int _gameFPS = 60;
-        private bool _debugMode = true;
-        private bool _antiGlideMode = true;
+        private bool _debugMode = false;
+        private bool _antiGlideMode = false;
         private InterfaceDisabledAction _whenInterfaceDisabled = InterfaceDisabledAction.GreyOut;
         private bool _clipGuiControls = true;
         private bool _pixelPerfect = true;
@@ -1277,7 +1277,7 @@ namespace AGS.Types
         }
 
         [DisplayName("Translate Text Parser")]
-        [Description("Will include list of words from the text parser's dictionary into translation. Engine will automatically translate strings passed into Parser.Said().")]
+        [Description("Will include list of words from the text parser's dictionary into translation.")]
         [Category("Translation")]
         [DefaultValue(false)]
         public bool TranslateTextParser

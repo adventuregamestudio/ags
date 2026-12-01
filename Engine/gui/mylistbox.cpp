@@ -21,6 +21,7 @@
 #include "gui/guidialog.h"
 #include "gui/guidialogdefines.h"
 #include "gui/guimain.h"
+#include "util/string_compat.h"
 
 using namespace AGS::Common;
 
@@ -40,14 +41,11 @@ extern int smcode;
     items = 0;
     topitem = 0;
     selected = -1;
-    memset(itemnames, 0, sizeof(itemnames));
   }
 
   void MyListBox::clearlist()
   {
-    for (int kk = 0; kk < items; kk++)
-      free(itemnames[kk]);
-
+    itemnames.clear();
     items = 0;
   }
 
@@ -97,7 +95,7 @@ extern int smcode;
       }
       else text_color = GUI::GetStandardColorForBitmap(0);
 
-      wouttextxy(ds, x + 2, thisypos, cbuttfont, text_color, itemnames[inum]);
+      wouttextxy(ds, x + 2, thisypos, cbuttfont, text_color, itemnames[inum].GetCStr());
     }
     wid = widwas;
   }
@@ -105,9 +103,9 @@ extern int smcode;
   int MyListBox::pressedon(int mx, int my)
   {
     if (mx > x + wid - ARROWWIDTH) {
-      if ((my - y < hit / 2) & (topitem > 0))
+      if ((my - y < hit / 2) && (topitem > 0))
         topitem--;
-      else if ((my - y > hit / 2) & (topitem + numonscreen < items))
+      else if ((my - y > hit / 2) && (topitem + numonscreen < items))
         topitem++;
 
     } else {
@@ -122,12 +120,11 @@ extern int smcode;
     return 0;
   }
 
-  void MyListBox::additem(char *texx)
+  void MyListBox::additem(const char *texx)
   {
-    if (items >= MAXLISTITEM)
-      quit("!CSCIUSER16: Too many items added to listbox");
-    itemnames[items] = (char *)malloc(strlen(texx) + 1);
-    strcpy(itemnames[items], texx);
+    if (items == INT32_MAX)
+      quit("Too many items added to listbox control on a built-in window");
+    itemnames.push_back(String(texx));
     items++;
     needredraw = 1;
   }
@@ -135,7 +132,7 @@ extern int smcode;
   int MyListBox::processmessage(int mcode, int wParam, intptr_t ipParam)
   {
     if (mcode == CLB_ADDITEM) {
-      additem((char *)ipParam);
+      additem((const char*)ipParam);
     } else if (mcode == CLB_CLEAR)
       clearlist();
     else if (mcode == CLB_GETCURSEL)
@@ -150,16 +147,14 @@ extern int smcode;
       if (topitem + numonscreen <= selected)
         topitem = (selected + 1) - numonscreen;
     }
-    else if (mcode == CLB_GETTEXT)
-      strcpy((char *)ipParam, itemnames[wParam]);
-    else if (mcode == CLB_SETTEXT) {
-      if (wParam < items)
-        free(itemnames[wParam]);
-
-      char *newstri = (char *)ipParam;
-      itemnames[wParam] = (char *)malloc(strlen(newstri) + 2);
-      strcpy(itemnames[wParam], newstri);
-
+    else if (mcode == CLB_GETTEXT) {
+      ags_strncpy_s((char *)ipParam, GUI_GETTEXT_BUFFER_LEN, itemnames[wParam].GetCStr(), itemnames[wParam].GetLength());
+    } else if (mcode == CLB_SETTEXT) {
+      if (wParam >= 0 && static_cast<size_t>(wParam) >= itemnames.size()) {
+        additem((const char*)ipParam);
+      } else if (wParam >= 0) {
+        itemnames[wParam] = (const char*)ipParam;
+      }
     } else if (mcode == CTB_KEYPRESS) {
       if ((wParam == eAGSKeyCodeDownArrow) && (selected < items - 1))
         selected++;
@@ -179,7 +174,7 @@ extern int smcode;
       if (selected >= items)
         selected = items - 1;
 
-      if ((selected < topitem) & (selected >= 0))
+      if ((selected < topitem) && (selected >= 0))
         topitem = selected;
 
       if (topitem + numonscreen <= selected)
@@ -187,8 +182,9 @@ extern int smcode;
 
       drawandmouse();
       smcode = CM_SELCHANGE;
-    } else
+    } else {
       return -1;
+    }
 
     return 0;
   }

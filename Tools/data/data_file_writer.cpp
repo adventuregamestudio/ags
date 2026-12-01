@@ -303,7 +303,7 @@ int GetGuiPopupStyle(DataUtil::GUIPopupStyle style)
 void WriteGui(Stream *out, const DataUtil::GUIData &ref,
     const std::vector<uint32_t> &control_refs)
 {
-    const String &name = ref.ScriptName.IsEmpty() ? ref.TypeName : ref.ScriptName;
+    const String &name = ref.ScriptName;
     StrUtil::WriteString(name, out);
     StrUtil::WriteString(ref.IsTextWindow ? String() : ref.OnClick, out);
     out->WriteInt32(ref.IsTextWindow ? 0 : ref.Left);
@@ -453,7 +453,7 @@ void WriteAudioType(Stream *out, const DataUtil::AudioTypeData &type, int id)
 // Common/ac/dynobj/scriptaudioclip.cpp.
 void WriteAudioClip(Stream *out, const DataUtil::AudioClipData &ref, int index)
 {
-    const String &name = ref.ScriptName.IsEmpty() ? ref.TypeName : ref.ScriptName;
+    const String &name = ref.ScriptName;
     out->WriteInt32(ref.ID >= 0 ? ref.ID : index);
     String script_name = name;
     if (script_name.GetLength() > 29)

@@ -1030,6 +1030,7 @@ void Game_SetSpeechFont(int fontnum) {
 void Game_SetNormalFont(int fontnum) {
     fontnum = ValidateFontNumber("SetNormalFont", fontnum);
     play.normal_font = fontnum;
+    play.std_gui_textheight = get_font_height_outlined(FONT_NORMAL) + 1;
 }
 
 int Game_GetSpeed()

@@ -21,7 +21,7 @@
 
 using namespace AGS::Common;
 
-#define TOOL_NAME_DEF "crmpak v0.2.0"
+#define TOOL_NAME_DEF "crmpak v0.3.0"
 
 const char *TOOL_NAME = TOOL_NAME_DEF;
 const char *BIN_STRING = TOOL_NAME_DEF " - AGS compiled room's (re)packer\n"

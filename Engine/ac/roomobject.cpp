@@ -232,6 +232,10 @@ void RoomObject::ReadFromSavegame(Stream *in, int cmp_ver)
         in->ReadInt32();
         in->ReadInt32();
     }
+    else
+    {
+        audio_speed = 1000; // default: normal speed
+    }
 
     if (cmp_ver >= kRoomStatSvgVersion_400)
     {

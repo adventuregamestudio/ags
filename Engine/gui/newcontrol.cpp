@@ -44,7 +44,7 @@ int NewControl::mouseisinarea(int mx, int my)
     if (topwindowhandle != wlevel)
         return 0;
 
-    if ((mx > x) & (mx < x + wid) & (my > y) & (my < y + hit))
+    if ((mx > x) && (mx < x + wid) && (my > y) && (my < y + hit))
         return 1;
 
     return 0;

@@ -121,6 +121,7 @@ void ExpectSameTranslation(const Translation &tra, const Translation &again)
     EXPECT_STREQ(tra.GameName.GetCStr(), again.GameName.GetCStr());
     EXPECT_EQ(tra.Dict, again.Dict);
     EXPECT_EQ(tra.ParserDict.GetWords(), again.ParserDict.GetWords());
+    EXPECT_EQ(tra.ParserDictSourceRef, again.ParserDictSourceRef);
     EXPECT_EQ(tra.NormalFont, again.NormalFont);
     EXPECT_EQ(tra.SpeechFont, again.SpeechFont);
     EXPECT_EQ(tra.RightToLeft, again.RightToLeft);
@@ -185,6 +186,9 @@ TEST(TraUtils, ReadPO)
     ASSERT_EQ(2u, words.size());
     EXPECT_EQ(5, words.find("guarda")->second);
     EXPECT_EQ(5, words.find("osserva")->second);
+    // the game's words of a parser word ID are kept as its source reference
+    ASSERT_EQ(1u, tra.ParserDictSourceRef.size());
+    EXPECT_STREQ("look", tra.ParserDictSourceRef[5].GetCStr());
 }
 
 TEST(TraUtils, POCompilesToTRA)
@@ -213,7 +217,22 @@ TEST(TraUtils, WritePO)
     // the texts are escaped
     EXPECT_TRUE(po.FindString("\nmsgid \"Back\\\\slash \\\"quoted\\\"\\r\\n\\001 end\"\nmsgstr \"Tab\\there\"\n") !=
                 String::NoIndex);
-    // one entry per parser word ID, with a placeholder text the PO reader keeps apart
+    // one entry per parser word ID, with the game's words of its source reference
+    EXPECT_TRUE(po.FindString("\nmsgctxt \"PARSERWORD:5\"\nmsgid \"look\"\nmsgstr \"guarda, osserva\"\n") !=
+                String::NoIndex);
+}
+
+TEST(TraUtils, WritePOWithoutParserSourceRef)
+{
+    Translation tra = ReadTestPO();
+    tra.ParserDictSourceRef.clear();
+    String po;
+    for (const uint8_t c : WriteTestPO(tra))
+    {
+        if (c != '\r')
+            po.AppendChar(static_cast<char>(c));
+    }
+    // without the source reference, a placeholder text the PO reader keeps apart
     EXPECT_TRUE(po.FindString("\nmsgctxt \"PARSERWORD:5\"\nmsgid \"??? (word 5)\"\nmsgstr \"guarda, osserva\"\n") !=
                 String::NoIndex);
 }

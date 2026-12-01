@@ -349,7 +349,7 @@ void FileRead(int32_t handle, char *toread) {
     }
     size_t lle = (uint32_t)in->ReadInt32();
     // This tests for the legacy string (limited by 200 chars)
-    if ((lle >= 200) | (lle < 1))
+    if ((lle >= 200) || (lle < 1))
     {
         debug_script_warn("FileRead: file was not written by FileWrite");
         return;
@@ -416,7 +416,8 @@ char FileReadRawChar(int32_t handle) {
 }
 
 int File_ReadRawChar(sc_File *fil) {
-  return FileReadRawChar(fil->handle);
+  Stream *in = get_file_stream(fil->handle, "File.ReadRawChar");
+  return in->ReadByte();
 }
 
 int FileReadRawInt(int32_t handle) {

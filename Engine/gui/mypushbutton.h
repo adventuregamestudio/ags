@@ -11,15 +11,15 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-
 #ifndef __AC_PUSHBUTTON_H
 #define __AC_PUSHBUTTON_H
 
 #include "gui/newcontrol.h"
+#include "util/string.h"
 
-struct MyPushButton:public NewControl
+struct MyPushButton : public NewControl
 {
-  char text[50];
+  AGS::Common::String text;
   MyPushButton(int xx, int yy, int wi, int hi, const char *tex);
   void draw(Common::Bitmap *ds) override;
   int pressedon(int mx, int my) override;

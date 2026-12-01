@@ -38,7 +38,7 @@ int  savegamedialog(int min_slot, int max_slot);
 AGS::Common::String enterstringwindow(const char *prompttext);
 int  enternumberwindow(const char *prompttext);
 int  roomSelectorWindow(int currentRoom, const std::map<int, AGS::Common::String> &roomNames);
-int  myscimessagebox(const char *lpprompt, char *btn1, char *btn2);
+int  myscimessagebox(const char *lpprompt, const char *btn1, const char *btn2);
 int  quitdialog();
 
 // last string value in gui dialog.

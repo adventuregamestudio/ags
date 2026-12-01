@@ -556,14 +556,14 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
             }
 
             int audio_type = chan_info.AudioType != AUDIOTYPE_UNDEFINED ? chan_info.AudioType : game.audioClips[chan_info.ClipID].type;
-            play_audio_clip(AudioPlayback(&game.audioClips[chan_info.ClipID], audio_type), i,
-                chan_info.Priority, chan_info.Repeat, chan_info.Pos, true /* HACK: pass "queue" to avoid deleting existing queue */);
+            play_audio_clip_direct(AudioPlaySetup(&game.audioClips[chan_info.ClipID], audio_type), i,
+                chan_info.Priority, chan_info.Repeat, chan_info.Pos);
         }
         else
         {
             auto sound = load_sound_clip(chan_info.FileName, chan_info.BundlingType, chan_info.Repeat);
             if (sound)
-                play_sound_on_channel(std::move(sound), i, chan_info.Priority, chan_info.Repeat, chan_info.Pos);
+                play_audio_clip_direct(AudioPlaySetup(), i, chan_info.Priority, chan_info.Repeat, chan_info.Pos, std::move(sound));
         }
 
         auto* ch = AudioChans::GetChannel(i);

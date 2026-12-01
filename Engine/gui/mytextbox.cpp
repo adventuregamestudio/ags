@@ -19,6 +19,7 @@
 #include "gfx/bitmap.h"
 #include "gui/guidialogdefines.h"
 #include "gui/guimain.h"
+#include "util/string_compat.h"
 
 using namespace AGS::Common;
 
@@ -30,10 +31,7 @@ MyTextBox::MyTextBox(int xx, int yy, int wii, const char *tee, int textheight_)
     x = xx;
     y = yy;
     wid = wii;
-    if (tee != nullptr)
-        strcpy(text, tee);
-    else
-        text[0] = 0;
+    text = tee;
 
     textheight = textheight_;
     hit = textheight + 1;
@@ -47,10 +45,10 @@ void MyTextBox::draw(Bitmap *ds)
     draw_color = GUI::GetStandardColorForBitmap(0);
     ds->DrawRect(Rect(x, y, x + wid, y + hit), draw_color);
     color_t text_color = GUI::GetStandardColorForBitmap(0);
-    wouttextxy(ds, x + 2, y + 1, cbuttfont, text_color, text);
+    wouttextxy(ds, x + 2, y + 1, cbuttfont, text_color, text.GetCStr());
 
     char tbu[2] = "_";
-    wouttextxy(ds, x + 2 + get_text_width(text, cbuttfont), y + 1, cbuttfont, text_color, tbu);
+    wouttextxy(ds, x + 2 + get_text_width(text.GetCStr(), cbuttfont), y + 1, cbuttfont, text_color, tbu);
     ds->ResetClip();
 }
 
@@ -62,35 +60,31 @@ int MyTextBox::pressedon(int /*mx*/, int /*my*/)
 int MyTextBox::processmessage(int mcode, int wParam, intptr_t ipParam)
 {
     if (mcode == CTB_SETTEXT) {
-        snprintf(text, sizeof(text), "%s", (const char*)ipParam);
+        text = (const char*)ipParam;
         needredraw = 1;
-    } else if (mcode == CTB_GETTEXT)
-        strcpy((char *)ipParam, text); // FIXME! dangerous
-    else if (mcode == CTB_KEYPRESS) {
+    } else if (mcode == CTB_GETTEXT) {
+        ags_strncpy_s((char*)ipParam, GUI_GETTEXT_BUFFER_LEN, text.GetCStr(), text.GetLength());
+    } else if (mcode == CTB_KEYPRESS) {
         // NOTE: this deprecated control does not support UTF-8
         int key = wParam;
         int uchar = static_cast<int>(ipParam);
-        size_t len = strlen(text);
         if (key == eAGSKeyCodeBackspace) {
-            if (len > 0)
-                text[len - 1] = 0;
+            text.ClipRight(1);
             drawandmouse();
             return 0;
         }
 
-        if (len >= TEXTBOX_MAXLEN - 1)
-            return 0; // buffer full;
         if (uchar == 0)
             return 0; // not a textual event
         if ((uchar >= 128) && (!font_supports_extended_characters(cbuttfont)))
             return 0; // unsupported letter
-        if (get_text_width(text, cbuttfont) >= wid - 5)
+        if (get_text_width(text.GetCStr(), cbuttfont) >= wid - 5)
             return 0; // not enough control space
-        text[len] = uchar;
-        text[len + 1] = 0;
+        text.AppendChar(uchar);
         drawandmouse();
-    } else
+    } else {
         return -1;
+    }
 
     return 0;
 }

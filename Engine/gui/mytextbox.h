@@ -11,16 +11,15 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-
 #ifndef __AC_MYTEXTBOX_H
 #define __AC_MYTEXTBOX_H
 
 #include "gui/newcontrol.h"
+#include "util/string.h"
 
-#define TEXTBOX_MAXLEN 49
-struct MyTextBox:public NewControl
+struct MyTextBox : public NewControl
 {
-  char text[TEXTBOX_MAXLEN + 1];
+  AGS::Common::String text;
   int textheight; // TODO: use font instead
 
   MyTextBox(int xx, int yy, int wii, const char *tee, int textheight);

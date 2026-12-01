@@ -534,7 +534,7 @@ void *DrawingSurface_GetPixelsCopy32(ScriptDrawingSurface *sds, int x, int y, in
 
 void DrawingSurface_SetPixelsImpl(ScriptDrawingSurface *sds, void *arrobj, int x, int y, int width, int height, uint8_t dest_elem_size)
 {
-    Bitmap *ds = AssertBitmapSurface(sds->StartDrawing(), "DrawingSurface.GetPixels");
+    Bitmap *ds = AssertBitmapSurface(sds->StartDrawing(), "DrawingSurface.SetPixels");
     if (!ds)
         return;
     if (arrobj == nullptr)

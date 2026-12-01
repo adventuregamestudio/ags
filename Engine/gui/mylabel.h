@@ -11,15 +11,15 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-
 #ifndef __AC_MYLABEL_H
 #define __AC_MYLABEL_H
 
 #include "gui/newcontrol.h"
+#include "util/string.h"
 
-struct MyLabel:public NewControl
+struct MyLabel : public NewControl
 {
-  char text[150];
+  AGS::Common::String text;
   int textheight; // TODO: use font instead
 
   MyLabel(int xx, int yy, int wii, const char *tee, int textheight);

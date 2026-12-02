@@ -746,7 +746,8 @@ void GUIButton::DrawText(Bitmap *ds, int x, int y, bool draw_disabled)
             frame = Rect::Clamp(frame, Rect(x + _borderWidth, y + _borderWidth, x + _width - 1 - _borderWidth, y + _height - 1 + _borderWidth));
     }
 
-    if (GUI::Options.ClipControls)
+    // Clip text by inner rect (minus borders)
+    if ((GUI::DataVersion >= kGameVersion_363_04) && GUI::Options.ClipControls)
         ds->SetClip(frame);
 
     if (IsWrapText())

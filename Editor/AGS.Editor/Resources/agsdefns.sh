@@ -3626,6 +3626,16 @@ builtin struct Game {
   /// Gets the room's name (description) by the room's number; returns null if such room does not exist.
   readonly import static attribute String RoomNames[];
 #endif // SCRIPT_API_v400
+#ifdef SCRIPT_API_v400_34
+  /// Gets the number of the currently active audio playbacks.
+  readonly import static attribute int AudioPlaybackCount;
+  /// Accesses the collection of the currently active audio playbacks.
+  readonly import static attribute AudioPlayback *AudioPlaybacks[];
+  /// Gets the number of the scheduled audio playbacks
+  readonly import static attribute int AudioQueueLength;
+  /// Accesses the collection of the scheduled audio playbacks.
+  readonly import static attribute AudioPlayback *AudioQueue[];
+#endif // SCRIPT_API_v400_34
 };
 
 #ifdef SCRIPT_API_v363

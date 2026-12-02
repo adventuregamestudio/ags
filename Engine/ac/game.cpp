@@ -1098,6 +1098,32 @@ ScriptAudioClip *Game_GetAudioClip(int index)
     return &game.audioClips[index];
 }
 
+int Game_GetAudioPlaybackCount()
+{
+    return AudioPlays::GetActivePlays().size();
+}
+
+ScriptAudioPlayback *Game_GetAudioPlayback(int index)
+{
+    const auto &aplays = AudioPlays::GetActivePlays();
+    if (index < 0 || (size_t)index >= aplays.size())
+        return nullptr;
+    return aplays[index]->GetScriptPlayback();
+}
+
+int Game_GetAudioQueueLength()
+{
+    return AudioPlays::GetQueue().size();
+}
+
+ScriptAudioPlayback *Game_GetAudioQueue(int index)
+{
+    const auto &aplays = AudioPlays::GetQueue();
+    if (index < 0 || (size_t)index >= aplays.size())
+        return nullptr;
+    return aplays[index]->GetScriptPlayback();
+}
+
 ScriptCamera* Game_GetCamera()
 {
     return play.GetScriptCamera(0);
@@ -2485,6 +2511,26 @@ RuntimeScriptValue Sc_Game_GetAudioClip(const RuntimeScriptValue *params, int32_
     API_SCALL_OBJ_PINT(ScriptAudioClip, ccDynamicAudioClip, Game_GetAudioClip);
 }
 
+RuntimeScriptValue Sc_Game_GetAudioPlaybackCount(const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_SCALL_INT(Game_GetAudioPlaybackCount);
+}
+
+RuntimeScriptValue Sc_Game_GetAudioPlayback(const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_SCALL_OBJ_PINT(ScriptAudioPlayback, ccDynamicAudioClip, Game_GetAudioPlayback);
+}
+
+RuntimeScriptValue Sc_Game_GetAudioQueueLength(const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_SCALL_INT(Game_GetAudioQueueLength);
+}
+
+RuntimeScriptValue Sc_Game_GetAudioQueue(const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_SCALL_OBJ_PINT(ScriptAudioPlayback, ccDynamicAudioClip, Game_GetAudioQueue);
+}
+
 RuntimeScriptValue Sc_Game_IsPluginLoaded(const RuntimeScriptValue *params, int32_t param_count)
 {
     API_SCALL_BOOL_POBJ(pl_is_plugin_loaded, const char);
@@ -2683,6 +2729,10 @@ void RegisterGameAPI()
         { "Game::ScanSaveSlots^6",                        API_FN_PAIR(Game_ScanSaveSlots) },
         { "Game::get_AudioClipCount",                     API_FN_PAIR(Game_GetAudioClipCount) },
         { "Game::geti_AudioClips",                        API_FN_PAIR(Game_GetAudioClip) },
+        { "Game::get_AudioPlaybackCount",                 API_FN_PAIR(Game_GetAudioPlaybackCount) },
+        { "Game::geti_AudioPlaybacks",                    API_FN_PAIR(Game_GetAudioPlayback) },
+        { "Game::get_AudioQueueLength",                   API_FN_PAIR(Game_GetAudioQueueLength) },
+        { "Game::geti_AudioQueue",                        API_FN_PAIR(Game_GetAudioQueue) },
         { "Game::get_BlockingWaitCounter",                API_FN_PAIR(Game_BlockingWaitCounter) },
         { "Game::get_BlockingWaitSkipped",                API_FN_PAIR(Game_BlockingWaitSkipped) },
         { "Game::get_BlockingWaitSkipType",               API_FN_PAIR(Game_BlockingWaitSkipType) },

@@ -92,6 +92,11 @@ std::shared_ptr<SoundClip> AudioPlays::GetPlayback(int playback_id)
     return _playbacks.IsInUse(playback_id) ? _playbacks[playback_id] : nullptr;
 }
 
+const std::vector<std::shared_ptr<SoundClip>> &AudioPlays::GetActivePlays()
+{
+    return _activePlays;
+}
+
 const std::vector<std::shared_ptr<SoundClip>> &AudioPlays::GetQueue()
 {
     return _audioQueue;

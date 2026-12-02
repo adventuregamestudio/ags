@@ -52,7 +52,9 @@ namespace AudioPlays
     std::shared_ptr<SoundClip> AddPlaybackToQueue(std::unique_ptr<SoundClip> &&clip, int playback_id = -1);
     // Gets a clip of this playback index
     std::shared_ptr<SoundClip> GetPlayback(int playback_id);
-    // Provides a queue of scheduled playbacks, which wait till be started on a channel
+    // Provides a list of active playbacks, which are placed on channels
+    const std::vector<std::shared_ptr<SoundClip>> &GetActivePlays();
+    // Provides a list of scheduled playbacks, which wait till be started on a channel
     const std::vector<std::shared_ptr<SoundClip>> &GetQueue();
     // Moves the queued playback item to the respective channel
     void MoveQueuedPlaybackToChannel(size_t queue_index, int chan_id);

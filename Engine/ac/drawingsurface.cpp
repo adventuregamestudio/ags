@@ -246,17 +246,24 @@ void DrawingSurface_DrawSurface2(ScriptDrawingSurface* target, ScriptDrawingSurf
 
 void DrawingSurface_SetDrawingColor(ScriptDrawingSurface *sds, int newColour) 
 {
-    Bitmap *ds = GetAndAssertBitmapSurface(sds, "DrawingSurface.DrawingColor");
-    if (!ds)
-        return;
+    // Set script color property always, even if there's no bitmap surface:
+    // this is to keep read/write results matching
     sds->currentColourScript = newColour;
-    if (newColour == SCR_COLOR_TRANSPARENT)
+    Bitmap *ds = GetAndAssertBitmapSurface(sds, "DrawingSurface.DrawingColor");
+    if (ds)
     {
-        sds->currentColour = ds->GetMaskColor();
+        if (newColour == SCR_COLOR_TRANSPARENT)
+        {
+            sds->currentColour = ds->GetMaskColor();
+        }
+        else
+        {
+            sds->currentColour = ds->GetCompatibleColor(newColour);
+        }
     }
     else
     {
-        sds->currentColour = ds->GetCompatibleColor(newColour);
+        sds->currentColour = 0;
     }
 }
 

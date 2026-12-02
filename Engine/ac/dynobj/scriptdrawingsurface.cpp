@@ -59,21 +59,24 @@ Bitmap *ScriptDrawingSurface::GetBitmapSurface()
 
 void ScriptDrawingSurface::SetDrawingColor(int color_number)
 {
-    // The color is converted to the bitmap's format, but there is no bitmap
-    // after DrawingSurface.Release(), or once the dynamic sprite the surface
-    // was made from is deleted. Keep the previous color then: a drawing
-    // function called on such a surface fails with a warning anyway.
-    Bitmap *ds = GetBitmapSurface();
-    if (!ds)
-        return;
+    // Set script color property always, even if there's no bitmap surface:
+    // this is to keep read/write results matching
     _currentScriptColor = color_number;
-    if (color_number == SCR_COLOR_TRANSPARENT)
+    Bitmap *ds = GetBitmapSurface();
+    if (ds)
     {
-        _currentColor = ds->GetMaskColor();
+        if (color_number == SCR_COLOR_TRANSPARENT)
+        {
+            _currentColor = ds->GetMaskColor();
+        }
+        else
+        {
+            _currentColor = ds->GetCompatibleColor(color_number);
+        }
     }
     else
     {
-        _currentColor = ds->GetCompatibleColor(color_number);
+        _currentColor = 0;
     }
 }
 

@@ -297,6 +297,8 @@ void CharacterExtras::ReadFromSavegame(CharacterInfo *chin, Stream *in, Characte
     {
         spr_anchor = Pointf(0.5f, 1.f); // default: middle-bottom
         spr_offset = Point();
+        view_anchor = CharacterInfo::GetDefaultSpriteAnchor(); // as SetUnlockedView
+        view_offset = Point();
     }
 
     if (save_ver >= kCharSvgVersion_400_29)
@@ -307,7 +309,7 @@ void CharacterExtras::ReadFromSavegame(CharacterInfo *chin, Stream *in, Characte
     }
     else
     {
-        pivot = Point(0.5f, 0.5f); // default: center
+        pivot = Pointf(0.5f, 0.5f); // default: center
         pivot_offset = Point();
     }
 

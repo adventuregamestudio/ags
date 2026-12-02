@@ -565,6 +565,7 @@ static void ExpectEditorScalarDefaults(const DataUtil::GameSettings &s)
     EXPECT_TRUE(s.EnforceNewAudio);
     EXPECT_TRUE(s.EnforceNewStrings);
     EXPECT_TRUE(s.EnforceObjectBasedScript);
+    EXPECT_FLOAT_EQ(1.0f, s.FaceDirectionRatio);
     EXPECT_EQ(60, s.GameFPS);
     EXPECT_FALSE(s.GUIHandleOnlyLeftMouseButton);
     EXPECT_EQ(5, s.GlobalSpeechAnimationDelay);

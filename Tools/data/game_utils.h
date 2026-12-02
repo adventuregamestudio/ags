@@ -583,7 +583,7 @@ struct GameSettings
     int DefaultRoomMaskResolution = 1;
     String Description;
     String DeveloperErrorText;
-    float FaceDirectionRatio{};
+    float FaceDirectionRatio = 1.0f;
     String DeveloperName;
     String DeveloperURL;
     bool DialogOptionsBackwards = false;
@@ -772,7 +772,6 @@ struct GameData : GameRef
     std::vector<String> LipSyncFrames;
     int LipSyncDefaultFrame = 0;
     LipSyncType LipSync = kLipSync_None;
-    std::vector<String> GlobalMessages;
     std::vector<PluginData> Plugins;
     String EditorVersion;
 };

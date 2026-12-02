@@ -915,7 +915,7 @@ void GameSettings::ReadAllData(DocElem elem, DataUtil::GameSettings& s)
     s.EnforceNewAudio = ReadBool(elem, "EnforceNewAudio", s.EnforceNewAudio);
     s.EnforceNewStrings = ReadBool(elem, "EnforceNewStrings", s.EnforceNewStrings);
     s.EnforceObjectBasedScript = ReadBool(elem, "EnforceObjectBasedScript", s.EnforceObjectBasedScript);
-    s.FaceDirectionRatio = ReadFloat(elem, "FaceDirectionRatio");
+    s.FaceDirectionRatio = ReadFloat(elem, "FaceDirectionRatio", s.FaceDirectionRatio);
     s.GUIHandleOnlyLeftMouseButton = ReadBool(elem, "GUIHandleOnlyLeftMouseButton", s.GUIHandleOnlyLeftMouseButton);
     s.GUIDAsString = ReadString(elem, "GUIDAsString");
     s.GameFileName = ReadString(elem, "GameFileName");
@@ -1768,15 +1768,6 @@ void ReadGameData(DataUtil::GameData &game, AGFReader &reader)
     for (DocElem frame = frames ? frames->FirstChildElement("CharsForFrame") : nullptr;
          frame; frame = frame->NextSiblingElement("CharsForFrame"))
         game.LipSyncFrames.push_back(frame->GetText() ? frame->GetText() : "");
-
-    game.GlobalMessages.resize(500);
-    DocElem messages = root->FirstChildElement("GlobalMessages");
-    for (DocElem msg = messages ? messages->FirstChildElement("Message") : nullptr;
-         msg; msg = msg->NextSiblingElement("Message"))
-    {
-        const int id = msg->IntAttribute("ID", 500) - 500;
-        if (id >= 0 && id < 500) game.GlobalMessages[id] = msg->GetText() ? msg->GetText() : "";
-    }
 
     game.Palette.resize(256);
     ReadGamePalette(game.Palette, root);

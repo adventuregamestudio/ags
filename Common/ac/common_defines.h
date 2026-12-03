@@ -74,4 +74,11 @@
 #define AUDIOTYPE_LEGACY_MUSIC 2
 #define AUDIOTYPE_LEGACY_SOUND 3
 
+// Max channels that are distributed among game's audio types
+#define MAX_GAME_CHANNELS         32
+// Legacy channel numbers
+#define MAX_GAME_CHANNELS_v360    16
+#define MAX_GAME_CHANNELS_v320    8
+#define TOTAL_AUDIO_CHANNELS_v320 (MAX_GAME_CHANNELS_v320 + 1)
+
 #endif // __AC_DEFINES_H

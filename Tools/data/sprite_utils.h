@@ -57,6 +57,8 @@ namespace DataUtil
     // A cache of room background palettes
     typedef std::map<int, std::unique_ptr<Palette>> RoomPaletteCache;
 
+    // Converts the game palette read from the project into a palette and the use of its slots
+    void ConvertGamePalette(const std::vector<PaletteEntryData> &entries, Palette &pal, std::array<PaletteColourType, PAL_SIZE> &pal_uses);
     // Merges game and room palettes into the destination paletter, according to the "pal uses" rules
     void MergePalettes(Palette &dest_pal, const Palette &game_pal, const Palette &room_pal, const std::array<PaletteColourType, PAL_SIZE> &pal_uses);
     // Converts image in accordance to the sprite specs.
@@ -66,6 +68,10 @@ namespace DataUtil
     HError ConvertSpriteForGame(PixelBuffer &image, const Palette *pal,
         PixelBuffer &dst_image, const GameColorSettings &game_color_opts,
         const RoomPaletteCache *room_cache, const SpriteData &sprite);
+    // Converts a room background image to the game's color depth (in bits), opaque.
+    // For an indexed image, pal is its palette; dst_pal receives the palette converted to the game format.
+    HError ConvertRoomBackgroundForGame(PixelBuffer &image, const Palette *pal, PixelBuffer &dst_image, Palette &dst_pal,
+                                        int game_color_depth);
 
 } // namespace DataUtil
 } // namespace AGS

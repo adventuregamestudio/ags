@@ -213,23 +213,13 @@ void AudioChans::DeleteClipOnChannel(int index)
 extern GameSetupStruct game;
 extern RoomStruct thisroom;
 extern CharacterInfo*playerchar;
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 
 extern volatile int switching_away_from_game;
 extern int frames_per_second; // for queue "hack"
 
+std::vector<ScriptAudioType> scrAudioTypes;
 ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
-int reserved_channel_count = 0;
-
-void calculate_reserved_channel_count()
-{
-    int reservedChannels = 0;
-    for (size_t i = 0; i < game.audioClipTypes.size(); i++)
-    {
-        reservedChannels += game.audioClipTypes[i].reservedChannels;
-    }
-    reserved_channel_count = reservedChannels;
-}
 
 void init_game_audio()
 {
@@ -301,8 +291,8 @@ static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bo
     if (!interruptEqualPriority)
         priority--;
 
-    int startAtChannel = reserved_channel_count;
-    int endBeforeChannel = game.numGameChannels;
+    int startAtChannel = game.GetFirstGenericAudioChannel();
+    int endBeforeChannel = game.GetAudioChannelCount();
 
     if (game.audioClipTypes[aplay.AudioType].reservedChannels > 0)
     {
@@ -313,7 +303,7 @@ static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bo
         }
         // NOTE: we allow to place sound on a crossfade channel for backward compatibility,
         // but ONLY for the case of audio type with reserved channels (weird quirk).
-        endBeforeChannel = std::min(game.numCompatGameChannels,
+        endBeforeChannel = std::min(game.GetAudioChannelCount(),
             startAtChannel + game.audioClipTypes[aplay.AudioType].reservedChannels);
     }
 
@@ -682,7 +672,7 @@ int get_volume_adjusted_for_distance(int volume, int sndX, int sndY, int sndMaxD
 
 void update_directional_sound_vol()
 {
-    for (int chnum = NUM_SPEECH_CHANS; chnum < game.numGameChannels; chnum++)
+    for (int chnum = NUM_SPEECH_CHANS; chnum < game.GetAudioChannelCount(); chnum++)
     {
         auto ch = AudioChans::GetAtChannelIfPlaying(chnum);
         if ((ch != nullptr) && (ch->GetEmitterPosition().X >= 0)) 
@@ -748,7 +738,7 @@ void process_scheduled_music_update() {
 // add/remove the volume drop to the audio channels while speech is playing
 void apply_volume_drop_modifier(bool applyModifier)
 {
-    for (int i = NUM_SPEECH_CHANS; i < game.numGameChannels; i++)
+    for (int i = NUM_SPEECH_CHANS; i < game.GetAudioChannelCount(); i++)
     {
         auto ch = AudioChans::GetAtChannelIfPlaying(i);
         if (ch && ch->GetSourceClipID() >= 0)

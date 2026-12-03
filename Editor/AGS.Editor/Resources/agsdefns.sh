@@ -30,7 +30,7 @@
 // CursorMode isn't actually defined yet, but int will do
 #define CursorMode int
 #define FontType int
-#define AudioType int
+#define AudioTypeID int
 #ifdef SCRIPT_COMPAT_v400_33
 // MAX_INV is a topmost index, AGS_MAX_INV_ITEMS is max count
 #define MAX_INV 301
@@ -2637,6 +2637,21 @@ builtin managed struct DialogOptionsRenderingInfo {
 
 builtin managed struct AudioChannel;
 
+builtin managed struct AudioType {
+  /// Gets this audio type's ID.
+  import readonly attribute AudioTypeID ID;
+  /// Gets/sets crossfade speed which is applied to this audio type's clips.
+  import attribute int CrossfadeSpeed;
+  /// Gets number of channels reserved by this audio type.
+  import readonly attribute int ChannelCount;
+  /// Accesses the collection of the audio channels which are reserved by this audio type.
+  import readonly attribute AudioChannel* Channels[];
+  /// Gets/sets this audio type's current volume, which will be applied to each new playback of this type.
+  import attribute int Volume;
+  /// Gets/sets flat volume drop applied to this audio type's clips when speech's voice-over is playing.
+  import attribute int SpeechVolumeDrop;
+};
+
 builtin managed struct AudioPlayback {
   /// Pauses the audio playback.
   import void Pause();
@@ -2664,9 +2679,8 @@ builtin managed struct AudioPlayback {
   import attribute float Panning;
   /// The source audio clip of this playback.
   import readonly attribute AudioClip* PlayingClip;
-  // TODO: AudioType should be a struct, and this turned into the reference
   /// Gets which audio type this audio playback is representing, and which settings and rules it's using.
-  import readonly attribute AudioType PlayingType;
+  import readonly attribute AudioType* PlayingType;
   /// The current offset into the sound. What this represents depends on the source clip type (MIDI and MOD clips have special meaning for position).
   import readonly attribute int Position;
   /// The current offset into the sound, in milliseconds.
@@ -2685,11 +2699,11 @@ builtin managed struct AudioChannel {
   /// The numeric ID of this channel.
   import readonly attribute int ID;
 #ifdef SCRIPT_API_v400_34
+  /// Gets AudioType which owns this channel, or null if this is a generic channel.
+  import readonly attribute AudioType* OwnerType;
   /// The AudioPlayback instance that is currently hosted on this channel, or null if none.
   import readonly attribute AudioPlayback* Playback;
 #endif // SCRIPT_API_v400_34
-
-  // TODO: add AudioType reference, for case when this channel is auto-reserved by a audio type.
 
   //
   // Deprecated 3.x Audio playback controls inside AudioChannel
@@ -2731,7 +2745,7 @@ builtin managed struct AudioChannel {
 #endif // SCRIPT_API_v36026
 #ifdef SCRIPT_API_v363
   /// Gets which audio type current played clip is representing, or -1 if no clip is being played.
-  import readonly attribute AudioType PlayingType;
+  import readonly attribute AudioTypeID PlayingType;
 #endif // SCRIPT_API_v363
 #endif // SCRIPT_COMPAT_v400
 };
@@ -2757,8 +2771,8 @@ builtin managed struct AudioClip {
   import AudioPlayback* PlayQueued(AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
   /// Plays this audio clip, explicitly putting it on the particular channel.
   import AudioPlayback* PlayOnChannel(int chan, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
-  /// Plays this audio clip using certain AudioType settings, and optionally putting it on a particular channel.
-  import AudioPlayback* PlayAsType(AudioType type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
+  /// Plays this audio clip using certain audio type settings, and optionally putting it on a particular channel.
+  import AudioPlayback* PlayAsType(AudioTypeID type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
 
 #else // !SCRIPT_API_v400_33
   //
@@ -2776,8 +2790,8 @@ builtin managed struct AudioClip {
     import AudioChannel* PlayOnChannel(int chan, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
   #endif // SCRIPT_API_v360
   #ifdef SCRIPT_API_v363
-    /// Plays this audio clip using certain AudioType settings, and optionally putting it on a particular channel.
-    import AudioChannel* PlayAsType(AudioType type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
+    /// Plays this audio clip using certain audio type settings, and optionally putting it on a particular channel.
+    import AudioChannel* PlayAsType(AudioTypeID type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
   #endif // SCRIPT_API_v363
 #endif // !SCRIPT_API_v400_30
 
@@ -2787,8 +2801,13 @@ builtin managed struct AudioClip {
   readonly import attribute AudioFileType FileType;
   /// Checks whether this audio file is available on the player's system.
   readonly import attribute bool IsAvailable;
+#ifdef SCRIPT_API_v400_34
   /// Gets the audio type that this clip belongs to.
-  readonly import attribute AudioType Type;
+  readonly import attribute AudioType* Type;
+#else // !SCRIPT_API_v400_34
+  /// Gets the audio type that this clip belongs to.
+  readonly import attribute AudioTypeID Type;
+#endif // !SCRIPT_API_v400_34
 #ifdef SCRIPT_API_v350
   /// Gets the clip's ID number.
   readonly import attribute int ID;
@@ -3475,15 +3494,15 @@ builtin struct Game {
   /// Prompts the user to type in a string, and returns the text that they type in.
   import static String InputBox(const string prompt);
   /// Gets whether any audio (of this type) is currently playing.
-  import static bool   IsAudioPlaying(AudioType audioType=SCR_NO_VALUE);
+  import static bool   IsAudioPlaying(AudioTypeID audioType=SCR_NO_VALUE);
   /// Changes the volume drop applied to this audio type when speech is played
-  import static void   SetAudioTypeSpeechVolumeDrop(AudioType, int volumeDrop);
+  import static void   SetAudioTypeSpeechVolumeDrop(AudioTypeID, int volumeDrop);
   /// Changes the default volume of audio clips of the specified type.
-  import static void   SetAudioTypeVolume(AudioType, int volume, ChangeVolumeType);
+  import static void   SetAudioTypeVolume(AudioTypeID, int volume, ChangeVolumeType);
   /// Sets the directory where AGS will save and load saved games.
   import static bool   SetSaveGameDirectory(const string directory);
   /// Stops all currently playing audio (optionally of the specified type).
-  import static void   StopAudio(AudioType audioType=SCR_NO_VALUE);
+  import static void   StopAudio(AudioTypeID audioType=SCR_NO_VALUE);
   /// Gets the number of characters in the game.
   readonly import static attribute int CharacterCount;
   /// Gets the number of dialogs in the game.
@@ -3574,19 +3593,19 @@ builtin struct Game {
 #endif // SCRIPT_API_v362
 #ifdef SCRIPT_API_v363
   /// Returns the default crossfade speed of the specified audio type, in volume units per step (1 - 100). Value 0 disables crossfade.
-  import static int GetAudioTypeCrossfadeSpeed(AudioType);
+  import static int GetAudioTypeCrossfadeSpeed(AudioTypeID);
   /// Returns the volume drop applied to the specified audio type when speech is played
-  import static int GetAudioTypeSpeechVolumeDrop(AudioType);
+  import static int GetAudioTypeSpeechVolumeDrop(AudioTypeID);
   /// Returns the default volume of audio clips of the specified type. Return value -1 means that no standard volume is defined, and each clip will start playback with its own default volume set in the editor.
-  import static int GetAudioTypeVolume(AudioType);
-  /// Play speech voice-over in non-blocking mode, using certain AudioType settings, and optionally putting it on a particular channel.
-  import static AudioChannel* PlayVoiceClipAsType(Character*, int cue, AudioType type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
+  import static int GetAudioTypeVolume(AudioTypeID);
+  /// Play speech voice-over in non-blocking mode, using certain AudioTypeID settings, and optionally putting it on a particular channel.
+  import static AudioChannel* PlayVoiceClipAsType(Character*, int cue, AudioTypeID type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
   /// Pauses the game, which stops all animations and movement. Each call to Game.Pause() incremements a "pause" counter.
   import static void Pause();
   /// Resumes the game after it was paused earlier. Each call to Game.Resume() decrements a "pause" counter.
   import static void Resume();
   /// Returns the default crossfade speed of the specified audio type, in volume units per step (1 - 100). Value 0 disables crossfade.
-  import static void SetAudioTypeCrossfadeSpeed(AudioType, int speed);
+  import static void SetAudioTypeCrossfadeSpeed(AudioTypeID, int speed);
   /// Returns whether the game is currently paused.
   import static readonly attribute bool IsPaused;
   /// Gets/sets game's running speed, in frames per second.
@@ -3631,10 +3650,14 @@ builtin struct Game {
   readonly import static attribute int AudioPlaybackCount;
   /// Accesses the collection of the currently active audio playbacks.
   readonly import static attribute AudioPlayback *AudioPlaybacks[];
-  /// Gets the number of the scheduled audio playbacks
+  /// Gets the number of the scheduled audio playbacks.
   readonly import static attribute int AudioQueueLength;
   /// Accesses the collection of the scheduled audio playbacks.
   readonly import static attribute AudioPlayback *AudioQueue[];
+  /// Gets the number of the game's audio types.
+  readonly import static attribute int AudioTypeCount;
+  /// Accesses the collection of the audio types.
+  readonly import static attribute AudioType *AudioTypes[];
 #endif // SCRIPT_API_v400_34
 };
 
@@ -4181,4 +4204,4 @@ import readonly Walkbehind *walkbehind[AGS_MAX_WALKBEHINDS];
 
 #undef CursorMode
 #undef FontType
-#undef AudioType
+#undef AudioTypeID

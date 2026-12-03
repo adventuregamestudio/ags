@@ -73,8 +73,9 @@ extern CCGUI       ccDynamicGUI;
 extern CCTextWindowGUI ccDynamicTextWindowGUI;
 extern CCObject    ccDynamicObject;
 extern CCDialog    ccDynamicDialog;
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 extern CCAudioClip ccDynamicAudioClip;
+extern CCAudioType ccDynamicAudioType;
 extern CCGUIButton ccDynamicGUIButton;
 extern CCGUIInvWindow ccDynamicGUIInvWindow;
 extern CCGUILabel ccDynamicGUILabel;
@@ -89,6 +90,7 @@ extern ScriptRegion scrRegion[MAX_ROOM_REGIONS];
 extern ScriptWalkableArea scrWalkarea[MAX_WALK_AREAS];
 extern ScriptWalkbehind scrWalkbehind[MAX_WALK_BEHINDS];
 extern std::vector<ScriptInvItem> scrInv;
+extern std::vector<ScriptAudioType> scrAudioTypes;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
 
 // Lipsync
@@ -139,10 +141,17 @@ String GetGameInitErrorText(GameInitErrorType err)
 // Initializes audio channels and clips and registers them in the script system
 void InitAndRegisterAudioObjects(GameSetupStruct &game)
 {
-    for (int i = 0; i < game.numCompatGameChannels; ++i)
+    scrAudioTypes.resize(game.audioClipTypes.size());
+    for (size_t i = 0; i < game.audioClipTypes.size(); ++i)
+    {
+        scrAudioTypes[i].id = i;
+        ccRegisterPersistentObject(&scrAudioTypes[i], &ccDynamicAudioType); // add internal ref
+    }
+
+    for (uint32_t i = 0; i < game.GetAudioChannelCount(); ++i)
     {
         scrAudioChannel[i].id = i;
-        ccRegisterPersistentObject(&scrAudioChannel[i], &ccDynamicAudio); // add internal ref
+        ccRegisterPersistentObject(&scrAudioChannel[i], &ccDynamicAudioChannel); // add internal ref
     }
 
     StaticAudioClipArray.resize(game.audioClips.size());
@@ -342,8 +351,8 @@ static void RegisterMissingGUIControls(GameSetupStruct &game)
 // so we only need to fill missing elements.
 void RegisterMissingManagedObjects(GameSetupStruct &game)
 {
-    for (int i = 0; i < game.numCompatGameChannels; ++i)
-        ccRegisterPersistentObjectIfMissing(&scrAudioChannel[i], &ccDynamicAudio);
+    for (uint32_t i = 0; i < game.GetAudioChannelCount(); ++i)
+        ccRegisterPersistentObjectIfMissing(&scrAudioChannel[i], &ccDynamicAudioChannel);
     for (size_t i = 0; i < game.audioClips.size(); ++i)
         StaticAudioClipArray[i] = ccRegisterPersistentObjectIfMissing(&game.audioClips[i], &ccDynamicAudioClip);
     for (int i = 0; i < game.numcharacters; ++i)
@@ -554,9 +563,6 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
     play.guicontrolProps[kGUIListBox].resize(guilist.size());
     play.invProps.resize(game.numinvitems);
     dialog = std::move(ents.Dialogs);
-    // Set number of game channels corresponding to the loaded game version
-    game.numGameChannels = MAX_GAME_CHANNELS;
-    game.numCompatGameChannels = MAX_GAME_CHANNELS;
     HError err = InitAndRegisterGameEntities(ents);
     if (!err)
         return new GameInitError(err, kGameInitErr_EntityInitFail);
@@ -589,7 +595,6 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
     //
     InitGameResolution(game, data_ver);
     prepare_gui_runtime(true /* startup */);
-    calculate_reserved_channel_count();
     // Default viewport and camera, draw data, etc, should be created when resolution is set
     play.CreatePrimaryViewportAndCamera();
     init_game_drawdata();

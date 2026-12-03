@@ -22,7 +22,7 @@
 #include "ac/dynobj/scriptaudioplayback.h"
 
 int     AudioClip_GetFileType(ScriptAudioClip *clip);
-int     AudioClip_GetType(ScriptAudioClip *clip);
+ScriptAudioType *AudioClip_GetType(ScriptAudioClip *clip);
 int     AudioClip_GetIsAvailable(ScriptAudioClip *clip);
 void    AudioClip_Stop(ScriptAudioClip *clip);
 ScriptAudioPlayback* AudioClip_Play(ScriptAudioClip *clip, int priority, int repeat);

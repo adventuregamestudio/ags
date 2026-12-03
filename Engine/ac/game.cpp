@@ -87,6 +87,7 @@ using namespace AGS::Common;
 using namespace AGS::Engine;
 
 extern ScriptSystem scsystem;
+extern std::vector<ScriptAudioType> scrAudioTypes;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
 extern std::vector<SpeechLipSyncLine> splipsync;
 extern int numLipLines, curLipLine, curLipLinePhoneme;
@@ -154,7 +155,8 @@ CCTextWindowGUI ccDynamicTextWindowGUI;
 CCObject    ccDynamicObject;
 CCDialog    ccDynamicDialog;
 CCAudioClip ccDynamicAudioClip;
-CCAudioChannel ccDynamicAudio;
+CCAudioChannel ccDynamicAudioChannel;
+CCAudioType ccDynamicAudioType;
 
 std::vector<ScriptDialog> scrDialog;
 std::vector<ScriptGUI> scrGui;
@@ -203,7 +205,7 @@ void Game_StopAudio(int audioType)
 {
     if ((audioType != SCR_NO_VALUE) && !AssertAudioType("Game.StopAudio", audioType))
         return;
-    for (int aa = 0; aa < game.numGameChannels; aa++)
+    for (int aa = 0; aa < game.GetAudioChannelCount(); aa++)
     {
         if (audioType == SCR_NO_VALUE)
         {
@@ -228,7 +230,7 @@ int Game_IsAudioPlaying(int audioType)
     if (play.fast_forward)
         return 0;
 
-    for (int aa = 0; aa < game.numGameChannels; aa++)
+    for (int aa = 0; aa < game.GetAudioChannelCount(); aa++)
     {
         int play_atype = AudioChannel_GetPlayingType(&scrAudioChannel[aa]);
         if (play_atype >= 0)
@@ -305,7 +307,7 @@ void Game_SetAudioTypeVolume(int audioType, int volume, int changeType)
     if ((changeType == VOL_CHANGEEXISTING) ||
         (changeType == VOL_BOTH))
     {
-        for (int i = 0; i < game.numGameChannels; ++i)
+        for (int i = 0; i < game.GetAudioChannelCount(); ++i)
         {
             int play_atype = AudioChannel_GetPlayingType(&scrAudioChannel[i]);
             if (play_atype == audioType)
@@ -1124,6 +1126,18 @@ ScriptAudioPlayback *Game_GetAudioQueue(int index)
     return aplays[index]->GetScriptPlayback();
 }
 
+int Game_GetAudioTypeCount()
+{
+    return game.audioClipTypes.size();
+}
+
+ScriptAudioType *Game_GetAudioType(int index)
+{
+    if (index < 0 || (size_t)index >= game.audioClipTypes.size())
+        return nullptr;
+    return &scrAudioTypes[index];
+}
+
 ScriptCamera* Game_GetCamera()
 {
     return play.GetScriptCamera(0);
@@ -1226,9 +1240,9 @@ ScriptAudioChannel *Game_PlayVoiceClipAsType(CharacterInfo *ch, int sndid, int a
     if (audio_type <= AUDIOTYPE_SPEECH || static_cast<uint32_t>(audio_type) >= game.audioClipTypes.size())
         quitprintf("!AudioClip.PlayAsType: invalid audio type %d, the range is %u - %u",
                    audio_type, AUDIOTYPE_SPEECH + 1, static_cast<uint32_t>(game.audioClipTypes.size() - 1));
-    if (chan != SCR_NO_VALUE && (chan < NUM_SPEECH_CHANS || chan >= game.numGameChannels))
+    if (chan != SCR_NO_VALUE && (chan < NUM_SPEECH_CHANS || chan >= game.GetAudioChannelCount()))
         quitprintf("!AudioClip.PlayAsType: invalid channel %d, the range is %d - %d",
-                   chan, NUM_SPEECH_CHANS, game.numGameChannels - 1);
+                   chan, NUM_SPEECH_CHANS, game.GetAudioChannelCount() - 1);
     if (chan == SCR_NO_VALUE)
         chan = -1;
 
@@ -2531,6 +2545,16 @@ RuntimeScriptValue Sc_Game_GetAudioQueue(const RuntimeScriptValue *params, int32
     API_SCALL_OBJ_PINT(ScriptAudioPlayback, ccDynamicAudioClip, Game_GetAudioQueue);
 }
 
+RuntimeScriptValue Sc_Game_GetAudioTypeCount(const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_SCALL_INT(Game_GetAudioTypeCount);
+}
+
+RuntimeScriptValue Sc_Game_GetAudioType(const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_SCALL_OBJ_PINT(ScriptAudioType, ccDynamicAudioType, Game_GetAudioType);
+}
+
 RuntimeScriptValue Sc_Game_IsPluginLoaded(const RuntimeScriptValue *params, int32_t param_count)
 {
     API_SCALL_BOOL_POBJ(pl_is_plugin_loaded, const char);
@@ -2548,12 +2572,12 @@ RuntimeScriptValue Sc_Game_Resume(const RuntimeScriptValue *params, int32_t para
 
 RuntimeScriptValue Sc_Game_PlayVoiceClip(const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_SCALL_OBJ_POBJ_PINT_PBOOL(ScriptAudioChannel, ccDynamicAudio, Game_PlayVoiceClip, CharacterInfo);
+    API_SCALL_OBJ_POBJ_PINT_PBOOL(ScriptAudioChannel, ccDynamicAudioChannel, Game_PlayVoiceClip, CharacterInfo);
 }
 
 RuntimeScriptValue Sc_Game_PlayVoiceClipAsType(const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_SCALL_OBJ_POBJ_PINT5(ScriptAudioChannel, ccDynamicAudio, Game_PlayVoiceClipAsType, CharacterInfo);
+    API_SCALL_OBJ_POBJ_PINT5(ScriptAudioChannel, ccDynamicAudioChannel, Game_PlayVoiceClipAsType, CharacterInfo);
 }
 
 RuntimeScriptValue Sc_Game_GetCamera(const RuntimeScriptValue *params, int32_t param_count)
@@ -2733,6 +2757,8 @@ void RegisterGameAPI()
         { "Game::geti_AudioPlaybacks",                    API_FN_PAIR(Game_GetAudioPlayback) },
         { "Game::get_AudioQueueLength",                   API_FN_PAIR(Game_GetAudioQueueLength) },
         { "Game::geti_AudioQueue",                        API_FN_PAIR(Game_GetAudioQueue) },
+        { "Game::get_AudioTypeCount",                     API_FN_PAIR(Game_GetAudioTypeCount) },
+        { "Game::geti_AudioTypes",                        API_FN_PAIR(Game_GetAudioType) },
         { "Game::get_BlockingWaitCounter",                API_FN_PAIR(Game_BlockingWaitCounter) },
         { "Game::get_BlockingWaitSkipped",                API_FN_PAIR(Game_BlockingWaitSkipped) },
         { "Game::get_BlockingWaitSkipType",               API_FN_PAIR(Game_BlockingWaitSkipType) },

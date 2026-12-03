@@ -16,13 +16,14 @@
 
 #include "ac/dynobj/scriptaudioclip.h"
 #include "ac/dynobj/scriptaudioplayback.h"
+#include "ac/dynobj/scriptobjects.h"
 
 bool AudioPlayback_GetIsPlaying(ScriptAudioPlayback *sc_playback);
 bool AudioPlayback_GetIsPaused(ScriptAudioPlayback *sc_playback);
 int AudioPlayback_GetPanning(ScriptAudioPlayback *sc_playback);
 void AudioPlayback_SetPanning(ScriptAudioPlayback *sc_playback, int panning);
 ScriptAudioClip* AudioPlayback_GetPlayingClip(ScriptAudioPlayback *sc_playback);
-int AudioPlayback_GetPlayingType(ScriptAudioPlayback *sc_playback);
+ScriptAudioType *AudioPlayback_GetPlayingType(ScriptAudioPlayback *sc_playback);
 int AudioPlayback_GetPosition(ScriptAudioPlayback *sc_playback);
 int AudioPlayback_GetPositionMs(ScriptAudioPlayback *sc_playback);
 int AudioPlayback_GetLengthMs(ScriptAudioPlayback *sc_playback);

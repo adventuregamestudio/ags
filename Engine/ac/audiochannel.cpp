@@ -13,6 +13,7 @@
 //=============================================================================
 #include "ac/audiochannel.h"
 #include "ac/audioplayback.h"
+#include "ac/gamesetupstruct.h"
 #include "ac/dynobj/cc_dynamicobjectref.h"
 #include "ac/dynobj/dynobj_manager.h"
 #include "debug/debug_log.h"
@@ -20,7 +21,10 @@
 
 using namespace AGS::Common;
 
+extern std::vector<ScriptAudioType> scrAudioTypes;
 extern CCAudioClip ccDynamicAudioClip;
+extern CCAudioType ccDynamicAudioType;
+extern GameSetupStruct game;
 
 bool AssertChannel(ScriptAudioChannel *channel, const char *api_name)
 {
@@ -112,8 +116,8 @@ int AudioChannel_GetPlayingType(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.PlayingType"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
-        return AudioPlayback_GetPlayingType(&delegate_playback);
+        auto clip = AudioChans::GetAtChannel(channel->id);
+        return clip ? clip->GetSourceAudioType() : AUDIOTYPE_UNDEFINED;
     }
     return AUDIOTYPE_UNDEFINED;
 }
@@ -144,6 +148,16 @@ int AudioChannel_GetLengthMs(ScriptAudioChannel *channel)
     {
         ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetLengthMs(&delegate_playback);
+    }
+    return 0;
+}
+
+ScriptAudioType *AudioChannel_GetOwnerType(ScriptAudioChannel *channel)
+{
+    if (AssertChannelHasClip(channel, "AudioChannel.LengthMs"))
+    {
+        int type = game.audioChannels[channel->id].AudioType;
+        return (type >= 0 && type < game.audioClipTypes.size()) ? &scrAudioTypes[type] : nullptr;
     }
     return 0;
 }
@@ -313,6 +327,11 @@ RuntimeScriptValue Sc_AudioChannel_GetLengthMs(void *self, const RuntimeScriptVa
     API_OBJCALL_INT(ScriptAudioChannel, AudioChannel_GetLengthMs);
 }
 
+RuntimeScriptValue Sc_AudioChannel_GetOwnerType(void *self, const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_OBJCALL_OBJ(ScriptAudioChannel, ScriptAudioType, ccDynamicAudioType, AudioChannel_GetOwnerType);
+}
+
 // int | ScriptAudioChannel *channel
 RuntimeScriptValue Sc_AudioChannel_GetVolume(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
@@ -397,6 +416,7 @@ void RegisterAudioChannelAPI()
         { "AudioChannel::get_IsPaused",       API_FN_PAIR(AudioChannel_GetIsPaused) },
         { "AudioChannel::get_IsPlaying",      API_FN_PAIR(AudioChannel_GetIsPlaying) },
         { "AudioChannel::get_LengthMs",       API_FN_PAIR(AudioChannel_GetLengthMs) },
+        { "AudioChannel::get_OwnerType",      API_FN_PAIR(AudioChannel_GetOwnerType) },
         { "AudioChannel::get_Panning",        API_FN_PAIR(AudioChannel_GetPanning) },
         { "AudioChannel::set_Panning",        API_FN_PAIR(AudioChannel_SetPanning) },
         { "AudioChannel::get_PlayingClip",    API_FN_PAIR(AudioChannel_GetPlayingClip) },

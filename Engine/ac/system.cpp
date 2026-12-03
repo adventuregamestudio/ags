@@ -49,7 +49,7 @@ extern SpriteCache spriteset;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
 extern ScriptSystem scsystem;
 extern IGraphicsDriver *gfxDriver;
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 extern volatile bool switched_away;
 extern FPSDisplayMode display_fps;
 
@@ -152,13 +152,13 @@ void System_SetGamma(int newValue) {
 
 int System_GetAudioChannelCount()
 {
-    return game.numGameChannels;
+    return game.GetAudioChannelCount();
 }
 
 ScriptAudioChannel* System_GetAudioChannels(int index)
 {
-    if ((index < 0) || (index >= game.numGameChannels))
-        quitprintf("!System.AudioChannels: invalid sound channel index %d, supported %d - %d", index, 0, game.numGameChannels - 1);
+    if ((index < 0) || (index >= game.GetAudioChannelCount()))
+        quitprintf("!System.AudioChannels: invalid sound channel index %d, supported %d - %d", index, 0, game.GetAudioChannelCount() - 1);
 
     return &scrAudioChannel[index];
 }
@@ -344,7 +344,7 @@ RuntimeScriptValue Sc_System_GetAudioChannelCount(const RuntimeScriptValue *para
 // ScriptAudioChannel* (int index)
 RuntimeScriptValue Sc_System_GetAudioChannels(const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_SCALL_OBJ_PINT(ScriptAudioChannel, ccDynamicAudio, System_GetAudioChannels);
+    API_SCALL_OBJ_PINT(ScriptAudioChannel, ccDynamicAudioChannel, System_GetAudioChannels);
 }
 
 // int ()

@@ -26,6 +26,7 @@ target_sources(engine
     ac/audioclip.h
     ac/audioplayback.cpp
     ac/audioplayback.h
+    ac/audiotype.cpp
     ac/button.cpp
     ac/button.h
     ac/character.cpp

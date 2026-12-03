@@ -72,4 +72,7 @@
 // Hardcoded Speech audio type
 #define AUDIOTYPE_SPEECH 0
 
+// Max channels that are distributed among game's audio types
+#define MAX_GAME_CHANNELS         32
+
 #endif // __AC_DEFINES_H

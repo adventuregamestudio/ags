@@ -24,9 +24,11 @@ using namespace AGS::Common;
 
 extern GameSetupStruct game;
 extern RoomStruct thisroom;
+extern std::vector<ScriptAudioType> scrAudioTypes;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 extern CCAudioClip ccDynamicAudioClip;
+extern CCAudioType ccDynamicAudioType;
 
 std::shared_ptr<SoundClip> GetPlaybackValidate(ScriptAudioPlayback *sc_playback, const char *api_name)
 {
@@ -87,10 +89,12 @@ ScriptAudioClip* AudioPlayback_GetPlayingClip(ScriptAudioPlayback *sc_playback)
     return (clip && clip->GetSourceClipID() >= 0) ? &game.audioClips[clip->GetSourceClipID()] : nullptr;
 }
 
-int AudioPlayback_GetPlayingType(ScriptAudioPlayback *sc_playback)
+ScriptAudioType *AudioPlayback_GetPlayingType(ScriptAudioPlayback *sc_playback)
 {
     auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.PlayingType");
-    return clip ? clip->GetSourceAudioType() : AUDIOTYPE_UNDEFINED;
+    int type = clip ? clip->GetSourceAudioType() : AUDIOTYPE_UNDEFINED;
+    return (type >= 0 && static_cast<uint32_t>(type) < game.audioClipTypes.size()) ?
+        &scrAudioTypes[type] : nullptr;
 }
 
 int AudioPlayback_GetPosition(ScriptAudioPlayback *sc_playback)
@@ -249,7 +253,7 @@ void AudioPlayback_SetRoomLocation(ScriptAudioPlayback *sc_playback, int xpos, i
 
 RuntimeScriptValue Sc_AudioPlayback_GetChannel(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_OBJ(ScriptAudioPlayback, ScriptAudioChannel, ccDynamicAudio, AudioPlayback_GetChannel);
+    API_OBJCALL_OBJ(ScriptAudioPlayback, ScriptAudioChannel, ccDynamicAudioChannel, AudioPlayback_GetChannel);
 }
 
 RuntimeScriptValue Sc_AudioPlayback_GetIsPlaying(void *self, const RuntimeScriptValue *params, int32_t param_count)
@@ -274,7 +278,7 @@ RuntimeScriptValue Sc_AudioPlayback_GetPlayingClip(void *self, const RuntimeScri
 
 RuntimeScriptValue Sc_AudioPlayback_GetPlayingType(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_INT(ScriptAudioPlayback, AudioPlayback_GetPlayingType);
+    API_OBJCALL_OBJ(ScriptAudioPlayback, ScriptAudioType, ccDynamicAudioType, AudioPlayback_GetPlayingType);
 }
 
 RuntimeScriptValue Sc_AudioPlayback_GetPosition(void *self, const RuntimeScriptValue *params, int32_t param_count)

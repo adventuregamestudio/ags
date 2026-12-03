@@ -572,6 +572,7 @@
     <ClCompile Include="..\..\Engine\ac\audiochannel.cpp" />
     <ClCompile Include="..\..\Engine\ac\audioclip.cpp" />
     <ClCompile Include="..\..\Engine\ac\audioplayback.cpp" />
+    <ClCompile Include="..\..\Engine\ac\audiotype.cpp" />
     <ClCompile Include="..\..\Engine\ac\button.cpp" />
     <ClCompile Include="..\..\Engine\ac\character.cpp" />
     <ClCompile Include="..\..\Engine\ac\characterextras.cpp" />

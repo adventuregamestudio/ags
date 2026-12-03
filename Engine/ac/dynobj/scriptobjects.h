@@ -26,6 +26,7 @@ struct ScriptObjectRef
 };
 
 struct ScriptAudioChannel : public ScriptObjectRef {};
+struct ScriptAudioType : public ScriptObjectRef {};
 struct ScriptCharacter : public ScriptObjectRef {};
 struct ScriptDialog : public ScriptObjectRef {};
 struct ScriptGUI : public ScriptObjectRef {};

@@ -23,6 +23,7 @@ using namespace AGS::Common;
 
 extern GameSetupStruct game;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
+extern std::vector<ScriptAudioType> scrAudioTypes;
 extern std::vector<ScriptDialog> scrDialog;
 extern std::vector<ScriptGUI> scrGui;
 extern ScriptHotspot scrHotspot[MAX_ROOM_HOTSPOTS];
@@ -86,6 +87,16 @@ const char *CCAudioClip::GetType()
 void *CCAudioClip::GetObjectRef(int index)
 {
     return (index >= 0 && static_cast<uint32_t>(index) < game.audioClips.size()) ? &game.audioClips[index] : nullptr;
+}
+
+const char *CCAudioType::GetType()
+{
+    return "AudioType";
+}
+
+void *CCAudioType::GetObjectRef(int index)
+{
+    return (index >= 0 && static_cast<uint32_t>(index) < scrAudioTypes.size()) ? &scrAudioTypes[index] : nullptr;
 }
 
 CCCharacter::CCCharacter()

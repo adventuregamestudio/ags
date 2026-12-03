@@ -19,6 +19,12 @@
 
 using namespace AGS::Common;
 
+int GameSetupStruct::GetFirstAudioChannelForType(int type)
+{
+    if (type >= 0 && static_cast<uint32_t>(type) < audioClipTypes.size())
+        return firstAudioChannelPerType[type];
+    return firstGenericAudioChannel;
+}
 
 void GameSetupStruct::ResolveStandardModes()
 {
@@ -220,6 +226,24 @@ HGameFileError GameSetupStruct::read_audio(Common::Stream *in, GameDataVersion d
     ReadAudioClips(in, audioclip_count);
 
     in->ReadInt32(); // [DEPRECATED]
+
+    // Set number of game channels corresponding to the loaded game version
+    audioChannels.resize(MAX_GAME_CHANNELS);
+    // Calculate reserved channel counts
+    int reserved_chans = 0;
+    firstAudioChannelPerType.resize(audioClipTypes.size(), -1);
+    for (size_t t = 0; t < audioClipTypes.size(); ++t)
+    {
+        if (audioClipTypes[t].reservedChannels > 0)
+        {
+            firstAudioChannelPerType[t] = reserved_chans;
+            for (int r = 0; r < audioClipTypes[t].reservedChannels; ++r)
+                audioChannels[reserved_chans].AudioType = t;
+            reserved_chans += audioClipTypes[t].reservedChannels;
+        }
+    }
+    firstGenericAudioChannel = reserved_chans;
+
     return HGameFileError::None();
 }
 

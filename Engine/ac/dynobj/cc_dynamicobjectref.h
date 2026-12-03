@@ -73,6 +73,16 @@ protected:
     void *GetObjectRef(int index) override;
 };
 
+class CCAudioType final : public CCDynamicObjectRef
+{
+public:
+    CCAudioType() = default;
+    const char *GetType() override;
+
+protected:
+    void *GetObjectRef(int index) override;
+};
+
 class CCCharacter final : public CCDynamicObjectRef
 {
 public:

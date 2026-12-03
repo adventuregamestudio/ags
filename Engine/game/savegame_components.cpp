@@ -519,7 +519,7 @@ HSaveError WriteAudio(Stream *out)
     // Game content assertion
     out->WriteInt32(game.audioClipTypes.size());
     out->WriteInt8(TOTAL_AUDIO_CHANNELS);
-    out->WriteInt8(game.numGameChannels);
+    out->WriteInt8(game.GetAudioChannelCount());
     out->WriteInt16(0); // reserved 2 bytes (remains of int32)
     // Audio types
     for (size_t i = 0; i < game.audioClipTypes.size(); ++i)

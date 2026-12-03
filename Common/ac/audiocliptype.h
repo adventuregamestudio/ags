@@ -11,9 +11,10 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-
 #ifndef __AC_AUDIOCLIPTYPE_H
 #define __AC_AUDIOCLIPTYPE_H
+
+#include "platform/types.h"
 
 // Forward declaration
 namespace AGS { namespace Common { class Stream; } }

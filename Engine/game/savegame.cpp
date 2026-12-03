@@ -82,7 +82,7 @@ extern RoomStatus *croom;
 extern std::vector<ViewStruct> views;
 extern std::vector<ScriptGUI> scrGui;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 extern CCAudioClip ccDynamicAudioClip;
 extern CCCharacter ccDynamicCharacter;
 extern CCDialog ccDynamicDialog;

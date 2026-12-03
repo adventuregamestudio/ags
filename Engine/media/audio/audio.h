@@ -92,7 +92,6 @@ namespace AudioChans
 };
 
 void        init_game_audio();
-void        calculate_reserved_channel_count();
 int         get_playback_start_volume(const AudioPlaySetup &aplay);
 void        start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &aplay);
 void        stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel = -1, const AudioPlaySetup &aplay = {});

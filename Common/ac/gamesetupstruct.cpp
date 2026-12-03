@@ -293,6 +293,23 @@ HGameFileError GameSetupStruct::read_customprops(Common::Stream *in, GameDataVer
 
 HGameFileError GameSetupStruct::read_audio(Common::Stream *in, GameDataVersion data_ver)
 {
+    // Set number of game channels corresponding to the loaded game version
+    if (data_ver < kGameVersion_360)
+    {
+        numGameChannels = MAX_GAME_CHANNELS_v320;
+        numCompatGameChannels = TOTAL_AUDIO_CHANNELS_v320;
+    }
+    else if (data_ver < kGameVersion_363)
+    {
+        numGameChannels = MAX_GAME_CHANNELS_v360;
+        numCompatGameChannels = MAX_GAME_CHANNELS_v360;
+    }
+    else
+    {
+        numGameChannels = MAX_GAME_CHANNELS;
+        numCompatGameChannels = MAX_GAME_CHANNELS;
+    }
+
     if (data_ver >= kGameVersion_320)
     {
         size_t audiotype_count = in->ReadInt32();

@@ -504,17 +504,7 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
     dialog = std::move(ents.Dialogs);
     old_dialog_scripts = std::move(ents.OldDialogScripts);
     old_speech_lines = std::move(ents.OldSpeechLines);
-    // Set number of game channels corresponding to the loaded game version
-    if (loaded_game_file_version < kGameVersion_360)
-    {
-        game.numGameChannels = MAX_GAME_CHANNELS_v320;
-        game.numCompatGameChannels = TOTAL_AUDIO_CHANNELS_v320;
-    }
-    else
-    {
-        game.numGameChannels = MAX_GAME_CHANNELS;
-        game.numCompatGameChannels = MAX_GAME_CHANNELS;
-    }
+
     HError err = InitAndRegisterGameEntities(game);
     if (!err)
         return new GameInitError(err, kGameInitErr_EntityInitFail);

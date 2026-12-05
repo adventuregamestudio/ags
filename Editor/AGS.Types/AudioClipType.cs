@@ -29,7 +29,8 @@ namespace AGS.Types
         [Category("Design")]
         public int MaxChannels { get; set; }
 
-        [Description("Number of percentage points to reduce the volume of clips of this type by while speech is playing")]
+        [DisplayName("SpeechVolumeFactor")]
+        [Description("Percentage factor to apply to the volume of clips of this type by while speech is playing")]
         [Category("Design")]
         public int VolumeReductionWhileSpeechPlaying { get; set; }
 

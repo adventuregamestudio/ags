@@ -108,7 +108,11 @@ void AudioPlays::MoveQueuedPlaybackToChannel(size_t queue_index, int chan_id)
     {
         auto clip = _audioQueue[queue_index];
         _audioQueue.erase(_audioQueue.begin() + queue_index);
-        AudioChans::SetToChannel(chan_id, clip);
+        if (clip->Play())
+        {
+            _activePlays.push_back(clip);
+            AudioChans::SetToChannel(chan_id, clip);
+        }
     }
 }
 
@@ -116,7 +120,7 @@ void AudioPlays::RemovePlayback(int playback_id)
 {
     if (_playbacks.IsInUse(playback_id))
     {
-        int chan_id = _playbackIDToChanID[playback_id];
+        int chan_id = _playbackIDToChanID.count(playback_id) > 0 ? _playbackIDToChanID[playback_id] : -1;
         if (chan_id >= 0 && static_cast<uint32_t>(chan_id) < _channels.size())
         {
             _channels[chan_id] = nullptr;
@@ -383,17 +387,18 @@ std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, boo
     return load_sound_clip(AudioPlaySetup(audioClip), repeat);
 }
 
-static std::shared_ptr<SoundClip> queue_audio_clip_to_play(const ScriptAudioClip *clip, int priority, int repeat)
+static std::shared_ptr<SoundClip> queue_audio_clip_to_play(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset)
 {
-    auto soundfx = load_sound_clip(clip, (repeat != 0));
+    auto soundfx = load_sound_clip(aplay, (repeat != 0));
     if (soundfx)
     {
         soundfx->SetPriority(priority);
+        soundfx->Seek(fromOffset);
         return AudioPlays::AddPlaybackToQueue(std::move(soundfx));
     }
     else
     {
-        debug_script_warn("Can't queue playback: failed to load clip %s", clip->scriptName.GetCStr());
+        debug_script_warn("Can't queue playback: failed to load clip %s", aplay.Clip->scriptName.GetCStr());
         return nullptr;
     }
 }
@@ -590,7 +595,7 @@ std::shared_ptr<SoundClip> play_audio_clip_as_type(const AudioPlaySetup &aplay, 
     if (channel < 0)
     {
         if (queueIfNoChannel)
-            return queue_audio_clip_to_play(clip, priority, repeat);
+            return queue_audio_clip_to_play(aplay, priority, repeat, fromOffset);
         
         debug_script_log("AudioClip.Play: no channels available to interrupt PRI:%d TYPE:%d", priority, aplay.AudioType);
         return nullptr;

@@ -619,6 +619,13 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
         game.audioClipTypes[i].ReadFromSavegame(in);
     }
 
+    if (cmp_ver >= kAudioSvgVersion_40034)
+    {
+        // Speech volume drop => speech volume factor
+        for (auto type : game.audioClipTypes)
+            type.SpeechVolumeFactor = 100 - type.SpeechVolumeFactor;
+    }
+
     // Active playbacks (on channels)
     for (int i = 0; i < total_channels; ++i)
     {

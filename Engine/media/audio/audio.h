@@ -92,7 +92,6 @@ namespace AudioChans
 };
 
 void        init_game_audio();
-int         get_playback_start_volume(const AudioPlaySetup &aplay);
 void        start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &aplay);
 void        stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel = -1, const AudioPlaySetup &aplay = {});
 // Loads sound data, specified by the script's AudioClip object, returns initialized SoundClip playback instance
@@ -102,9 +101,9 @@ std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool rep
 // Loads sound data from the asset file, returns initialized SoundClip playback instance
 std::unique_ptr<SoundClip> load_sound_clip(const AGS::Common::String &filename, AudioClipBundle bundleType, bool repeat);
 void        remove_clips_of_type_from_queue(int audioType);
-void        update_queued_clips_volume(int audioType, int new_vol);
+void        update_queued_clips_volume(int audio_type, int new_vol);
 // Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
-void        update_volume_drop_if_voiceover();
+void        update_volume_drop_if_voiceover(int audio_type);
 // Loads sound, specified by the script's AudioClip object, selects playback settings
 // based on the clip's audio type, looks up for the free channel to begin playback in.
 // If there's no suitable channel then optionally adds the clip into the queue,
@@ -136,9 +135,12 @@ void        shutdown_sound();
 
 //=============================================================================
 
-// add/remove the volume drop to the audio channels while speech is playing
-void        apply_volume_drop_modifier(bool applyModifier);
-// syncs logical audio channels with the audio backend state
+// Apply audio type volume modifier to all its playbacks;
+// passing AUDIOTYPE_UNDEFINED will update all playbacks regardless of type
+void        apply_audio_type_volume(int audio_type = AUDIOTYPE_UNDEFINED);
+// Add/remove the volume drop to the audio channels while speech is playing
+void        apply_volume_drop_modifier(int audio_type, bool apply_drop);
+// Syncs logical audio channels with the audio backend state
 void        sync_audio_playback();
 void        update_audio_system_on_game_loop ();
 

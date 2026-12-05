@@ -226,23 +226,13 @@ void init_game_audio()
     _chanIDToPlaybackID.fill(-1);
 }
 
-int get_playback_start_volume(const AudioPlaySetup &aplay)
-{
-    // Accoring to the existing rules, audio type's volume, if set at runtime,
-    // will override the clip's own default volume.
-    if (play.default_audio_type_volumes[aplay.AudioType] >= 0)
-        return play.default_audio_type_volumes[aplay.AudioType];
-
-    return aplay.Clip->defaultVolume;
-}
-
 void start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &newSound)
 {
-    int crossfadeSpeed = game.audioClipTypes[newSound.AudioType].crossfadeSpeed;
+    int crossfadeSpeed = game.audioClipTypes[newSound.AudioType].CrossfadeSpeed;
     if (crossfadeSpeed > 0)
     {
         play.crossfade_in_volume_per_step = crossfadeSpeed;
-        play.crossfade_final_volume_in = get_playback_start_volume(newSound);
+        play.crossfade_final_volume_in = newSound.Clip->defaultVolume;
         play.crossfading_in_channel = fadeInChannel;
     }
 }
@@ -271,9 +261,9 @@ void stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel, const Audio
 {
     int play_atype = AudioChannel_GetPlayingType(&scrAudioChannel[fadeOutChannel]);
     if ((play.fast_forward == 0) && // don't crossfade if skipping a cutscene
-        (play_atype >= 0) && (game.audioClipTypes[play_atype].crossfadeSpeed > 0))
+        (play_atype >= 0) && (game.audioClipTypes[play_atype].CrossfadeSpeed > 0))
     {
-        move_track_to_crossfade_channel(fadeOutChannel, game.audioClipTypes[play_atype].crossfadeSpeed, fadeInChannel, newSound);
+        move_track_to_crossfade_channel(fadeOutChannel, game.audioClipTypes[play_atype].CrossfadeSpeed, fadeInChannel, newSound);
     }
     else
     {
@@ -294,17 +284,17 @@ static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bo
     int startAtChannel = game.GetFirstGenericAudioChannel();
     int endBeforeChannel = game.GetAudioChannelCount();
 
-    if (game.audioClipTypes[aplay.AudioType].reservedChannels > 0)
+    if (game.audioClipTypes[aplay.AudioType].ReservedChannels > 0)
     {
         startAtChannel = 0;
         for (int i = 0; i < aplay.AudioType; i++)
         {
-            startAtChannel += game.audioClipTypes[i].reservedChannels;
+            startAtChannel += game.audioClipTypes[i].ReservedChannels;
         }
         // NOTE: we allow to place sound on a crossfade channel for backward compatibility,
         // but ONLY for the case of audio type with reserved channels (weird quirk).
         endBeforeChannel = std::min(game.GetAudioChannelCount(),
-            startAtChannel + game.audioClipTypes[aplay.AudioType].reservedChannels);
+            startAtChannel + game.audioClipTypes[aplay.AudioType].ReservedChannels);
     }
 
     for (int i = startAtChannel; i < endBeforeChannel; i++)
@@ -371,7 +361,7 @@ std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool rep
     if (soundClip != nullptr)
     {
         soundClip->SetClipInfo(audioClip->id, aplay.AudioType, asset_name.Name, audioClip->bundlingType);
-        soundClip->SetVolume100(get_playback_start_volume(aplay));
+        soundClip->SetVolume100(audioClip->defaultVolume);
     }
     return soundClip;
 }
@@ -391,13 +381,6 @@ std::unique_ptr<SoundClip> load_sound_clip(const String &filename, AudioClipBund
 std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, bool repeat)
 {
     return load_sound_clip(AudioPlaySetup(audioClip), repeat);
-}
-
-// Applies a volume drop modifier to the clip, in accordance to its audio type
-static void apply_volume_drop_to_clip(SoundClip *clip)
-{
-    if (clip->GetSourceAudioType() != AUDIOTYPE_UNDEFINED)
-        clip->ApplyVolumeModifier(-(game.audioClipTypes[clip->GetSourceAudioType()].volume_reduction_while_speech_playing * 255 / 100));
 }
 
 static std::shared_ptr<SoundClip> queue_audio_clip_to_play(const ScriptAudioClip *clip, int priority, int repeat)
@@ -428,7 +411,7 @@ static void adjust_volume_before_play(SoundClip *soundfx, int for_chan_id)
     {
         soundfx->SetMute(true);
 
-        // CHECKME!!
+        // FIXME!!
         // [IKM] According to the 3.2.1 logic the clip will restore
         // its value after cutscene, but only if originalVolAsPercentage
         // is not zeroed. Something I am not sure about: why does it
@@ -436,18 +419,18 @@ static void adjust_volume_before_play(SoundClip *soundfx, int for_chan_id)
         // channel for this audio type? It does not even check if
         // anything of this type is currently playing.
         if ((soundfx->GetSourceAudioType() != AUDIOTYPE_UNDEFINED)
-            && (game.audioClipTypes[soundfx->GetSourceAudioType()].reservedChannels != 1))
+            && (game.audioClipTypes[soundfx->GetSourceAudioType()].ReservedChannels != 1))
         {
             soundfx->SetVolume100(0);
         }
     }
 
-    // Apply volume drop if any speech voice-over is currently playing
-    // NOTE: there is a confusing logic in sound clip classes, that they do not use
+    // Apply dynamic audio type's volume
+    // CHECKME: there is a confusing logic in sound clip classes, that they do not use
     // any modifiers when begin playing, therefore we must apply this only after
     // playback was started.
-    if (!play.fast_forward && play.speech_has_voice)
-        apply_volume_drop_to_clip(soundfx);
+    if (!play.fast_forward)
+        soundfx->SetVolumeFactor(play.dynamic_audio_type_volumes[soundfx->GetSourceAudioType()] * 255 / 100);
 }
 
 static void audio_update_polled_stuff()
@@ -577,12 +560,12 @@ void remove_clips_of_type_from_queue(int audioType)
     }
 }
 
-void update_queued_clips_volume(int audioType, int new_vol)
+void update_queued_clips_volume(int audio_type, int new_vol)
 {
     for (auto &soundfx : _audioQueue)
     {
-        if (soundfx->GetSourceAudioType() == audioType)
-            soundfx->SetVolume100(new_vol);
+        if ((audio_type == AUDIOTYPE_UNDEFINED) || (soundfx->GetSourceAudioType() == audio_type))
+            soundfx->SetVolumeFactor(new_vol);
     }
 }
 
@@ -730,31 +713,52 @@ void process_scheduled_music_update() {
     if (!music_update_scheduled) { return; }
     if (music_update_at > Clock::now()) { return; }
     cancel_scheduled_music_update();
-    apply_volume_drop_modifier(false);
+    apply_volume_drop_modifier(AUDIOTYPE_UNDEFINED, false);
 }
 // end scheduled music update functions
 //=============================================================================
 
-// add/remove the volume drop to the audio channels while speech is playing
-void apply_volume_drop_modifier(bool applyModifier)
+void apply_audio_type_volume(int type)
 {
     for (int i = NUM_SPEECH_CHANS; i < game.GetAudioChannelCount(); i++)
     {
         auto ch = AudioChans::GetAtChannelIfPlaying(i);
         if (ch && ch->GetSourceClipID() >= 0)
         {
-            if (applyModifier)
-                apply_volume_drop_to_clip(ch.get());
-            else
-                ch->ApplyVolumeModifier(0); // reset modifier
+            if ((type == AUDIOTYPE_UNDEFINED) || (ch->GetSourceAudioType() == type))
+                ch->SetVolumeFactor(play.dynamic_audio_type_volumes[ch->GetSourceAudioType()] * 255 / 100);
         }
     }
 }
 
-// Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
-void update_volume_drop_if_voiceover()
+// add/remove the volume drop to the audio channels while speech is playing
+void apply_volume_drop_modifier(int audio_type, bool apply_drop)
 {
-    apply_volume_drop_modifier(play.speech_has_voice);
+    if (audio_type == AUDIOTYPE_UNDEFINED)
+    {
+        for (uint32_t i = 0; i < game.audioClipTypes.size(); ++i)
+        {
+            play.dynamic_audio_type_volumes[i] = apply_drop
+                ? game.audioClipTypes[i].Volume * game.audioClipTypes[i].SpeechVolumeFactor / 100
+                : game.audioClipTypes[i].Volume;
+        }
+    }
+    else
+    {
+        play.dynamic_audio_type_volumes[audio_type] = apply_drop
+            ? game.audioClipTypes[audio_type].Volume * game.audioClipTypes[audio_type].SpeechVolumeFactor / 100
+            : game.audioClipTypes[audio_type].Volume;
+    }
+    
+
+    // Update all active playbacks
+    apply_audio_type_volume(audio_type);
+}
+
+// Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
+void update_volume_drop_if_voiceover(int audio_type)
+{
+    apply_volume_drop_modifier(audio_type, play.speech_has_voice);
 }
 
 // Sync logical game channels with the audio backend:

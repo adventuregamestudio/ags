@@ -234,12 +234,12 @@ HGameFileError GameSetupStruct::read_audio(Common::Stream *in, GameDataVersion d
     firstAudioChannelPerType.resize(audioClipTypes.size(), -1);
     for (size_t t = 0; t < audioClipTypes.size(); ++t)
     {
-        if (audioClipTypes[t].reservedChannels > 0)
+        if (audioClipTypes[t].ReservedChannels > 0)
         {
             firstAudioChannelPerType[t] = reserved_chans;
-            for (int r = 0; r < audioClipTypes[t].reservedChannels; ++r)
+            for (int r = 0; r < audioClipTypes[t].ReservedChannels; ++r)
                 audioChannels[reserved_chans].AudioType = t;
-            reserved_chans += audioClipTypes[t].reservedChannels;
+            reserved_chans += audioClipTypes[t].ReservedChannels;
         }
     }
     firstGenericAudioChannel = reserved_chans;

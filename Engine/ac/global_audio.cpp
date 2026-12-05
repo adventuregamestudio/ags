@@ -142,7 +142,7 @@ static bool play_voice_clip_impl(const String &voice_name, bool as_speech, bool 
     play.speech_voice_blocking = is_blocking;
 
     cancel_scheduled_music_update();
-    apply_volume_drop_modifier(true);
+    apply_volume_drop_modifier(AUDIOTYPE_UNDEFINED, true);
     return true;
 }
 

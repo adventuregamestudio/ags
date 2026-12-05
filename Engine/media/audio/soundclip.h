@@ -168,12 +168,10 @@ public:
         _muted = enable;
         _paramsChanged = true;
     }
-    // Apply arbitrary permanent volume modifier, in absolute units (0 - 255);
-    // this is distinct value that is used in conjunction with current volume
-    // (can be both positive and negative).
-    inline void ApplyVolumeModifier(int mod)
+    // Apply arbitrary volume modifier, in absolute units (0 - 255);
+    inline void SetVolumeFactor(int factor)
     {
-        _volModifier = Math::Clamp(mod, 0, 255);
+        _volFactor = Math::Clamp(factor, 0, 255);
         _paramsChanged = true;
     }
     // Apply permanent directional volume modifier, in absolute units (0 - 255)
@@ -215,7 +213,7 @@ private:
     inline int GetFinalVolume() const
     {
         if (_muted) return 0;
-        int final_vol = _vol255 + _volModifier + _directionalVolModifier;
+        int final_vol = _vol255 * _volFactor / 255 + _directionalVolModifier;
         return final_vol >= 0 ? final_vol : 0;
     }
 
@@ -260,9 +258,8 @@ private:
     int _vol255 = 0;
     // current volume, in percents
     int _vol100 = 0;
-    // volModifier is used when there's a need to temporarily change and
-    // the restore the clip's absolute volume (vol)
-    int _volModifier = 0;
+    // volume factor is a optional percentage factor to the clip's volume
+    int _volFactor = 0;
     // directional modifier is used to simulate positional sound origin
     int _directionalVolModifier = 0;
     // sound panning, in offset percents, from -100 to +100

@@ -19,30 +19,32 @@ using AGS::Common::Stream;
 
 void AudioClipType::ReadFromFile(Stream *in)
 {
-    id = in->ReadInt32();
-    reservedChannels = in->ReadInt32();
-    volume_reduction_while_speech_playing = in->ReadInt32();
-    crossfadeSpeed = in->ReadInt32();
+    ID = in->ReadInt32();
+    ReservedChannels = in->ReadInt32();
+    SpeechVolumeFactor = in->ReadInt32();
+    CrossfadeSpeed = in->ReadInt32();
     in->ReadInt32(); // reserved
 }
 
 void AudioClipType::WriteToFile(Stream *out) const
 {
-    out->WriteInt32(id);
-    out->WriteInt32(reservedChannels);
-    out->WriteInt32(volume_reduction_while_speech_playing);
-    out->WriteInt32(crossfadeSpeed);
+    out->WriteInt32(ID);
+    out->WriteInt32(ReservedChannels);
+    out->WriteInt32(SpeechVolumeFactor);
+    out->WriteInt32(CrossfadeSpeed);
     out->WriteInt32(0); // reserved
 }
 
 void AudioClipType::ReadFromSavegame(Common::Stream *in)
 {
-    volume_reduction_while_speech_playing = in->ReadInt32();
-    crossfadeSpeed = in->ReadInt32();
+    SpeechVolumeFactor = in->ReadInt32();
+    CrossfadeSpeed = in->ReadInt32();
+    Volume = in->ReadInt32();
 }
 
 void AudioClipType::WriteToSavegame(Common::Stream *out) const
 {
-    out->WriteInt32(volume_reduction_while_speech_playing);
-    out->WriteInt32(crossfadeSpeed);
+    out->WriteInt32(SpeechVolumeFactor);
+    out->WriteInt32(CrossfadeSpeed);
+    out->WriteInt32(Volume);
 }

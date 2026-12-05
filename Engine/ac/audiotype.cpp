@@ -13,10 +13,11 @@
 //=============================================================================
 #include "ac/game.h"
 #include "ac/gamesetupstruct.h"
-#include "ac/gamestate.h"
 #include "ac/dynobj/cc_dynamicobjectref.h"
 #include "ac/dynobj/scriptobjects.h"
 #include "debug/debug_log.h"
+#include "media/audio/audio.h"
+#include "util/math.h"
 
 extern GameSetupStruct game;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
@@ -40,7 +41,7 @@ int AudioType_GetID(ScriptAudioType *sc_audio_type)
 int AudioType_GetCrossfadeSpeed(ScriptAudioType *sc_audio_type)
 {
     if (AssertAudioType(sc_audio_type, "AudioType.CrossfadeSpeed"))
-        return game.audioClipTypes[sc_audio_type->id].crossfadeSpeed;
+        return game.audioClipTypes[sc_audio_type->id].CrossfadeSpeed;
     return 0;
 }
 
@@ -53,7 +54,7 @@ void AudioType_SetCrossfadeSpeed(ScriptAudioType *sc_audio_type, int speed)
 int AudioType_GetChannelCount(ScriptAudioType *sc_audio_type)
 {
     if (AssertAudioType(sc_audio_type, "AudioType.ChannelCount"))
-        return game.audioClipTypes[sc_audio_type->id].reservedChannels;
+        return game.audioClipTypes[sc_audio_type->id].ReservedChannels;
     return 0;
 }
 
@@ -61,7 +62,7 @@ ScriptAudioChannel *AudioType_GetChannel(ScriptAudioType *sc_audio_type, int cha
 {
     if (AssertAudioType(sc_audio_type, "AudioType.ChannelCount"))
     {
-        if (chan_index >= 0 && chan_index < game.audioClipTypes[sc_audio_type->id].reservedChannels)
+        if (chan_index >= 0 && chan_index < game.audioClipTypes[sc_audio_type->id].ReservedChannels)
         {
             return &scrAudioChannel[game.GetFirstAudioChannelForType(sc_audio_type->id) + chan_index];
         }
@@ -72,7 +73,7 @@ ScriptAudioChannel *AudioType_GetChannel(ScriptAudioType *sc_audio_type, int cha
 int AudioType_GetVolume(ScriptAudioType *sc_audio_type)
 {
     if (AssertAudioType(sc_audio_type, "AudioType.VolumeReductionDuringSpeech"))
-        return play.default_audio_type_volumes[sc_audio_type->id];
+        return game.audioClipTypes[sc_audio_type->id].Volume;
     return -1;
 }
 
@@ -85,14 +86,18 @@ void AudioType_SetVolume(ScriptAudioType *sc_audio_type, int volume)
 int AudioType_GetSpeechVolumeDrop(ScriptAudioType *sc_audio_type)
 {
     if (AssertAudioType(sc_audio_type, "AudioType.SpeechVolumeDrop"))
-        return game.audioClipTypes[sc_audio_type->id].volume_reduction_while_speech_playing;
+        return game.audioClipTypes[sc_audio_type->id].SpeechVolumeFactor;
     return 0;
 }
 
-void AudioType_SetSpeechVolumeDrop(ScriptAudioType *sc_audio_type, int value)
+void AudioType_SetSpeechVolumeDrop(ScriptAudioType *sc_audio_type, int volume_factor)
 {
     if (AssertAudioType(sc_audio_type, "AudioType.SpeechVolumeDrop"))
-        Game_SetAudioTypeSpeechVolumeDrop(sc_audio_type->id, value);
+    {
+        volume_factor = Math::Clamp(volume_factor, 0, 100);
+        game.audioClipTypes[sc_audio_type->id].SpeechVolumeFactor = volume_factor;
+        update_volume_drop_if_voiceover(sc_audio_type->id);
+    }
 }
 
 //=============================================================================

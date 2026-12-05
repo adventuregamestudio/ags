@@ -525,7 +525,6 @@ HSaveError WriteAudio(Stream *out)
     for (size_t i = 0; i < game.audioClipTypes.size(); ++i)
     {
         game.audioClipTypes[i].WriteToSavegame(out);
-        out->WriteInt32(play.default_audio_type_volumes[i]);
     }
 
     // Audio playbacks (from channels)
@@ -618,7 +617,6 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
     for (uint32_t i = 0; i < audiocliptype_read; ++i)
     {
         game.audioClipTypes[i].ReadFromSavegame(in);
-        play.default_audio_type_volumes[i] = in->ReadInt32();
     }
 
     // Active playbacks (on channels)

@@ -852,7 +852,7 @@ void engine_init_game_settings()
     GUIE::MarkForFontUpdate(-1);
 
     memset(&play.walkable_areas_on[0],1,MAX_WALK_AREAS);
-    play.default_audio_type_volumes.resize(game.audioClipTypes.size(), -1);
+    play.dynamic_audio_type_volumes.resize(game.audioClipTypes.size(), 100);
 
     if (!usetup.Translation.IsEmpty())
         Game_ChangeTranslation(usetup.Translation.GetCStr());

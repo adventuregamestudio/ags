@@ -215,7 +215,7 @@ std::shared_ptr<SoundClip> play_voice_clip_as_type(int charid, int sndid, int ty
     sc_clip.fileName = apath.Name;
     sc_clip.fileType = ScriptAudioClip::GetAudioFileTypeFromExt(Path::GetFileExtension(apath.Name).GetCStr());
     sc_clip.bundlingType = kAudioBundle_SpeechVox;
-    return play_audio_clip_direct(AudioPlaySetup(&sc_clip, type, chan), priority, repeat);
+    return play_audio_clip(AudioPlaySetup(&sc_clip, type, chan), priority, repeat);
 }
 
 void stop_voice_speech()

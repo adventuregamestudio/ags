@@ -565,7 +565,7 @@ void remove_clips_of_type_from_queue(int audioType)
     }
 }
 
-std::shared_ptr<SoundClip> play_audio_clip_as_type(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
+std::shared_ptr<SoundClip> play_audio_clip(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
     assert(aplay.Clip);
     assert(aplay.AudioType != AUDIOTYPE_UNDEFINED);
@@ -597,12 +597,7 @@ std::shared_ptr<SoundClip> play_audio_clip_as_type(const AudioPlaySetup &aplay, 
 
 std::shared_ptr<SoundClip> play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
-    return play_audio_clip_as_type(AudioPlaySetup(clip, clip->type), priority, repeat, fromOffset, queueIfNoChannel);
-}
-
-std::shared_ptr<SoundClip> play_audio_clip(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
-{
-    return play_audio_clip_as_type(aplay, priority, repeat, fromOffset, queueIfNoChannel);
+    return play_audio_clip(AudioPlaySetup(clip, clip->type), priority, repeat, fromOffset, queueIfNoChannel);
 }
 
 std::shared_ptr<SoundClip> play_audio_clip_by_index(int audioClipIndex)

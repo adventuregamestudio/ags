@@ -106,6 +106,11 @@ void        remove_clips_of_type_from_queue(int audioType);
 // If there's no suitable channel then optionally adds the clip into the queue,
 // otherwise fails.
 std::shared_ptr<SoundClip> play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
+// Loads sound, specified by the AudioPlaySetup config, selects playback settings
+// based on the clip's audio type, looks up for the free channel to begin playback in.
+// If there's no suitable channel then optionally adds the clip into the queue,
+// otherwise fails.
+std::shared_ptr<SoundClip> play_audio_clip(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
 // Loads sound, specified by the audio clip's index, selects playback settings
 // based on the clip's audio type, looks up for the free channel to begin playback in.
 // If there's no suitable channel then fails.

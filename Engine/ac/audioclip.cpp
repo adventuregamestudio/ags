@@ -136,7 +136,7 @@ ScriptAudioPlayback *AudioClip_PlayAsType(ScriptAudioClip *clip, int type, int c
         priority = clip->defaultPriority;
     if (repeat == SCR_NO_VALUE)
         repeat = clip->defaultRepeat;
-    auto aplay = play_audio_clip_direct(AudioPlaySetup(clip, type, chan), priority, repeat);
+    auto aplay = play_audio_clip(AudioPlaySetup(clip, type, chan), priority, repeat);
     return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
 }
 

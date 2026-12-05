@@ -2762,7 +2762,7 @@ builtin managed struct AudioClip {
   import static AudioClip* GetByScriptName(const string scriptName); // $AUTOCOMPLETESTATICONLY$
 #endif // SCRIPT_API_v400_33
 
-#ifdef SCRIPT_API_v400_33
+#ifdef SCRIPT_API_v400_34
   /// Plays this audio clip.
   import AudioPlayback* Play(AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
   /// Plays this audio clip, starting from the specified offset.
@@ -2774,7 +2774,7 @@ builtin managed struct AudioClip {
   /// Plays this audio clip using certain audio type settings, and optionally putting it on a particular channel.
   import AudioPlayback* PlayAsType(AudioTypeID type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
 
-#else // !SCRIPT_API_v400_33
+#else // !SCRIPT_API_v400_34
   //
   // Deprecated 3.x Audio playback controls inside AudioChannel
   //
@@ -2793,7 +2793,7 @@ builtin managed struct AudioClip {
     /// Plays this audio clip using certain audio type settings, and optionally putting it on a particular channel.
     import AudioChannel* PlayAsType(AudioTypeID type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
   #endif // SCRIPT_API_v363
-#endif // !SCRIPT_API_v400_30
+#endif // !SCRIPT_API_v400_34
 
   /// Stops all currently playing instances of this audio clip.
   import void Stop();

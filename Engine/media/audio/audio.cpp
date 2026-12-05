@@ -490,7 +490,7 @@ static void audio_update_polled_stuff()
         for (size_t i = 0; i < audio_queue.size(); ++i)
         {
             const ScriptAudioClip *clip = &game.audioClips[audio_queue[i]->GetSourceClipID()];
-            int channel = find_free_audio_channel(clip, clip->defaultPriority, false, true);
+            int channel = find_free_audio_channel(AudioPlaySetup(clip), clip->defaultPriority, false, true);
             if (channel >= 0)
             {
                 adjust_volume_before_play(audio_queue[i].get(), channel);
@@ -513,12 +513,12 @@ static void audio_update_polled_stuff()
     }
 }
 
-std::shared_ptr<SoundClip> play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
+std::shared_ptr<SoundClip> play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, bool repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
 {
     return play_audio_clip_direct(AudioPlaySetup(clip, clip ? clip->type : AUDIOTYPE_UNDEFINED, channel), priority, repeat, fromOffset, std::move(soundfx));
 }
 
-std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
+std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int priority, bool repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
 {
     // This is either a AudioClip, or externally loaded sound
     assert(aplay.Clip || soundfx);

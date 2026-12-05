@@ -33,7 +33,7 @@ struct AudioPlaySetup
     int AudioPlaybackID = -1;
 
     AudioPlaySetup() = default;
-    AudioPlaySetup(const ScriptAudioClip *clip)
+    explicit AudioPlaySetup(const ScriptAudioClip *clip)
         : Clip(clip), AudioType(clip ? clip->type : AUDIOTYPE_UNDEFINED) {}
     AudioPlaySetup(const ScriptAudioClip *clip, int audio_type)
         : Clip(clip), AudioType(audio_type) {}
@@ -118,11 +118,11 @@ std::shared_ptr<SoundClip> play_audio_clip_by_index(int audioClipIndex);
 // Loads sound, specified by the script's AudioClip object, and begins playback on the given channel.
 // Optionally provides a already loaded SoundClip object, in which case ScriptAudioClip is used only
 // for the reference.
-std::shared_ptr<SoundClip> play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
+std::shared_ptr<SoundClip> play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, bool repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
 // Loads sound, specified by the AudioPlaySetup config, and begins playback on the given channel.
 // Optionally provides a already loaded SoundClip object, in which case AudioPlaySetup is used only
 // for the reference.
-std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
+std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int priority, bool repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
 
 void        stop_and_destroy_channel (int chid);
 

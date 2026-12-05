@@ -83,16 +83,16 @@ void AudioType_SetVolume(ScriptAudioType *sc_audio_type, int volume)
         Game_SetAudioTypeVolume(sc_audio_type->id, volume, VOL_BOTH);
 }
 
-int AudioType_GetSpeechVolumeDrop(ScriptAudioType *sc_audio_type)
+int AudioType_GetSpeechVolumeFactor(ScriptAudioType *sc_audio_type)
 {
-    if (AssertAudioType(sc_audio_type, "AudioType.SpeechVolumeDrop"))
+    if (AssertAudioType(sc_audio_type, "AudioType.SpeechVolumeFactor"))
         return game.audioClipTypes[sc_audio_type->id].SpeechVolumeFactor;
     return 0;
 }
 
-void AudioType_SetSpeechVolumeDrop(ScriptAudioType *sc_audio_type, int volume_factor)
+void AudioType_SetSpeechVolumeFactor(ScriptAudioType *sc_audio_type, int volume_factor)
 {
-    if (AssertAudioType(sc_audio_type, "AudioType.SpeechVolumeDrop"))
+    if (AssertAudioType(sc_audio_type, "AudioType.SpeechVolumeFactor"))
     {
         volume_factor = Math::Clamp(volume_factor, 0, 100);
         game.audioClipTypes[sc_audio_type->id].SpeechVolumeFactor = volume_factor;
@@ -145,14 +145,14 @@ RuntimeScriptValue Sc_AudioType_SetVolume(void *self, const RuntimeScriptValue *
     API_OBJCALL_VOID_PINT(ScriptAudioType, AudioType_SetVolume);
 }
 
-RuntimeScriptValue Sc_AudioType_GetSpeechVolumeDrop(void *self, const RuntimeScriptValue *params, int32_t param_count)
+RuntimeScriptValue Sc_AudioType_GetSpeechVolumeFactor(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_INT(ScriptAudioType, AudioType_GetSpeechVolumeDrop);
+    API_OBJCALL_INT(ScriptAudioType, AudioType_GetSpeechVolumeFactor);
 }
 
-RuntimeScriptValue Sc_AudioType_SetSpeechVolumeDrop(void *self, const RuntimeScriptValue *params, int32_t param_count)
+RuntimeScriptValue Sc_AudioType_SetSpeechVolumeFactor(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_VOID_PINT(ScriptAudioType, AudioType_SetSpeechVolumeDrop);
+    API_OBJCALL_VOID_PINT(ScriptAudioType, AudioType_SetSpeechVolumeFactor);
 }
 
 void RegisterAudioTypeAPI()
@@ -165,8 +165,8 @@ void RegisterAudioTypeAPI()
         { "AudioType::geti_Channels",      API_FN_PAIR(AudioType_GetChannel) },
         { "AudioType::get_Volume",         API_FN_PAIR(AudioType_GetVolume) },
         { "AudioType::set_Volume",         API_FN_PAIR(AudioType_SetVolume) },
-        { "AudioType::get_SpeechVolumeDrop", API_FN_PAIR(AudioType_GetSpeechVolumeDrop) },
-        { "AudioType::set_SpeechVolumeDrop", API_FN_PAIR(AudioType_SetSpeechVolumeDrop) },
+        { "AudioType::get_SpeechVolumeFactor", API_FN_PAIR(AudioType_GetSpeechVolumeFactor) },
+        { "AudioType::set_SpeechVolumeFactor", API_FN_PAIR(AudioType_SetSpeechVolumeFactor) },
     };
 
     ccAddExternalFunctions(audiotype_api);

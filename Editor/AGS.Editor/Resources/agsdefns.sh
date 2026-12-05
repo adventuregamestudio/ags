@@ -2648,8 +2648,8 @@ builtin managed struct AudioType {
   import readonly attribute AudioChannel* Channels[];
   /// Gets/sets this audio type's current volume, which will be applied to each new playback of this type.
   import attribute int Volume;
-  /// Gets/sets flat volume drop applied to this audio type's clips when speech's voice-over is playing.
-  import attribute int SpeechVolumeDrop;
+  /// Gets/sets the volume level factor, in percents from current volume, applied to this audio type's clips when speech's voice-over is playing.
+  import attribute int SpeechVolumeFactor;
 };
 
 builtin managed struct AudioPlayback {

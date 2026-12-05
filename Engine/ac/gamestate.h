@@ -31,7 +31,6 @@
 #include "game/viewport.h"
 #include "gfx/graphicsdriver.h"
 #include "gui/guidefines.h"
-#include "media/audio/queuedaudioitem.h"
 #include "util/geometry.h"
 #include "util/string_types.h"
 #include "util/string.h"
@@ -46,7 +45,7 @@ namespace AGS
     }
     namespace Engine { struct RestoredData; }
 }
-using namespace AGS; // FIXME later
+using AGS::Common::String;
 struct ScriptViewport;
 struct ScriptCamera;
 struct ScriptOverlay;
@@ -69,8 +68,6 @@ struct SceneLocationRef
 class GameState
 {
 public:
-    using String = AGS::Common::String;
-
     virtual ~GameState() = default;
 
     // Begin the state, initialize and prepare any resources
@@ -237,8 +234,6 @@ struct GamePlayState
     short crossfading_in_channel = 0;
     short crossfade_in_volume_per_step = 0;
     short crossfade_final_volume_in = 0;
-    short new_music_queue_size = 0;
-    QueuedAudioItem new_music_queue[MAX_QUEUED_MUSIC]{};
     char  lastParserEntry[MAX_MAXSTRLEN]{};
     String game_name;
     int   ground_level_areas_disabled = 0;
@@ -249,7 +244,8 @@ struct GamePlayState
     std::unordered_set<String> do_once_tokens;
     int   text_min_display_time_ms = 0;
     int   ignore_user_input_after_text_timeout_ms = 0;
-    std::vector<int> default_audio_type_volumes;
+    // Actual audio type volume, with any extra mods applied (such as speech volume drop)
+    std::vector<int> dynamic_audio_type_volumes;
     // GUI position for dialog options, -1 to use default pos
     int   dialog_options_gui_x = -1;
     // GUI position for dialog options, -1 to use default pos

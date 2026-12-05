@@ -37,13 +37,9 @@
 #include "ac/timer.h"
 #include "ac/dynobj/cc_serializer.h"
 #include "ac/dynobj/dynobj_manager.h"
-#include "ac/dynobj/cc_audiochannel.h"
-#include "ac/dynobj/cc_audioclip.h"
-#include "ac/dynobj/cc_character.h"
-#include "ac/dynobj/cc_dialog.h"
+#include "ac/dynobj/cc_dynamicobjectref.h"
 #include "ac/dynobj/cc_dynamicarray.h"
 #include "ac/dynobj/managedobjectpool.h"
-#include "ac/dynobj/cc_gui.h"
 #include "ac/dynobj/scriptrestoredsaveinfo.h"
 #include "ac/dynobj/scriptshader.h"
 #include "ac/dynobj/scriptuserobject.h"
@@ -86,7 +82,7 @@ extern RoomStatus *croom;
 extern std::vector<ViewStruct> views;
 extern std::vector<ScriptGUI> scrGui;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 extern CCAudioClip ccDynamicAudioClip;
 extern CCCharacter ccDynamicCharacter;
 extern CCDialog ccDynamicDialog;
@@ -518,15 +514,6 @@ void FillPreservedParams(PreservedParams &pp)
 
 static HSaveError RestoreAudio(const RestoredData &r_data)
 {
-    // recache queued clips
-    // FIXME: this looks wrong, investigate if these
-    // a) have to be deleted instead of resetting to null (store in unique_ptr!)
-    // b) perhaps this should be done in DoBeforeRestore instead
-    for (int i = 0; i < play.new_music_queue_size; ++i)
-    {
-        play.new_music_queue[i].cachedClip = nullptr;
-    }
-
     if (play.audio_master_volume >= 0)
     {
         int temp_vol = play.audio_master_volume;
@@ -543,7 +530,7 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
     
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
     {
-        const RestoredData::ChannelInfo &chan_info = r_data.AudioChans[i];
+        const RestoredData::PlaybackInfo &chan_info = r_data.AudioChans[i];
         if (chan_info.ClipID < 0 && chan_info.FileName.IsEmpty())
             continue;
 
@@ -556,44 +543,43 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
             }
 
             int audio_type = chan_info.AudioType != AUDIOTYPE_UNDEFINED ? chan_info.AudioType : game.audioClips[chan_info.ClipID].type;
-            play_audio_clip_direct(AudioPlaySetup(&game.audioClips[chan_info.ClipID], audio_type), i,
+            play_audio_clip_direct(AudioPlaySetup(&game.audioClips[chan_info.ClipID], audio_type, i, chan_info.PlaybackID),
                 chan_info.Priority, chan_info.Repeat, chan_info.Pos);
         }
         else
         {
             auto sound = load_sound_clip(chan_info.FileName, chan_info.BundlingType, chan_info.Repeat);
             if (sound)
-                play_audio_clip_direct(AudioPlaySetup(), i, chan_info.Priority, chan_info.Repeat, chan_info.Pos, std::move(sound));
+                play_audio_clip_direct(AudioPlaySetup(nullptr, AUDIOTYPE_UNDEFINED, i, chan_info.PlaybackID), chan_info.Priority, chan_info.Repeat, chan_info.Pos, std::move(sound));
         }
 
-        auto* ch = AudioChans::GetChannel(i);
+        auto ch = AudioChans::GetAtChannel(i);
         if (ch != nullptr)
         {
-            ch->set_volume_direct(chan_info.VolAsPercent, chan_info.Vol);
-            ch->set_speed(chan_info.Speed);
-            ch->set_panning(chan_info.Pan);
-            ch->xSource = chan_info.XSource;
-            ch->ySource = chan_info.YSource;
-            ch->maximumPossibleDistanceAway = chan_info.MaxDist;
+            ch->SetScriptHandle(chan_info.ScriptHandle);
+            ch->SetVolumeDirect(chan_info.VolAsPercent, chan_info.Vol);
+            ch->SetSpeed(chan_info.Speed);
+            ch->SetPanning(chan_info.Pan);
+            ch->SetEmitterPosition(chan_info.XSource, chan_info.YSource, chan_info.MaxDist);
 
             if ((chan_info.Flags & kSvgAudioPaused) != 0)
-                ch->pause();
+                ch->Pause();
         }
     }
-    if ((cf_in_chan > 0) && (AudioChans::GetChannel(cf_in_chan) != nullptr))
+    if ((cf_in_chan > 0) && (AudioChans::GetAtChannel(cf_in_chan) != nullptr))
         play.crossfading_in_channel = cf_in_chan;
-    if ((cf_out_chan > 0) && (AudioChans::GetChannel(cf_out_chan) != nullptr))
+    if ((cf_out_chan > 0) && (AudioChans::GetAtChannel(cf_out_chan) != nullptr))
         play.crossfading_out_channel = cf_out_chan;
 
     // If there were synced audio tracks, the time taken to load in the
     // different channels will have thrown them out of sync, so re-time it
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
     {
-        auto* ch = AudioChans::GetChannelIfPlaying(i);
+        auto ch = AudioChans::GetAtChannelIfPlaying(i);
         int pos = r_data.AudioChans[i].Pos;
         if ((pos > 0) && (ch != nullptr))
         {
-            ch->seek(pos);
+            ch->Seek(pos);
         }
     }
  

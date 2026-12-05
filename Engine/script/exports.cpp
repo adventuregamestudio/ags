@@ -19,7 +19,9 @@
 #include "ac/gamestructdefines.h"
 
 extern void RegisterAudioChannelAPI();
-extern void RegisterAudioClipAPI();
+extern void RegisterAudioClipAPI(ScriptAPIVersion base_api);
+extern void RegisterAudioPlaybackAPI();
+extern void RegisterAudioTypeAPI();
 extern void RegisterButtonAPI();
 extern void RegisterCharacterAPI(ScriptAPIVersion base_api, ScriptAPIVersion compat_api);
 extern void RegisterContainerAPI();
@@ -70,7 +72,9 @@ extern void RegisterStaticObjects();
 void setup_script_exports(ScriptAPIVersion base_api, ScriptAPIVersion compat_api)
 {
     RegisterAudioChannelAPI();
-    RegisterAudioClipAPI();
+    RegisterAudioClipAPI(base_api);
+    RegisterAudioPlaybackAPI();
+    RegisterAudioTypeAPI();
     RegisterButtonAPI();
     RegisterCharacterAPI(base_api, compat_api);
     RegisterContainerAPI();

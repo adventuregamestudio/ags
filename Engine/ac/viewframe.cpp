@@ -18,7 +18,7 @@
 #include "ac/viewframe.h"
 #include "ac/spritecache.h"
 #include "ac/string.h"
-#include "ac/dynobj/cc_audioclip.h"
+#include "ac/dynobj/cc_dynamicobjectref.h"
 #include "ac/dynobj/scriptstring.h"
 #include "debug/debug_log.h"
 #include "gfx/bitmap.h"
@@ -154,17 +154,13 @@ bool PlayViewFrameSound(int view, int loop, int frame, int sound_volume, int sou
         return false;
 
     // play this sound (eg. footstep)
-    ScriptAudioChannel *channel = play_audio_clip_by_index(views[view].loops[loop].frames[frame].sound);
-    if (channel)
+    auto aplay = play_audio_clip_by_index(views[view].loops[loop].frames[frame].sound);
+    if (aplay)
     {
-        auto *ch = AudioChans::GetChannel(channel->id);
-        if (ch)
-        {
-            ch->set_volume100(ch->get_volume100() * Math::Clamp(sound_volume, 0, 100) / 100);
-            ch->set_panning(sound_pan);
-            ch->set_speed(sound_speed);
-        }
-        return true; // return positive if sound is linked, regardless of the playback success
+        aplay->SetVolume100(aplay->GetVolume100() * Math::Clamp(sound_volume, 0, 100) / 100);
+        aplay->SetPanning(sound_pan);
+        aplay->SetSpeed(sound_speed);
+        return true;
     }
     return false;
 }

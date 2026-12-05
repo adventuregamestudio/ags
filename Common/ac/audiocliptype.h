@@ -11,9 +11,10 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-
 #ifndef __AC_AUDIOCLIPTYPE_H
 #define __AC_AUDIOCLIPTYPE_H
+
+#include "platform/types.h"
 
 // Forward declaration
 namespace AGS { namespace Common { class Stream; } }
@@ -21,10 +22,14 @@ using namespace AGS; // FIXME later
 
 struct AudioClipType
 {
-    int id = 0;
-    int reservedChannels = 0;
-    int volume_reduction_while_speech_playing = 0;
-    int crossfadeSpeed = 0;
+    int ID = 0;
+    int ReservedChannels = 0;
+    // Extra factor, in percents, auto-applied when there's a speech voice-over playing
+    int SpeechVolumeFactor = 0;
+    int CrossfadeSpeed = 0;
+    // Base volume factor, in percents, modifies this type's clip volume during playback;
+    // currently not serialized in game data, only changed at runtime and written to saves
+    int Volume = 100;
 
     void ReadFromFile(Common::Stream *in);
     void WriteToFile(Common::Stream *out) const;

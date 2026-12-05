@@ -11,22 +11,19 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-#ifndef __AGS_EE_DYNOBJ__CCAUDIOCLIP_H
-#define __AGS_EE_DYNOBJ__CCAUDIOCLIP_H
+#ifndef __AC_SCRIPTAUDIOPLAYBACK_H
+#define __AC_SCRIPTAUDIOPLAYBACK_H
 
-#include "ac/dynobj/cc_agsdynamicobject.h"
+#include "ac/dynobj/cc_dynamicautoobjectref.h"
 
-struct CCAudioClip final : AGSCCDynamicObject
+struct ScriptAudioPlayback : public CCDynamicAutoObjectRef
 {
 public:
-    const char *GetType() override;
-    void Unserialize(int index, AGS::Common::Stream *in, size_t data_sz) override;
+    ScriptAudioPlayback() = default;
+    ScriptAudioPlayback(int playback_id) : CCDynamicAutoObjectRef(playback_id) {}
 
-protected:
-    // Calculate and return required space for serialization, in bytes
-    size_t CalcSerializeSize(const void *address) override;
-    // Write object data into the provided stream
-    void Serialize(const void *address, AGS::Common::Stream *out) override;
+    const char *GetType() override;
+    int Dispose(void *address, bool force) override;
 };
 
-#endif // __AGS_EE_DYNOBJ__CCAUDIOCLIP_H
+#endif // __AC_SCRIPTAUDIOPLAYBACK_H

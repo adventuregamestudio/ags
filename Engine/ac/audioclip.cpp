@@ -20,17 +20,18 @@
 #include "ac/gamestate.h"
 #include "ac/properties.h"
 #include "ac/string.h"
-#include "ac/dynobj/cc_audioclip.h"
-#include "ac/dynobj/cc_audiochannel.h"
+#include "ac/dynobj/cc_dynamicobjectref.h"
 #include "data/assetmanager.h"
 #include "script/runtimescriptvalue.h"
 
 using namespace AGS::Common;
 
 extern GameSetupStruct game;
+extern std::vector<ScriptAudioType> scrAudioTypes;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
 extern CCAudioClip ccDynamicAudioClip;
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
+extern CCAudioType ccDynamicAudioType;
 
 int AudioClip_GetID(ScriptAudioClip *clip)
 {
@@ -62,7 +63,13 @@ int AudioClip_GetFileType(ScriptAudioClip *clip)
     return clip->fileType;
 }
 
-int AudioClip_GetType(ScriptAudioClip *clip)
+ScriptAudioType *AudioClip_GetType(ScriptAudioClip *clip)
+{
+    return (clip->type >= 0 && static_cast<uint32_t>(clip->type) < game.audioClipTypes.size()) ?
+        &scrAudioTypes[clip->type] : nullptr;
+}
+
+int AudioClip_GetTypeID(ScriptAudioClip *clip)
 {
     return clip->type;
 }
@@ -74,58 +81,63 @@ int AudioClip_GetIsAvailable(ScriptAudioClip *clip)
 
 void AudioClip_Stop(ScriptAudioClip *clip)
 {
-    for (int i = NUM_SPEECH_CHANS; i < game.numGameChannels; i++)
+    for (int i = NUM_SPEECH_CHANS; i < game.GetAudioChannelCount(); i++)
     {
-        auto* ch = AudioChans::GetChannelIfPlaying(i);
-        if ((ch != nullptr) && (ch->sourceClipID == clip->id))
+        auto ch = AudioChans::GetAtChannelIfPlaying(i);
+        if ((ch != nullptr) && (ch->GetSourceClipID() == clip->id))
         {
             AudioChannel_Stop(&scrAudioChannel[i]);
         }
     }
 }
 
-ScriptAudioChannel* AudioClip_Play(ScriptAudioClip *clip, int priority, int repeat)
+ScriptAudioPlayback* AudioClip_Play(ScriptAudioClip *clip, int priority, int repeat)
 {
-    return play_audio_clip(clip, priority, repeat, 0, false);
+    auto aplay = play_audio_clip(clip, priority, repeat, 0, false);
+    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
 }
 
-ScriptAudioChannel* AudioClip_PlayFrom(ScriptAudioClip *clip, int position, int priority, int repeat)
+ScriptAudioPlayback* AudioClip_PlayFrom(ScriptAudioClip *clip, int position, int priority, int repeat)
 {
-    return play_audio_clip(clip, priority, repeat, position, false);
+    auto aplay = play_audio_clip(clip, priority, repeat, position, false);
+    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
 }
 
-ScriptAudioChannel* AudioClip_PlayQueued(ScriptAudioClip *clip, int priority, int repeat)
+ScriptAudioPlayback* AudioClip_PlayQueued(ScriptAudioClip *clip, int priority, int repeat)
 {
-    return play_audio_clip(clip, priority, repeat, 0, true);
+    auto aplay = play_audio_clip(clip, priority, repeat, 0, true);
+    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
 }
 
-ScriptAudioChannel* AudioClip_PlayOnChannel(ScriptAudioClip *clip, int chan, int priority, int repeat)
+ScriptAudioPlayback* AudioClip_PlayOnChannel(ScriptAudioClip *clip, int chan, int priority, int repeat)
 {
-    if (chan < NUM_SPEECH_CHANS || chan >= game.numGameChannels)
+    if (chan < NUM_SPEECH_CHANS || chan >= game.GetAudioChannelCount())
         quitprintf("!AudioClip.PlayOnChannel: invalid channel %d, the range is %d - %d",
-            chan, NUM_SPEECH_CHANS, game.numGameChannels - 1);
+            chan, NUM_SPEECH_CHANS, game.GetAudioChannelCount() - 1);
     if (priority == SCR_NO_VALUE)
         priority = clip->defaultPriority;
     if (repeat == SCR_NO_VALUE)
         repeat = clip->defaultRepeat;
-    return play_audio_clip_direct(clip, chan, priority, repeat);
+    auto aplay = play_audio_clip_direct(clip, chan, priority, repeat);
+    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
 }
 
-ScriptAudioChannel *AudioClip_PlayAsType(ScriptAudioClip *clip, int type, int chan, int priority, int repeat)
+ScriptAudioPlayback *AudioClip_PlayAsType(ScriptAudioClip *clip, int type, int chan, int priority, int repeat)
 {
     if (type <= AUDIOTYPE_SPEECH || static_cast<uint32_t>(type) >= game.audioClipTypes.size())
         quitprintf("!AudioClip.PlayAsType: invalid audio type %d, the range is %u - %u",
             type, AUDIOTYPE_SPEECH + 1, static_cast<uint32_t>(game.audioClipTypes.size() - 1));
-    if (chan != SCR_NO_VALUE && (chan < NUM_SPEECH_CHANS || chan >= game.numGameChannels))
+    if (chan != SCR_NO_VALUE && (chan < NUM_SPEECH_CHANS || chan >= game.GetAudioChannelCount()))
         quitprintf("!AudioClip.PlayAsType: invalid channel %d, the range is %d - %d",
-            chan, NUM_SPEECH_CHANS, game.numGameChannels - 1);
+            chan, NUM_SPEECH_CHANS, game.GetAudioChannelCount() - 1);
     if (chan == SCR_NO_VALUE)
         chan = -1;
     if (priority == SCR_NO_VALUE)
         priority = clip->defaultPriority;
     if (repeat == SCR_NO_VALUE)
         repeat = clip->defaultRepeat;
-    return play_audio_clip(AudioPlaySetup(clip, type), chan, priority, repeat);
+    auto aplay = play_audio_clip_direct(AudioPlaySetup(clip, type, chan), priority, repeat);
+    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
 }
 
 int AudioClip_GetProperty(ScriptAudioClip *clip, const char *property)
@@ -163,7 +175,6 @@ ScriptAudioClip *AudioClip_GetByName(const char *name)
 {
     return static_cast<ScriptAudioClip*>(ccGetScriptObjectAddress(name, ccDynamicAudioClip.GetType()));
 }
-
 
 RuntimeScriptValue Sc_AudioClip_GetByName(const RuntimeScriptValue *params, int32_t param_count)
 {
@@ -204,7 +215,12 @@ RuntimeScriptValue Sc_AudioClip_GetFileType(void *self, const RuntimeScriptValue
 // int | ScriptAudioClip *clip
 RuntimeScriptValue Sc_AudioClip_GetType(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_INT(ScriptAudioClip, AudioClip_GetType);
+    API_OBJCALL_OBJ(ScriptAudioClip, ScriptAudioType, ccDynamicAudioType, AudioClip_GetType);
+}
+
+RuntimeScriptValue Sc_AudioClip_GetTypeID(void *self, const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_OBJCALL_INT(ScriptAudioClip, AudioClip_GetTypeID);
 }
 
 // int | ScriptAudioClip *clip
@@ -222,29 +238,29 @@ RuntimeScriptValue Sc_AudioClip_Stop(void *self, const RuntimeScriptValue *param
 // ScriptAudioChannel* | ScriptAudioClip *clip, int priority, int repeat
 RuntimeScriptValue Sc_AudioClip_Play(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_OBJ_PINT2(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudio, AudioClip_Play);
+    API_OBJCALL_OBJ_PINT2(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudioChannel, AudioClip_Play);
 }
 
 // ScriptAudioChannel* | ScriptAudioClip *clip, int position, int priority, int repeat
 RuntimeScriptValue Sc_AudioClip_PlayFrom(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_OBJ_PINT3(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudio, AudioClip_PlayFrom);
+    API_OBJCALL_OBJ_PINT3(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudioChannel, AudioClip_PlayFrom);
 }
 
 // ScriptAudioChannel* | ScriptAudioClip *clip, int priority, int repeat
 RuntimeScriptValue Sc_AudioClip_PlayQueued(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_OBJ_PINT2(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudio, AudioClip_PlayQueued);
+    API_OBJCALL_OBJ_PINT2(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudioChannel, AudioClip_PlayQueued);
 }
 
 RuntimeScriptValue Sc_AudioClip_PlayOnChannel(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_OBJ_PINT3(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudio, AudioClip_PlayOnChannel);
+    API_OBJCALL_OBJ_PINT3(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudioChannel, AudioClip_PlayOnChannel);
 }
 
 RuntimeScriptValue Sc_AudioClip_PlayAsType(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_OBJ_PINT4(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudio, AudioClip_PlayAsType);
+    API_OBJCALL_OBJ_PINT4(ScriptAudioClip, ScriptAudioChannel, ccDynamicAudioChannel, AudioClip_PlayAsType);
 }
 
 RuntimeScriptValue Sc_AudioClip_GetProperty(void *self, const RuntimeScriptValue *params, int32_t param_count)
@@ -267,7 +283,7 @@ RuntimeScriptValue Sc_AudioClip_SetTextProperty(void *self, const RuntimeScriptV
     API_OBJCALL_BOOL_POBJ2(ScriptAudioClip, AudioClip_SetTextProperty, const char, const char);
 }
 
-void RegisterAudioClipAPI()
+void RegisterAudioClipAPI(ScriptAPIVersion base_api)
 {
     ScFnRegister audioclip_api[] = {
         // [OBSOLETE] GetByName => GetByScriptName
@@ -290,8 +306,20 @@ void RegisterAudioClipAPI()
         { "AudioClip::get_FileType",      API_FN_PAIR(AudioClip_GetFileType) },
         { "AudioClip::get_IsAvailable",   API_FN_PAIR(AudioClip_GetIsAvailable) },
         { "AudioClip::get_ScriptName",    API_FN_PAIR(AudioClip_GetScriptName) },
-        { "AudioClip::get_Type",          API_FN_PAIR(AudioClip_GetType) },
     };
 
     ccAddExternalFunctions(audioclip_api);
+
+    if (base_api >= kScriptAPI_v400_34)
+    {
+        ccAddExternalFunctions({
+            { "AudioClip::get_Type",          API_FN_PAIR(AudioClip_GetType) },
+            });
+    }
+    else
+    {
+        ccAddExternalFunctions({
+            { "AudioClip::get_Type",          API_FN_PAIR(AudioClip_GetTypeID) },
+            });
+    }
 }

@@ -476,10 +476,10 @@ TEST(DataFileWriter, RoundTripAudioType)
     AudioClipType loaded;
     loaded.ReadFromFile(in.get());
 
-    EXPECT_EQ(4, loaded.id);
-    EXPECT_EQ(2, loaded.reservedChannels);
-    EXPECT_EQ(30, loaded.volume_reduction_while_speech_playing);
-    EXPECT_EQ(DataUtil::kCrossfade_Medium, loaded.crossfadeSpeed);
+    EXPECT_EQ(4, loaded.ID);
+    EXPECT_EQ(2, loaded.ReservedChannels);
+    EXPECT_EQ(30, loaded.SpeechVolumeFactor);
+    EXPECT_EQ(DataUtil::kCrossfade_Medium, loaded.CrossfadeSpeed);
 }
 
 TEST(DataFileWriter, RoundTripAudioClip)
@@ -541,12 +541,12 @@ TEST(DataFileWriter, RoundTripAudioBlock)
 
     LoadedAudioBlock loaded = RoundTripAudioBlock(game);
     ASSERT_EQ(3u, loaded.Types.size());
-    EXPECT_EQ(0, loaded.Types[0].id); // synthetic reserved type 0
-    EXPECT_EQ(1, loaded.Types[0].reservedChannels);
+    EXPECT_EQ(0, loaded.Types[0].ID); // synthetic reserved type 0
+    EXPECT_EQ(1, loaded.Types[0].ReservedChannels);
     // DataFileWriter.cs serializes audio type IDs from collection positions,
     // rather than from AudioClipType.TypeID.
-    EXPECT_EQ(1, loaded.Types[1].id);
-    EXPECT_EQ(2, loaded.Types[2].id);
+    EXPECT_EQ(1, loaded.Types[1].ID);
+    EXPECT_EQ(2, loaded.Types[2].ID);
     ASSERT_EQ(2u, loaded.Clips.size());
     EXPECT_EQ(101, loaded.Clips[0].id);
     EXPECT_STREQ("aTheme", loaded.Clips[0].scriptName.GetCStr());

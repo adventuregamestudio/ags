@@ -28,9 +28,9 @@
 // May up to INT32_MAX in AGS 4.x, but keep here for backwards compatibility.
 #define MAX_CHAR_INVENTORY 31998
 #define LEGACY_MAX_TIMERS 21
+#define LEGACY_MAX_QUEUED_MUSIC 10
 #define MAX_PARSED_WORDS 15
 
-#define MAX_QUEUED_MUSIC 10
 #define GLED_INTERACTION 1
 #define GLED_EFFECTS     2 
 

@@ -34,6 +34,13 @@
 using Common::HGameFileError;
 using Common::HError;
 
+// Describes game's audio channel's logical properties
+struct AudioChannelInfo
+{
+    // Audio Type that owns this channel (has it reserved for itself)
+    int AudioType = AUDIOTYPE_UNDEFINED;
+};
+
 
 // TODO: split GameSetupStruct into struct used to hold loaded game data, and actual runtime object
 struct GameSetupStruct : public GameSetupStructBase
@@ -71,10 +78,9 @@ struct GameSetupStruct : public GameSetupStructBase
     std::map<int, Common::String> roomNames;
     std::vector<ScriptAudioClip> audioClips;
     std::vector<AudioClipType> audioClipTypes;
-    // number of accessible game audio channels (the ones under direct user control)
-    int               numGameChannels = 0;
-    // backward-compatible channel limit that may be exported to script and reserved by audiotypes
-    int               numCompatGameChannels = 0;
+    std::vector<AudioChannelInfo> audioChannels;
+    std::vector<int> firstAudioChannelPerType;
+    int firstGenericAudioChannel = 0;
 
     // Extended global game properties
     // Character face direction ratio (y/x)
@@ -125,6 +131,14 @@ struct GameSetupStruct : public GameSetupStructBase
     int GetModeWait() const { return _roleCursors[kCursorRole_Wait]; }
     // Tells if the given cursor has the specific role
     bool HasCursorRole(int curs, CursorRole role) const { return mcurs[curs].role == role; }
+
+    // Gets total number of audio channels
+    int GetAudioChannelCount() const { return audioChannels.size(); }
+    // Gets the index of the first audio channel reserved for this audio type,
+    // or -1 if none is reserved.
+    int GetFirstAudioChannelForType(int type);
+    // Gets the index of the first audio channel not reserved to a audio type
+    int GetFirstGenericAudioChannel() const { return firstGenericAudioChannel; }
 
     GameSetupStruct() = default;
     GameSetupStruct(GameSetupStruct &&gss) = default;

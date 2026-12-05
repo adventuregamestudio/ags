@@ -3552,8 +3552,10 @@ builtin struct Game {
   readonly import static attribute AudioClip *AudioClips[];
 #endif // SCRIPT_API_v340
 #ifdef SCRIPT_API_v350
+#ifndef SCRIPT_API_v400_34
   /// Play speech voice-over in non-blocking mode, optionally apply music and sound volume reduction
   import static AudioChannel* PlayVoiceClip(Character*, int cue, bool as_speech = true);
+#endif // !SCRIPT_API_v400_34
   /// Simulate a keypress on the keyboard.
   import static void   SimulateKeyPress(eKeyCode key, eKeyMod mod = eKeyModNone);
 #endif // SCRIPT_API_v350
@@ -3598,8 +3600,10 @@ builtin struct Game {
   import static int GetAudioTypeSpeechVolumeDrop(AudioTypeID);
   /// Returns the default volume of audio clips of the specified type. Return value -1 means that no standard volume is defined, and each clip will start playback with its own default volume set in the editor.
   import static int GetAudioTypeVolume(AudioTypeID);
+#ifndef SCRIPT_API_v400_34
   /// Play speech voice-over in non-blocking mode, using certain AudioTypeID settings, and optionally putting it on a particular channel.
   import static AudioChannel* PlayVoiceClipAsType(Character*, int cue, AudioTypeID type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
+#endif // !SCRIPT_API_v400_34
   /// Pauses the game, which stops all animations and movement. Each call to Game.Pause() incremements a "pause" counter.
   import static void Pause();
   /// Resumes the game after it was paused earlier. Each call to Game.Resume() decrements a "pause" counter.
@@ -3646,6 +3650,11 @@ builtin struct Game {
   readonly import static attribute String RoomNames[];
 #endif // SCRIPT_API_v400
 #ifdef SCRIPT_API_v400_34
+  /// Play speech voice-over in non-blocking mode, optionally apply music and sound volume reduction
+  import static AudioPlayback* PlayVoiceClip(Character*, int cue, bool as_speech = true);
+  /// Play speech voice-over in non-blocking mode, using certain AudioTypeID settings, and optionally putting it on a particular channel.
+  import static AudioPlayback* PlayVoiceClipAsType(Character*, int cue, AudioTypeID type, int chan=SCR_NO_VALUE, AudioPriority=SCR_NO_VALUE, RepeatStyle=SCR_NO_VALUE);
+
   /// Gets the number of the currently active audio playbacks.
   readonly import static attribute int AudioPlaybackCount;
   /// Accesses the collection of the currently active audio playbacks.

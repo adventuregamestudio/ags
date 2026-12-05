@@ -32,7 +32,7 @@ extern void RegisterDrawingSurfaceAPI(ScriptAPIVersion base_api, ScriptAPIVersio
 extern void RegisterDynamicArrayAPI();
 extern void RegisterDynamicSpriteAPI();
 extern void RegisterFileAPI();
-extern void RegisterGameAPI();
+extern void RegisterGameAPI(ScriptAPIVersion base_api);
 extern void RegisterGlobalAPI(ScriptAPIVersion base_api, ScriptAPIVersion compat_api);
 extern void RegisterGUIAPI();
 extern void RegisterGUIControlAPI();
@@ -85,7 +85,7 @@ void setup_script_exports(ScriptAPIVersion base_api, ScriptAPIVersion compat_api
     RegisterDynamicArrayAPI();
     RegisterDynamicSpriteAPI();
     RegisterFileAPI();
-    RegisterGameAPI();
+    RegisterGameAPI(base_api);
     RegisterGlobalAPI(base_api, compat_api);
     RegisterGUIAPI();
     RegisterGUIControlAPI();

@@ -101,9 +101,6 @@ std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool rep
 // Loads sound data from the asset file, returns initialized SoundClip playback instance
 std::unique_ptr<SoundClip> load_sound_clip(const AGS::Common::String &filename, AudioClipBundle bundleType, bool repeat);
 void        remove_clips_of_type_from_queue(int audioType);
-void        update_queued_clips_volume(int audio_type, int new_vol);
-// Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
-void        update_volume_drop_if_voiceover(int audio_type);
 // Loads sound, specified by the script's AudioClip object, selects playback settings
 // based on the clip's audio type, looks up for the free channel to begin playback in.
 // If there's no suitable channel then optionally adds the clip into the queue,
@@ -135,14 +132,20 @@ void        shutdown_sound();
 
 //=============================================================================
 
-// Apply audio type volume modifier to all its playbacks;
-// passing AUDIOTYPE_UNDEFINED will update all playbacks regardless of type
-void        apply_audio_type_volume(int audio_type = AUDIOTYPE_UNDEFINED);
-// Add/remove the volume drop to the audio channels while speech is playing
+// Add/remove the volume drop to the audio types while speech is playing
 void        apply_volume_drop_modifier(int audio_type, bool apply_drop);
+// Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
+void        update_volume_drop_if_voiceover(int audio_type);
+// Apply audio type volume modifier to all its active playbacks;
+// passing AUDIOTYPE_UNDEFINED will update all playbacks regardless of type
+void        update_audio_playback_volume(int audio_type = AUDIOTYPE_UNDEFINED);
+// Apply audio type volume modifier to all queued playbacks;
+// passing AUDIOTYPE_UNDEFINED will update all playbacks regardless of type
+void        update_audio_queue_volume(int audio_type = AUDIOTYPE_UNDEFINED);
+
 // Syncs logical audio channels with the audio backend state
 void        sync_audio_playback();
-void        update_audio_system_on_game_loop ();
+void        update_audio_system_on_game_loop();
 
 extern void cancel_scheduled_music_update();
 extern void schedule_music_update_at(AGS::Engine::Clock::time_point);

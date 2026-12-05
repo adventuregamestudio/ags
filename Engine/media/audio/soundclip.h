@@ -255,11 +255,11 @@ private:
     // Whether playback parameters changed and have to be reapplied
     bool _paramsChanged = false;
     // current volume, in legacy units of 255
-    int _vol255 = 0;
+    int _vol255 = 255;
     // current volume, in percents
-    int _vol100 = 0;
+    int _vol100 = 100;
     // volume factor is a optional percentage factor to the clip's volume
-    int _volFactor = 0;
+    int _volFactor = 255;
     // directional modifier is used to simulate positional sound origin
     int _directionalVolModifier = 0;
     // sound panning, in offset percents, from -100 to +100

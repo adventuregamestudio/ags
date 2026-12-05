@@ -565,15 +565,6 @@ void remove_clips_of_type_from_queue(int audioType)
     }
 }
 
-void update_queued_clips_volume(int audio_type, int new_vol)
-{
-    for (auto &soundfx : _audioQueue)
-    {
-        if ((audio_type == AUDIOTYPE_UNDEFINED) || (soundfx->GetSourceAudioType() == audio_type))
-            soundfx->SetVolumeFactor(new_vol);
-    }
-}
-
 std::shared_ptr<SoundClip> play_audio_clip_as_type(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
     assert(aplay.Clip);
@@ -723,19 +714,6 @@ void process_scheduled_music_update() {
 // end scheduled music update functions
 //=============================================================================
 
-void apply_audio_type_volume(int type)
-{
-    for (int i = NUM_SPEECH_CHANS; i < game.GetAudioChannelCount(); i++)
-    {
-        auto ch = AudioChans::GetAtChannelIfPlaying(i);
-        if (ch && ch->GetSourceClipID() >= 0)
-        {
-            if ((type == AUDIOTYPE_UNDEFINED) || (ch->GetSourceAudioType() == type))
-                ch->SetVolumeFactor(play.dynamic_audio_type_volumes[ch->GetSourceAudioType()] * 255 / 100);
-        }
-    }
-}
-
 // add/remove the volume drop to the audio channels while speech is playing
 void apply_volume_drop_modifier(int audio_type, bool apply_drop)
 {
@@ -757,13 +735,35 @@ void apply_volume_drop_modifier(int audio_type, bool apply_drop)
     
 
     // Update all active playbacks
-    apply_audio_type_volume(audio_type);
+    update_audio_playback_volume(audio_type);
 }
 
 // Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
 void update_volume_drop_if_voiceover(int audio_type)
 {
     apply_volume_drop_modifier(audio_type, play.speech_has_voice);
+}
+
+void update_audio_playback_volume(int type)
+{
+    for (int i = NUM_SPEECH_CHANS; i < game.GetAudioChannelCount(); i++)
+    {
+        auto ch = AudioChans::GetAtChannelIfPlaying(i);
+        if (ch && ch->GetSourceClipID() >= 0)
+        {
+            if ((type == AUDIOTYPE_UNDEFINED) || (ch->GetSourceAudioType() == type))
+                ch->SetVolumeFactor(play.dynamic_audio_type_volumes[ch->GetSourceAudioType()] * 255 / 100);
+        }
+    }
+}
+
+void update_audio_queue_volume(int audio_type)
+{
+    for (auto &soundfx : _audioQueue)
+    {
+        if ((audio_type == AUDIOTYPE_UNDEFINED) || (soundfx->GetSourceAudioType() == audio_type))
+            soundfx->SetVolumeFactor(play.dynamic_audio_type_volumes[soundfx->GetSourceAudioType()] * 255 / 100);
+    }
 }
 
 // Sync logical game channels with the audio backend:

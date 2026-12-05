@@ -292,7 +292,7 @@ int Game_GetAudioTypeVolume(int audioType)
     return game.audioClipTypes[audioType].Volume;
 }
 
-void Game_SetAudioTypeVolume(int audioType, int volume, int changeType)
+void Game_SetAudioTypeVolume(int audioType, int volume, int /*changeType*/)
 {
     if (!AssertAudioType("Game.SetAudioTypeVolume", audioType))
         return;
@@ -302,23 +302,13 @@ void Game_SetAudioTypeVolume(int audioType, int volume, int changeType)
         volume = Math::Clamp(volume, 0, 100);
     }
 
-    const char *change_str[3]{"existing", "future", "all"};
-    Debug::Printf("Game.SetAudioTypeVolume: type: %d, volume: %d, change: %s", audioType, volume,
-        change_str[changeType - VOL_CHANGEEXISTING]);
-    if ((changeType == VOL_CHANGEEXISTING) ||
-        (changeType == VOL_BOTH))
-    {
-        apply_audio_type_volume(audioType);
-    }
-
-    if ((changeType == VOL_SETFUTUREDEFAULT) ||
-        (changeType == VOL_BOTH))
-    {
-        game.audioClipTypes[audioType].Volume = volume;
-
-        // update queued clip volumes
-        update_queued_clips_volume(audioType, volume);
-    }
+    // NOTE: changeType parameter is no longer used here, being deprecated
+    // Set type's volume and update its dynamic volume factor
+    game.audioClipTypes[audioType].Volume = volume;
+    update_volume_drop_if_voiceover(audioType);
+    // Update playback volume
+    update_audio_playback_volume(audioType);
+    update_audio_queue_volume(audioType);
 }
 
 //=============================================================================

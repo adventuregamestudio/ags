@@ -781,7 +781,8 @@ HSaveError DoAfterRestore(const PreservedParams &pp, RestoredData &r_data, SaveC
         std::unordered_map<uint32_t, uint32_t> loc_l2g, type_l2g;
         RuntimeScript::JoinRTTI(r_data.GenRTTI, loc_l2g, type_l2g);
         // Re-Generate RTTI helper, a runtime-only RTTI data
-        RuntimeScript::GenerateRTTIHelper();
+        std::vector<RuntimeScript*> scripts = GetAllRuntimeScripts();
+        RuntimeScript::GenerateRTTIHelper(&scripts);
         pool.RemapTypeids(type_l2g);
     }
 

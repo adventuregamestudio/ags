@@ -111,7 +111,7 @@ public:
     // Add lookup aliases for all RTTI types that belong to the given namespace (location).
     // In effect this lets to find certain types by their bare name, without location spec.
     static void AddGlobalTypeAliases(const String &location);
-    static void GenerateRTTIHelper();
+    static void GenerateRTTIHelper(const std::vector<RuntimeScript*> *scripts);
 
     struct ResolvedExport
     {
@@ -122,6 +122,8 @@ public:
         ResolvedExport() = default;
         ResolvedExport(int type, int offset, const RuntimeScriptValue &value)
             : Type(type), Offset(offset), Value(value) {}
+
+        inline bool IsValid() const { return Type != EXPORT_NONE; }
     };
 
     // Get this script's name
@@ -149,6 +151,8 @@ public:
     const ScriptTOC *GetTOC() const { return _toc.get(); }
     const RTTI *GetRTTI() const { return _rtti.get(); }
 
+    // Get resolved export data of the symbol in the script
+    ResolvedExport GetResolvedExport(const String &symname) const;
     // Get the address of an exported symbol (function or variable) in the script
     RuntimeScriptValue GetSymbolAddress(const String &symname) const;
     // Searches for the function among this script's exports,

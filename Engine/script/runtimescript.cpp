@@ -206,9 +206,9 @@ std::unique_ptr<RTTIHelper> RuntimeScript::_rttiHelper;
     _jointRtti->AddGlobalTypeLookupAliasesForLocation(location);
 }
 
-/* static */ void RuntimeScript::GenerateRTTIHelper()
+/* static */ void RuntimeScript::GenerateRTTIHelper(const std::vector<RuntimeScript*> *scripts)
 {
-    _rttiHelper->Generate(_jointRtti->AsConstRTTI(), &simp);
+    _rttiHelper->Generate(_jointRtti->AsConstRTTI(), simp, scripts);
 }
 
 RuntimeScript::~RuntimeScript()
@@ -233,7 +233,7 @@ const String &RuntimeScript::GetSectionName(int32_t offset) const
     size_t sect_idx = 0;
     for (; sect_idx < _sectionOffsets.size(); ++sect_idx)
     {
-        if (_sectionOffsets[sect_idx] < offset)
+        if (_sectionOffsets[sect_idx] <= offset)
             continue;
         break;
     }
@@ -249,6 +249,12 @@ const String &RuntimeScript::GetSectionOrScriptName(int32_t offset) const
 {
     const auto &s = GetSectionName(offset);
     return s.IsEmpty() ? GetScriptName() : s;
+}
+
+RuntimeScript::ResolvedExport RuntimeScript::GetResolvedExport(const String &symname) const
+{
+    uint32_t exp_index = _exportLookup.GetIndexOfAny(symname);
+    return (exp_index < UINT32_MAX) ? _resolvedExports[exp_index] : ResolvedExport();
 }
 
 RuntimeScriptValue RuntimeScript::GetSymbolAddress(const String &symname) const

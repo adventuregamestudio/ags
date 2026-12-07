@@ -22,6 +22,7 @@
 #ifndef __AGS_EE_SCRIPT__REFLECTHELPER_H
 #define __AGS_EE_SCRIPT__REFLECTHELPER_H
 
+#include <set>
 #include "script/cc_reflect.h"
 #include "script/runtimescriptvalue.h"
 #include "script/systemimports.h"
@@ -44,7 +45,7 @@ public:
     // Generate data based on full RTTI; this overwrite whole data
     // WARNING: assumes RTTI has sequential type ids (joint RTTI); FIXME: enforce this?
     // FIXME: allow to skip existing non-GENERATED types
-    void Generate(const RTTI &rtti, const SystemImports *simp);
+    void Generate(const RTTI &rtti, SystemImports &simp, const std::vector<RuntimeScript*> *scripts);
 
     // Returns a range of managed offsets (as a pair of [begin;end) iterators),
     // containing a list of managed fields offsets for the given type
@@ -55,13 +56,18 @@ public:
         GetVirtualTableForType(uint32_t type_id) const;
 
 private:
+    void ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t> &vt, SystemImports &simp,
+        const std::vector<RuntimeScript*> *scripts, std::set<AGS::Common::String> &virt_imports);
+
     // Quick-reference for the managed pointer fields in types
     std::vector<TypeFieldsRef> _managedFieldsRef;
     std::vector<uint32_t> _managedOffsets; // includes nested regular structs!
 
     // Virtual function tables contain script import indexes, per global type
     std::unordered_map<uint32_t, std::vector<uint32_t>> _virtualTables;
-    std::vector<uint32_t> _dummyVT;
+    // Record script imports generated when resolving virtual tables
+    std::set<AGS::Common::String> _virtImports;
+    std::vector<uint32_t> _dummyVT; // something to return if asked for a wrong one
 };
 
 }

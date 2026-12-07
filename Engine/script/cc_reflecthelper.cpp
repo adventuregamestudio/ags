@@ -12,6 +12,7 @@
 //
 //=============================================================================
 #include "script/cc_reflecthelper.h"
+#include "script/runtimescript.h"
 
 using namespace AGS::Common;
 
@@ -69,7 +70,8 @@ static void ResolvePtrsInStruct(const RTTI::Type &ti, const std::vector<RTTI::Ty
     }
 }
 
-static void ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t> &vt, const SystemImports *simp)
+void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t> &vt, SystemImports &simp,
+    const std::vector<RuntimeScript*> *scripts, std::set<AGS::Common::String> &virt_imports)
 {
     // We fill the virtual table with the entries from all the types in a hierarchy,
     // starting from the bottom and going up to the topmost parent.
@@ -82,7 +84,32 @@ static void ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t> &vt,
             if (vte->index >= vt.size())
                 vt.resize(vte->index + 1, UINT32_MAX);
             if (vt[vte->index] == UINT32_MAX)
-                vt[vte->index] = simp->GetIndexOfAny(String::FromFormat("%s::%s", cur_type->name, vte->name));
+            {
+                const String standard_name = String::FromFormat("%s::%s", cur_type->name, vte->name);
+                // Try globally unique function name first (prepended location name L::T::F),
+                // if not found, then try simple function name (T::F)
+                // FIXME: optimize this by gathering lookup of locations as we register scripts??
+                if (scripts && vte->location->name[0])
+                {
+                    for (const auto *script : *scripts)
+                    {
+                        auto exp = script->GetResolvedExport(standard_name);
+                        if (exp.IsValid())
+                        {
+                            if (script->GetSectionName(exp.Offset) == vte->location->name)
+                            {
+                                const String expanded_name = String::FromFormat("%s::%s::%s", vte->location->name, cur_type->name, vte->name);
+                                vt[vte->index] = simp.Add(expanded_name, exp.Value, script);
+                                virt_imports.insert(expanded_name);
+                                break;
+                            }
+                        }
+                    }
+                }
+
+                if (vt[vte->index] == UINT32_MAX)
+                    vt[vte->index] = simp.GetIndexOfAny(standard_name);
+            }
         }
     }
 }
@@ -90,13 +117,18 @@ static void ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t> &vt,
 // TODO: optimize this by (optionally?) keeping previously generated data
 // of the known types, and only generating for new types
 // FIXME: allow to skip existing non-GENERATED types
-void RTTIHelper::Generate(const RTTI &rtti, const SystemImports *simp)
+void RTTIHelper::Generate(const RTTI &rtti, SystemImports &simp, const std::vector<RuntimeScript*> *scripts)
 {
     const auto &types = rtti.GetTypes();
 
+    // Clear existing tables, delete generated system imports
     _managedFieldsRef.clear();
     _managedOffsets.clear();
     _virtualTables.clear();
+    for (const auto &vi : _virtImports)
+        simp.Remove(vi);
+    _virtImports.clear();
+
     for (const auto &ti : types)
     {
         // Managed pointer fields
@@ -109,10 +141,10 @@ void RTTIHelper::Generate(const RTTI &rtti, const SystemImports *simp)
         ref.field_num = _managedOffsets.size() - man_findex;
         _managedFieldsRef.push_back(ref);
 
-        // Virtual tables (managed structs only)
+        // Virtual tables: managed structs only, either with a parent or own overrides
         if (((ti.flags & RTTI::kType_Managed) != 0) && ((ti.first_vte != nullptr) || (ti.parent != nullptr)))
         {
-            ResolveVirtualTable(ti, _virtualTables[ti.this_id], simp);
+            ResolveVirtualTable(ti, _virtualTables[ti.this_id], simp, scripts, _virtImports);
         }
     }
 }

@@ -610,17 +610,6 @@ void load_new_room(int newnum, CharacterInfo *forchar)
             err->FullMessage().GetCStr());
     }
 
-    // Optionally dump joint RTTI into the log
-    if (logScriptRTTI && RuntimeScript::GetJointRTTI())
-    {
-        Debug::Printf(PrintRTTI(RuntimeScript::GetJointRTTI()->AsConstRTTI()));
-    }
-    // Optionally dump room script's TOC into the log
-    if (logScriptTOC && thisroom.CompiledScript && thisroom.CompiledScript->sctoc)
-    {
-        Debug::Printf(PrintScriptTOC(*thisroom.CompiledScript->sctoc, thisroom.CompiledScript->sectionNames[0].c_str()));
-    }
-
     set_our_eip(201);
 
     play.room_width = thisroom.Width;
@@ -1086,6 +1075,21 @@ void compile_room_script() {
     roomscript->RegisterExports(simp);
     if (!roomscript->ResolveImports(simp))
         quitprintf("Unable to resolve imports in room script:\n%s", cc_get_error().ErrorString.GetCStr());
+
+    // Re-Generate RTTI helper, a runtime-only RTTI data
+    std::vector<RuntimeScript*> scripts = GetAllRuntimeScripts();
+    RuntimeScript::GenerateRTTIHelper(&scripts);
+
+    // Optionally dump joint RTTI into the log
+    if (logScriptRTTI && RuntimeScript::GetJointRTTI())
+    {
+        Debug::Printf(PrintRTTI(RuntimeScript::GetJointRTTI()->AsConstRTTI()));
+    }
+    // Optionally dump room script's TOC into the log
+    if (logScriptTOC && thisroom.CompiledScript && thisroom.CompiledScript->sctoc)
+    {
+        Debug::Printf(PrintScriptTOC(*thisroom.CompiledScript->sctoc, thisroom.CompiledScript->sectionNames[0].c_str()));
+    }
 
     repExecAlways.RoomHasFunction = true;
     lateRepExecAlways.RoomHasFunction = true;

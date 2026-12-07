@@ -1,6 +1,6 @@
 REVISION HISTORY
 ===================================================================================================
-VERSION 4.0.0 - Alpha, November 2026
+VERSION 4.0.0 - Alpha, December 2026
 
 Common:
  - AGS now integrates SDL_ttf library for rendering TTF fonts. Alfont library is no longer used.
@@ -10,6 +10,8 @@ Common:
  - Fonts are split into Font Files and Fonts, where multiple Fonts may use same Font File,
    or not have any Font File assigned at all (for instance, if they are meant to act as
    placeholders and get replaced by fonts from plugin).
+ - 4-bit WFN font support: allows to have grayscale bitmap fonts that are colored with multiple
+   hues of a text color at runtime.
  - Removed limit of inventory items in game (was 300). Items are now counted from index 0.
  - Most of the deprecated functionality (game settings and script API) is cut out from both
    Editor and Engine, and is no longer supported. The Editor guarantees to import the projects
@@ -45,6 +47,7 @@ Editor:
    using it; but you may still enter RGBA value by hand.
  - In General Settings added "Script Compiler" option that lets to choose between old and new
    script compilers for your game (see "Scripting" section below for the new compiler's details).
+ - Deprecated "Automatically walk to hotspots in Look mode" game setting.
  - In Default Setup added "Direct3D 11" to graphics driver selection.
  - In Default Setup added "Linear" graphics filter available for "Software" driver.
  - All objects Description properties, and similar (RealName), are renamed to DisplayName.
@@ -83,6 +86,8 @@ Editor:
  - Added "Replace font file" context menu command for the font file items.
  - Editor will detect when a font file was modified externally and update opened font and gui
    previews.
+ - Added "Multi-threaded script compilation" to the Editor's preferences, which lets enable or
+   disable compiling multiple scripts in parallel when building the game.
  - Implemented "Watch Variables" panel which lets to watch values of the selected script variables
    while running the game. This feature is working only if game is built in Debug mode.
    The panel has an option to automatically enlist local variables (relative to current position
@@ -297,6 +302,7 @@ Script API:
  - Removed HasAlphaChannel property from DialogOptionsRenderingInfo.
  - Removed "transparent" param from Overlay.CreateGraphical() and CreateRoomGraphical().
  - Removed Object.MergeIntoBackground() function as redundant, and complicating Object's logic.
+ - Removed OPT_WALKONLOOK option and game.auto_use_walkto_points variable.
 
 Engine:
  - Support Direct3D 11 graphics driver.
@@ -325,6 +331,8 @@ Engine:
    as opposed to being scheduled to run after the current script finishes. This refers to function
    calls such as ProcessClick and RunInteraction, and also to functions which trigger on_event
    callback, such as AddInventory.
+ - Removed automatic player's "walk to hotspot" behavior. Player character will no longer make
+   a blocking walk to hotspot's WalkTo point automatically when hotspot is interacted with.
  - Do not fixup GUI's border color if it's 0 while background color is not 0.
  - Overlay.X and Y properties of textual screen overlays, such as blocking speech, now treat
    assigned values correctly as screen coordinates and return values set by user consistently.
@@ -335,9 +343,12 @@ Engine:
  - GetTextHeight() no longer reduces "width" parameter by -1. This was an ancient mistake in
    the engine kept for many years for backwards compatibility.
  - Added FLAC support for music, speech and sound effects.
+ - Added "--debugger" command line option that lets choose between named pipe and file-based
+   communication with external debugger.
  - Added "--print-rtti" command line option which prints script RTTI table to the log.
    (RTTI stands for "runtime type information", and is used for handling of certain advanced
    script features, such as nested managed structs.)
+ - Fixed built-in dialogs to be resized and positioned to match actual game resolution.
 
 
 ===================================================================================================

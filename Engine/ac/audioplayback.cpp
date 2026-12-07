@@ -258,7 +258,7 @@ RuntimeScriptValue Sc_AudioPlayback_GetChannel(void *self, const RuntimeScriptVa
 
 RuntimeScriptValue Sc_AudioPlayback_GetIsPlaying(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
-    API_OBJCALL_INT(ScriptAudioPlayback, AudioPlayback_GetIsPlaying);
+    API_OBJCALL_BOOL(ScriptAudioPlayback, AudioPlayback_GetIsPlaying);
 }
 
 RuntimeScriptValue Sc_AudioPlayback_GetPanning(void *self, const RuntimeScriptValue *params, int32_t param_count)

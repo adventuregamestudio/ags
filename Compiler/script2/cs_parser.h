@@ -288,6 +288,7 @@ private:
         bool LocalNonParameter = true;
         bool SideEffects = false;
         bool Modifiable = false;
+        bool DirectCall = false; // suppress virtual function qualifier
 
         EvaluationResult() = default;
     };
@@ -555,7 +556,9 @@ private:
     void EvaluationResultToAx(EvaluationResult &eres);
 
     // We are processing a function call. Emit the actual function call
-    void AccessData_FunctionCall_EmitCall(Symbol name_of_func, size_t args_count, bool func_is_import);
+    // func_is_import tells whether to do farcall to another script / engine (as opposed to the same script call);
+    // direct_call tells whether to ignore the "virtual" qualifier of the function and do regular call
+    void AccessData_FunctionCall_EmitCall(Symbol name_of_func, size_t args_count, bool func_is_import, bool direct_call);
 
     // Generate Length attribute for the parsed dynarray type 
     // and add it to the symbol table
@@ -693,7 +696,7 @@ private:
     Symbol ConstructAttributeFuncName(Symbol attribsym, bool is_setter, bool is_indexed);
 
     // We call the getter or setter of an attribute
-    void AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype);
+    void AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype, const EvaluationResult &eres);
 
     // Memory location contains a pointer to another address. Get that address.
     void AccessData_Dereference(EvaluationResult &eres);
@@ -707,7 +710,11 @@ private:
     
     void AccessData_Variable(VariableAccess access_type, SrcList &expression, EvaluationResult &eres);
 
+    // Access struct's parent data using 'base' pseudo-variable
+    void AccessData_Base(EvaluationResult &eres);
+    // Access struct's data using 'this' pseudo-variable
     void AccessData_This(EvaluationResult &eres);
+    void AccessData_ThisImpl(EvaluationResult &eres, Symbol this_symbol);
 
     void AccessData_StructVartype(Vartype vartype, EvaluationResult &eres);
 

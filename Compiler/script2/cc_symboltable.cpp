@@ -344,11 +344,10 @@ AGS::SymbolTable::SymbolTable()
     AddAssign(kKW_AssignShiftRight, ">>=", 120, SCMD_SHIFTRIGHT);
 
     // other keywords and symbols
-    AddKeyword(kKW_Dot, ".");
-    AddKeyword(kKW_This, "this");
-    MakeEntryVariable(kKW_This);
     AddKeyword(kKW_Attribute, "attribute");
     AddKeyword(kKW_Autoptr, "autoptr");
+    AddKeyword(kKW_Base, "base");
+    MakeEntryVariable(kKW_Base);
     AddKeyword(kKW_Break, "break");
     AddKeyword(kKW_Builtin, "builtin");
     AddKeyword(kKW_Case, "case");
@@ -358,6 +357,8 @@ AGS::SymbolTable::SymbolTable()
     AddKeyword(kKW_Continue, "continue");
     AddKeyword(kKW_Default, "default");
     AddKeyword(kKW_Do, "do");
+    AddKeyword(kKW_Dot, ".");
+    AddKeyword(kKW_DotDotDot, "...");
     AddKeyword(kKW_Else, "else");
     AddKeyword(kKW_Enum, "enum");
     AddKeyword(kKW_Export, "export");
@@ -387,7 +388,8 @@ AGS::SymbolTable::SymbolTable()
     AddKeyword(kKW_Static, "static");
     AddKeyword(kKW_Struct, "struct");
     AddKeyword(kKW_Switch, "switch");
-    AddKeyword(kKW_DotDotDot, "...");
+    AddKeyword(kKW_This, "this");
+    MakeEntryVariable(kKW_This);
     AddKeyword(kKW_While, "while");
     AddKeyword(kKW_Writeprotected, "writeprotected");
 

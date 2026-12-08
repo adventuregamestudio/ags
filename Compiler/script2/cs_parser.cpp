@@ -2880,7 +2880,7 @@ std::string const AGS::Parser::ReferenceMsgSym(std::string const &msg,Symbol sym
     return ReferenceMsgLoc(msg, _sym.GetDeclared(symb));
 }
 
-void AGS::Parser::AccessData_FunctionCall_EmitCall(Symbol const name_of_func, size_t const args_count, bool const func_is_import)
+void AGS::Parser::AccessData_FunctionCall_EmitCall(Symbol const name_of_func, size_t const args_count, bool const func_is_import, bool const direct_call)
 {
     if (func_is_import)
     {
@@ -2889,7 +2889,7 @@ void AGS::Parser::AccessData_FunctionCall_EmitCall(Symbol const name_of_func, si
     }
 
     // Load function address into AX
-    const bool is_virtual_call = _sym.IsVirtualFunction(name_of_func);
+    const bool is_virtual_call = !direct_call && _sym.IsVirtualFunction(name_of_func);
     if (is_virtual_call)
     {
         // Virtual function: load virtual table index into AX;
@@ -3405,7 +3405,8 @@ void AGS::Parser::AccessData_FunctionCall(Symbol name_of_func, SrcList &expressi
 
     auto const function_tqs = _sym[name_of_func].FunctionD->TypeQualifiers;
     // Virtual functions always use farcall method
-    bool const func_is_import = function_tqs[TQ::kImport] || _sym[name_of_func].FunctionD->VirtualIndex >= 0;
+    bool const func_is_import = function_tqs[TQ::kImport]
+        || (!eres.DirectCall && (_sym[name_of_func].FunctionD->VirtualIndex >= 0));
     // If function uses normal stack, we need to do stack calculations to get at certain elements
     bool const func_uses_normal_stack = !func_is_import;
     bool const calling_func_uses_this = (kKW_NoSymbol != _sym.GetVartype(kKW_This));
@@ -3469,7 +3470,7 @@ void AGS::Parser::AccessData_FunctionCall(Symbol name_of_func, SrcList &expressi
         WriteCmd(SCMD_CALLOBJ, SREG_MAR);
     }
 
-    AccessData_FunctionCall_EmitCall(name_of_func, args_count, func_is_import);
+    AccessData_FunctionCall_EmitCall(name_of_func, args_count, func_is_import, eres.DirectCall);
 
     eres.Type = eres.kTY_RunTimeValue;
     eres.Location = eres.kLOC_AX;
@@ -3627,7 +3628,7 @@ Symbol  AGS::Parser::ConstructAttributeFuncName(Symbol attribsym, bool is_setter
     return _sym.FindOrAdd(func_str);
 }
 
-void AGS::Parser::AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype)
+void AGS::Parser::AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype, const EvaluationResult &eres)
 {
     // Search for the attribute: It might be in an ancestor of 'vartype' instead of in 'vartype'.
     Symbol const unqualified_component = expression.GetNext();
@@ -3667,7 +3668,7 @@ void AGS::Parser::AccessData_CallAttributeFunc(bool is_setter, SrcList &expressi
     Symbol const qualified_func_name = is_setter ?
         _sym[name_of_attribute].AttributeD->Setter : _sym[name_of_attribute].AttributeD->Getter;
     bool const func_is_import = _sym[qualified_func_name].FunctionD->TypeQualifiers[TQ::kImport]
-        || (_sym[qualified_func_name].FunctionD->VirtualIndex >= 0);
+        || (!eres.DirectCall && (_sym[qualified_func_name].FunctionD->VirtualIndex >= 0));
 
     if (attrib_uses_this)
         PushReg(SREG_OP); // is the current this ptr, must be restored after call
@@ -3706,7 +3707,7 @@ void AGS::Parser::AccessData_CallAttributeFunc(bool is_setter, SrcList &expressi
     if (attrib_uses_this)
         WriteCmd(SCMD_CALLOBJ, SREG_MAR); // make MAR the new this ptr
 
-    AccessData_FunctionCall_EmitCall(qualified_func_name, args_count, func_is_import);
+    AccessData_FunctionCall_EmitCall(qualified_func_name, args_count, func_is_import, eres.DirectCall);
 
     if (attrib_uses_this)
         PopReg(SREG_OP); // restore old this ptr after the func call
@@ -3917,13 +3918,26 @@ void AGS::Parser::AccessData_Variable(VariableAccess access_type, SrcList &expre
     return AccessData_ProcessArrayIndexes(expression, eres);
 }
 
+void AGS::Parser::AccessData_Base(EvaluationResult &eres)
+{
+    // The expression returned is "base" (almost like "this", except of parent's type)
+    AccessData_ThisImpl(eres, kKW_Base);
+    eres.DirectCall = true; // suppress virtual calls, call parent's functions directly
+}
+
 void AGS::Parser::AccessData_This(EvaluationResult &eres)
+{
+    // The expression returned is "this"
+    AccessData_ThisImpl(eres, kKW_This);
+}
+
+void AGS::Parser::AccessData_ThisImpl(EvaluationResult &eres, Symbol this_symbol)
 {
     // The expression returned is "this"
     eres.Type = eres.kTY_RunTimeValue;
     eres.Location = eres.kLOC_MemoryAtMAR;
     eres.Symbol = kKW_NoSymbol;
-    eres.Vartype = _sym.GetVartype(kKW_This);
+    eres.Vartype = _sym.GetVartype(this_symbol);
     eres.Modifiable = true;
 
     WriteCmd(SCMD_REGTOREG, SREG_OP, SREG_MAR);
@@ -3947,6 +3961,7 @@ void AGS::Parser::AccessData_FirstClause(VariableAccess access_type, SrcList &ex
     implied_dot = false;
 
     eres.SideEffects = false; // This is almost alwways correct
+    eres.DirectCall = false;
 
     Symbol const first_sym = expression.PeekNext();
 
@@ -3985,6 +4000,22 @@ void AGS::Parser::AccessData_FirstClause(VariableAccess access_type, SrcList &ex
         return;
     }
 
+    // "base.Foo" direct parent member access
+    if (kKW_Base == first_sym)
+    {
+        if (kKW_NoSymbol == _sym.GetVartype(kKW_Base))
+            UserError("'base' is only legal in a function of a struct, that extends a parent struct");
+        if (_sym[kKW_Base].VariableD->TypeQualifiers[TQ::kStatic])
+            UserError("'base' is only legal in a non-static function");
+
+        SkipNextSymbol(expression, kKW_Base);
+
+        AccessData_Base(eres);
+        inside_access = true;
+        return;
+    }
+
+    // "this.Foo" member access
     if (kKW_This == first_sym)
     {
         if (kKW_NoSymbol == _sym.GetVartype(kKW_This))
@@ -4090,7 +4121,7 @@ void AGS::Parser::AccessData_SubsequentClause(VariableAccess access_type, bool a
             return;
         }
         bool const is_setter = false;
-        AccessData_CallAttributeFunc(is_setter, expression, vartype);
+        AccessData_CallAttributeFunc(is_setter, expression, vartype, eres);
         eres.Type = eres.kTY_RunTimeValue;
         eres.Location = eres.kLOC_AX;
         eres.Symbol = kKW_NoSymbol;
@@ -4250,7 +4281,7 @@ void AGS::Parser::AccessData(VariableAccess access_type, SrcList &expression, Ev
         implied_dot = false;
 
         // Here, if EvaluationResult::kLOC_MemoryAtMAR == eres.location then the first byte of outer is at m[MAR + mar_offset].
-        outer_vartype = eres.kTY_StructName == eres.Type? eres.Symbol : eres.Vartype;
+        outer_vartype = eres.kTY_StructName == eres.Type ? eres.Symbol : eres.Vartype;
         if (eres.kTY_StructName == eres.Type)
         {
             outer_vartype = eres.Symbol; // Static access
@@ -4381,7 +4412,7 @@ void AGS::Parser::AccessData_AssignTo(SrcList &expression, EvaluationResult cons
 
         Vartype struct_of_attribute = _sym[attribute].ComponentD->Parent;
         bool const is_setter = true;
-        AccessData_CallAttributeFunc(is_setter, expression, struct_of_attribute);
+        AccessData_CallAttributeFunc(is_setter, expression, struct_of_attribute, eres);
         _src.SetCursor(end_of_rhs_cursor); // move cursor back to end of RHS
         return;
     }
@@ -5401,6 +5432,19 @@ void AGS::Parser::ParseFuncBodyStart(Symbol const struct_of_func, Symbol const n
         WriteCmd(SCMD_MEMINITPTR, SREG_AX);
     }
 
+    SymbolTableEntry &base_entry = _sym[kKW_Base];
+    base_entry.VariableD->Vartype = kKW_NoSymbol;
+    if (struct_of_func > 0 && _sym.DoesVartypeHasParent(struct_of_func))
+    {
+        // Declare "base" but do not allocate memory for it
+        base_entry.Scope = 0u;
+        base_entry.Accessed = true; 
+        base_entry.VariableD->Vartype = _sym[struct_of_func].VartypeD->Parent;
+        base_entry.VariableD->TypeQualifiers = {};
+        base_entry.VariableD->TypeQualifiers[TQ::kReadonly] = true; // cannot assign to "base"
+        base_entry.VariableD->TypeQualifiers[TQ::kStatic] = _sym[name_of_func].FunctionD->TypeQualifiers[TQ::kStatic];
+        base_entry.VariableD->Offset = 0u;
+    }
     SymbolTableEntry &this_entry = _sym[kKW_This];
     this_entry.VariableD->Vartype = kKW_NoSymbol;
     if (struct_of_func > 0)
@@ -5410,7 +5454,7 @@ void AGS::Parser::ParseFuncBodyStart(Symbol const struct_of_func, Symbol const n
         this_entry.Accessed = true; 
         this_entry.VariableD->Vartype = struct_of_func; // Don't declare this as dynpointer
         this_entry.VariableD->TypeQualifiers = {};
-        this_entry.VariableD->TypeQualifiers[TQ::kReadonly] = true;
+        this_entry.VariableD->TypeQualifiers[TQ::kReadonly] = true; // cannot assign to "this"
         this_entry.VariableD->TypeQualifiers[TQ::kStatic] = _sym[name_of_func].FunctionD->TypeQualifiers[TQ::kStatic];
         this_entry.VariableD->Offset = 0u;
     }
@@ -5456,7 +5500,7 @@ void AGS::Parser::HandleEndOfFuncBody(Symbol &struct_of_current_func, Symbol &na
 
     // We've just finished the body of the current function.
     name_of_current_func = kKW_NoSymbol;
-    struct_of_current_func = _sym[kKW_This].VariableD->Vartype = kKW_NoSymbol;
+    struct_of_current_func = _sym[kKW_Base].VariableD->Vartype = _sym[kKW_This].VariableD->Vartype = kKW_NoSymbol;
     
     _nest.Pop();    // End function variables nesting
     _nest.Pop();    // End function parameters nesting

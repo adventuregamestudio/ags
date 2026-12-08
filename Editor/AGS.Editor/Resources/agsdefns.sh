@@ -2554,7 +2554,7 @@ builtin struct Maths {
   /// Converts the angle from radians to degrees.
   import static float RadiansToDegrees(float radians);
   /// Calculates the base raised to the power of the exponent.
-  import static float RaiseToPower(float base, float exponent);
+  import static float RaiseToPower(float value, float exponent);
   /// Calculates the sine of the angle.
   import static float Sin(float radians);
   /// Calculates the hyperbolic sine of the specified angle.

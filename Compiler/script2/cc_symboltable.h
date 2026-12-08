@@ -139,7 +139,6 @@ enum Predefined : Symbol
     kKW_Void,           // "void"
 
     kKW_And,            // "&&"
-    kKW_As,             // "as"
     kKW_BitAnd,         // "&"
     kKW_BitNeg,         // "~"
     kKW_BitOr,          // "|"
@@ -185,7 +184,9 @@ enum Predefined : Symbol
     kKW_Increment,      // "++"
 
     kKW_Attribute,      // "attribute"
+    kKW_As,             // "as"
     kKW_Autoptr,        // "autoptr"
+    kKW_Base,           // "base"
     kKW_Break,          // "break"
     kKW_Builtin,        // "builtin"
     kKW_Case,           // "case"
@@ -209,6 +210,7 @@ enum Predefined : Symbol
     kKW_ImportTry,      // "_tryimport"
     kKW_Internalstring, // "internalstring"
     kKW_Managed,        // "managed"
+    kKW_ManagedBase,    // "managedbase"
     kKW_New,            // "new"
     kKW_Noloopcheck,    // "noloopcheck"
     kKW_OpenBrace,      // "{"
@@ -225,9 +227,8 @@ enum Predefined : Symbol
     kKW_Switch,         // "switch"
     kKW_While,          // "while"
     kKW_Writeprotected, // "writeprotected"
-    kKW_ManagedBase,    // "managedbase"
 };
-constexpr Predefined kKW_LastPredefined = kKW_ManagedBase;
+constexpr Predefined kKW_LastPredefined = kKW_Writeprotected;
 constexpr Predefined kKW_Dynpointer = kKW_Multiply;
 
 // For function parameters, used in functions of the symbol table

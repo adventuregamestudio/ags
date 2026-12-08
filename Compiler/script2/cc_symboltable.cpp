@@ -118,6 +118,19 @@ AGS::TypeQualifierSet AGS::TypeQualifierSet::WithouttVarFuncDefQualifiers()
     return ret;
 }
 
+const char *AGS::SymbolTableEntry::GetSymbolHint() const
+{
+    if (AttributeD) return "attribute";
+    if (ConstantD) return "constant";
+    if (DelimeterD) return "delimeter";
+    if (FunctionD) return "function";
+    if (LiteralD) return "literal";
+    if (OperatorD) return "operator";
+    if (VariableD) return "variable";
+    if (VartypeD) return "type";
+    return "?";
+}
+
 void AGS::SymbolTableEntry::Clear()
 {
     // Leave the name so that symbols in the main phase equate to symbols in the pre phase.
@@ -818,18 +831,18 @@ AGS::Symbol AGS::SymbolTable::FindConstructorOfTypeOrParent(Symbol strct) const
     return kKW_NoSymbol;
 }
 
-AGS::Symbol AGS::SymbolTable::FindVirtualFunctionParent(Symbol strct, Symbol name_of_func)
+AGS::Symbol AGS::SymbolTable::FindTopmostStructWithComponent(Symbol strct, Symbol unqualified_component)
 {
     if (!IsVartype(strct) || !entries.at(strct).VartypeD->Flags[VTF::kStruct])
         return kKW_NoSymbol; // not a struct
 
-    // Check for the function of same name, going up the hierarchy,
-    // remember the topmost function found.
+    // Check for the component of same name, going up the hierarchy,
+    // remember the topmost component found.
     Symbol topmost = kKW_NoSymbol;
     while (strct)
     {
         const auto &sym = entries.at(strct);
-        const auto it_found = sym.VartypeD->Components.find(name_of_func);
+        const auto it_found = sym.VartypeD->Components.find(unqualified_component);
         if (it_found != sym.VartypeD->Components.end())
             topmost = strct;
         strct = entries.at(strct).VartypeD->Parent;

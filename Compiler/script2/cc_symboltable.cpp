@@ -85,7 +85,8 @@ std::map<AGS::TypeQualifier, AGS::Symbol> const &AGS::TypeQualifierSet::TQToSymb
         { TQ::kStatic,          kKW_Static, },
         { TQ::kInternalstring,  kKW_Internalstring, },
         { TQ::kWriteprotected,  kKW_Writeprotected, },
-        { TQ::kVirtual,         kKW_Virtual, },
+        { TQ::kOverridable,     kKW_Overridable, },
+        { TQ::kOverride,        kKW_Override, },
     };
 
     return tq2sym;
@@ -111,7 +112,8 @@ AGS::TypeQualifierSet AGS::TypeQualifierSet::WithouttVarFuncDefQualifiers()
         ret[TQ::kReadonly] =
         ret[TQ::kStatic] =
         ret[TQ::kWriteprotected] =
-        ret[TQ::kVirtual] =
+        ret[TQ::kOverridable] =
+        ret[TQ::kOverride] =
             false;
     return ret;
 }
@@ -362,6 +364,8 @@ AGS::SymbolTable::SymbolTable()
     entries[kKW_Null].LiteralD->Vartype = kKW_Null;
     entries[kKW_Null].LiteralD->Value = 0u;
     AddKeyword(kKW_OnePastLongMax, "2147483648");
+    AddKeyword(kKW_Overridable, "overridable");
+    AddKeyword(kKW_Override, "override");
     AddKeyword(kKW_Protected, "protected");
     AddKeyword(kKW_Readonly, "readonly");
     AddKeyword(kKW_Return, "return");
@@ -373,7 +377,6 @@ AGS::SymbolTable::SymbolTable()
     AddKeyword(kKW_DotDotDot, "...");
     AddKeyword(kKW_While, "while");
     AddKeyword(kKW_Writeprotected, "writeprotected");
-    AddKeyword(kKW_Virtual, "virtual");
 
     // Add some additional symbols that the compiler or scanner will need
     {

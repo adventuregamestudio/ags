@@ -3662,7 +3662,8 @@ void AGS::Parser::AccessData_CallAttributeFunc(bool is_setter, SrcList &expressi
     // Get the appropriate access function (as a symbol)
     Symbol const qualified_func_name = is_setter ?
         _sym[name_of_attribute].AttributeD->Setter : _sym[name_of_attribute].AttributeD->Getter;
-    bool const func_is_import = _sym[qualified_func_name].FunctionD->TypeQualifiers[TQ::kImport];
+    bool const func_is_import = _sym[qualified_func_name].FunctionD->TypeQualifiers[TQ::kImport]
+        || (_sym[qualified_func_name].FunctionD->VirtualIndex >= 0);
 
     if (attrib_uses_this)
         PushReg(SREG_OP); // is the current this ptr, must be restored after call
@@ -5775,8 +5776,16 @@ void AGS::Parser::ParseStruct_Attribute_DeclareFunc(TypeQualifierSet tqs, Symbol
     ParseFuncdecl_MasterData2Sym(tqs, return_vartype, strct, qualified_name, false);
 
     ParseStruct_Attribute_ParamList(strct, qualified_name, is_setter, is_indexed, vartype);
-    
+
     bool const body_follows = false; // we are within a struct definition
+    // Only configure virtual functions in the main phase,
+    // because currently struct's parent is not set during pre-analyze phase.
+    // See: ParseStruct_ExtendsClause()
+    if (PP::kMain == _pp)
+    {
+        ParseFuncdecl_VirtualInheritance(tqs, strct, qualified_name, body_follows);
+    }
+    
     return ParseFuncdecl_HandleFunctionOrImportIndex(tqs, strct, qualified_name, body_follows);
 }
 
@@ -5795,21 +5804,20 @@ void AGS::Parser::ParseStruct_MasterAttribute2SymbolTable(TypeQualifierSet tqs, 
     bool const is_readonly = tqs[TQ::kReadonly];
     tqs[TQ::kReadonly] = false; 
 
-
     // Mustn't be in struct already
     if (_sym.IsInUse(qualified_attribute))
         UserError(
             ReferenceMsgSym("'%s' is already defined", qualified_attribute).c_str(),
             _sym.GetName(qualified_attribute).c_str());
 
-    // Mustn't be in any ancester
-    Symbol const parent = FindStructOfComponent(name_of_struct, unqualified_attribute);
-    if (kKW_NoSymbol != parent)
-        UserError(
-            ReferenceMsgSym("The struct '%s' extends '%s', and '%s' is already defined there", parent).c_str(),
-            _sym.GetName(name_of_struct).c_str(),
-            _sym.GetName(parent).c_str(),
-            _sym.GetName(unqualified_attribute).c_str());
+    // Have to do override member check during the main phase,
+    // because struct's inheritance is only processed during main phase
+    // See: ParseStruct_ExtendsClause()
+    if (PP::kMain == _pp)
+    {
+        // Mustn't be in any ancester, unless if a virtual function
+        ParseStruct_CheckOverrideMember(name_of_struct, unqualified_attribute, tqs, false, true);
+    }
 
     _sym.MakeEntryComponent(qualified_attribute);
     _sym[qualified_attribute].ComponentD->Component = unqualified_attribute;
@@ -5820,6 +5828,7 @@ void AGS::Parser::ParseStruct_MasterAttribute2SymbolTable(TypeQualifierSet tqs, 
     _sym.MakeEntryAttribute(qualified_attribute);
     _sym[qualified_attribute].AttributeD->IsIndexed = is_indexed;
     _sym[qualified_attribute].AttributeD->IsStatic = tqs[TQ::kStatic];
+    _sym[qualified_attribute].AttributeD->IsVirtual = tqs[TQ::kOverridable] || tqs[TQ::kOverride];
     _sym[qualified_attribute].AttributeD->Vartype = vartype;
 
     // Declare attribute getter, e.g. get_ATTRIB()
@@ -6030,58 +6039,18 @@ void AGS::Parser::ParseStruct_VariableOrFunctionDefn(Symbol name_of_struct, Type
 
     bool const is_function = (kKW_OpenParenthesis == _src.PeekNext());
 
+    if (!is_function && _sym.IsInUse(qualified_component))
+        UserError(
+            ReferenceMsgSym("'%s' is already defined", qualified_component).c_str(), 
+            _sym.GetName(qualified_component).c_str());
+
+    // Have to do override member check during the main phase,
+    // because struct's inheritance is only processed during main phase
+    // See: ParseStruct_ExtendsClause()
     if (PP::kMain == _pp)
     {
-        if (!is_function && _sym.IsInUse(qualified_component))
-            UserError(
-				ReferenceMsgSym("'%s' is already defined", qualified_component).c_str(), 
-				_sym.GetName(qualified_component).c_str());
-
         // Mustn't be in any ancester, unless if a virtual function
-        Symbol parent_func = kKW_NoSymbol;
-        Symbol const parent_struct = FindStructOfComponent(name_of_struct, unqualified_component, &parent_func);
-        if (kKW_NoSymbol != parent_struct)
-        {
-            std::string err_msg;
-            // Function is 'overridable' in the parent type, so cannot be 'overridable' in the child
-            if (is_function && _sym.IsVirtualFunction(parent_func) && tqs[TQ::kOverridable])
-                UserError(
-                    ReferenceMsgSym(
-                        "The struct '%s' extends '%s', and '%s' is defined as 'overridable' in the parent struct; did you mean 'override' here?",
-                        parent_struct).c_str(),
-                    _sym.GetName(name_of_struct).c_str(),
-                    _sym.GetName(parent_struct).c_str(),
-                    _sym.GetName(unqualified_component).c_str());
-            // Function is 'overridable' in the parent type, so cannot be not-'override' in the child
-            if (is_function && _sym.IsVirtualFunction(parent_func) && !tqs[TQ::kOverride])
-                UserError(
-                    ReferenceMsgSym(
-                        "The struct '%s' extends '%s', and '%s' is defined as 'overridable' in the parent struct, so must be 'override' in '%s'",
-                        parent_struct).c_str(),
-                    _sym.GetName(name_of_struct).c_str(),
-                    _sym.GetName(parent_struct).c_str(),
-                    _sym.GetName(unqualified_component).c_str(),
-                    _sym.GetName(name_of_struct).c_str());
-            // Function is regular in the parent type, so cannot be 'overridable' or 'override' in the child
-            if (is_function && !_sym.IsVirtualFunction(parent_func) && (tqs[TQ::kOverridable] || tqs[TQ::kOverride]))
-                UserError(
-                    ReferenceMsgSym(
-                        "The struct '%s' extends '%s', and '%s' is defined as a non-overridable in the parent struct, so cannot be be overriden in '%s'",
-                        parent_struct).c_str(),
-                    _sym.GetName(name_of_struct).c_str(),
-                    _sym.GetName(parent_struct).c_str(),
-                    _sym.GetName(unqualified_component).c_str(),
-                    _sym.GetName(name_of_struct).c_str());
-            // Anything else, besides an override of a parent's virtual (overridable) function
-            else if (!_sym.IsVirtualFunction(parent_func) && !tqs[TQ::kOverride])
-                UserError(
-                    ReferenceMsgSym(
-                        "The struct '%s' extends '%s', and '%s' is already defined there",
-                        parent_struct).c_str(),
-                    _sym.GetName(name_of_struct).c_str(),
-                    _sym.GetName(parent_struct).c_str(),
-                    _sym.GetName(unqualified_component).c_str());
-        }
+        ParseStruct_CheckOverrideMember(name_of_struct, unqualified_component, tqs, is_function, false);
     }
 
     _sym.MakeEntryComponent(qualified_component);
@@ -6098,6 +6067,86 @@ void AGS::Parser::ParseStruct_VariableOrFunctionDefn(Symbol name_of_struct, Type
         _sym[name_of_struct].VartypeD->Constructor = qualified_component;
     _sym.SetDeclared(qualified_component, declaration_start);
  }
+
+void AGS::Parser::ParseStruct_CheckOverrideMember(Symbol name_of_struct, Symbol unqualified_component,
+    const TypeQualifierSet &tqs, bool is_function, bool is_attribute)
+{
+    Symbol parent_func = kKW_NoSymbol;
+    Symbol const parent_struct = FindStructOfComponent(name_of_struct, unqualified_component, &parent_func);
+    if (kKW_NoSymbol != parent_struct)
+    {
+        const auto &inherit_sym = _sym[parent_func];
+        const bool parent_is_function = _sym.IsFunction(parent_func);
+        const bool parent_is_attribute = _sym.IsAttribute(parent_func);
+        const bool parent_is_virtual = parent_is_function ? _sym.IsVirtualFunction(parent_func) : _sym.IsVirtualAttribute(parent_func);
+
+        // Different component kinds, or non-virtual inheritance
+        if ((is_function != parent_is_function && is_attribute != parent_is_attribute) ||
+            (!_sym.IsVirtualFunction(parent_func) && !tqs[TQ::kOverride]))
+            UserError(
+                ReferenceMsgSym(
+                    "The struct '%s' extends '%s', and '%s' is already defined there as %s",
+                    parent_struct).c_str(),
+                _sym.GetName(name_of_struct).c_str(),
+                _sym.GetName(parent_struct).c_str(),
+                _sym.GetName(unqualified_component).c_str(),
+                inherit_sym.GetSymbolHint());
+        // Function is 'overridable' in the parent type, so cannot be 'overridable' in the child
+        if (parent_is_virtual && tqs[TQ::kOverridable])
+            UserError(
+                ReferenceMsgSym(
+                    "The struct '%s' extends '%s', and '%s' is defined as 'overridable' %s in the parent struct; did you mean 'override' here?",
+                    parent_struct).c_str(),
+                _sym.GetName(name_of_struct).c_str(),
+                _sym.GetName(parent_struct).c_str(),
+                _sym.GetName(unqualified_component).c_str(),
+                inherit_sym.GetSymbolHint());
+        // Function is 'overridable' in the parent type, so cannot be not-'override' in the child
+        if (parent_is_virtual && !tqs[TQ::kOverride])
+            UserError(
+                ReferenceMsgSym(
+                    "The struct '%s' extends '%s', and '%s' is defined as 'overridable' %s in the parent struct, so must be 'override' in '%s'",
+                    parent_struct).c_str(),
+                _sym.GetName(name_of_struct).c_str(),
+                _sym.GetName(parent_struct).c_str(),
+                _sym.GetName(unqualified_component).c_str(),
+                inherit_sym.GetSymbolHint(),
+                _sym.GetName(name_of_struct).c_str());
+        // Function is regular in the parent type, so cannot be 'overridable' or 'override' in the child
+        if (!parent_is_virtual && (tqs[TQ::kOverridable] || tqs[TQ::kOverride]))
+            UserError(
+                ReferenceMsgSym(
+                    "The struct '%s' extends '%s', and '%s' is defined as a non-overridable %s in the parent struct, so cannot be be overriden in '%s'",
+                    parent_struct).c_str(),
+                _sym.GetName(name_of_struct).c_str(),
+                _sym.GetName(parent_struct).c_str(),
+                _sym.GetName(unqualified_component).c_str(),
+                inherit_sym.GetSymbolHint(),
+                _sym.GetName(name_of_struct).c_str());
+    }
+    else
+    {
+        // Trying to override a non-existing parent member
+        if (tqs[TQ::kOverride] && _sym.DoesVartypeHasParent(name_of_struct))
+            UserError(
+                ReferenceMsgSym(
+                    "%s is declared as 'override' in the struct %s, but %s has no parent struct with a 'overridable' member %s",
+                    name_of_struct).c_str(),
+                _sym.GetName(unqualified_component).c_str(),
+                _sym.GetName(name_of_struct).c_str(),
+                _sym.GetName(name_of_struct).c_str(),
+                _sym.GetName(unqualified_component).c_str());
+        if (tqs[TQ::kOverride])
+            UserError(
+                ReferenceMsgSym(
+                    "%s is declared as 'override' in the struct %s, but %s has no parent struct which member to override to",
+                    name_of_struct).c_str(),
+                _sym.GetName(unqualified_component).c_str(),
+                _sym.GetName(name_of_struct).c_str(),
+                _sym.GetName(name_of_struct).c_str(),
+                _sym.GetName(unqualified_component).c_str());
+    }
+}
 
 void AGS::Parser::EatDynpointerSymbolIfPresent(SrcList src, Vartype vartype)
 {

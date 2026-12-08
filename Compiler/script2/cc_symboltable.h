@@ -271,6 +271,7 @@ struct SymbolTableEntry : public SymbolTableConstant
         Symbol Setter = kKW_NoSymbol;
         bool IsIndexed = false;
         bool IsStatic = false;
+        bool IsVirtual = false;
         AGS::Vartype Vartype = kKW_NoSymbol;
     } *AttributeD = nullptr;
 
@@ -371,6 +372,8 @@ struct SymbolTableEntry : public SymbolTableConstant
     ~SymbolTableEntry();
     // Deep copy semantics for the pointers
     SymbolTableEntry &operator=(const SymbolTableEntry &);
+    // Returns a human-readable name of the symbol
+    const char *GetSymbolHint() const;
     // Note, does not clear the Name field
     void Clear();
 };
@@ -507,6 +510,7 @@ public:
     // Structs
     inline bool IsStructVartype(Symbol s) const { return IsVTF(s, VTF::kStruct); }
     inline bool IsAutoptrVartype(Symbol s) const { return IsVTF(s, VTF::kAutoptr); }
+    inline bool DoesVartypeHasParent(Symbol s) const { return IsStructVartype(s) && (entries.at(s).VartypeD->Parent != kKW_NoSymbol); }
     // Fills compo_list with the symbols of all the strct components. Includes the ancestors' components
     void GetComponentsOfStruct(Symbol strct, std::vector<Symbol> &compo_list) const;
     // Find the description of a component.
@@ -574,6 +578,10 @@ public:
     // Returns the most base vartype that the given vartype originates from
     AGS::Vartype GetFirstBaseVartype(AGS::Vartype vartype) const;
     ScopeType GetScopeType(Symbol s) const;
+
+    // Attributes
+    inline bool IsVirtualAttribute(Symbol attr) const
+        { return IsAttribute(attr) ? entries.at(attr).AttributeD->IsVirtual : false; }
 
     // Operators
     inline int BinaryOrPostfixOpPrio(Symbol s) const

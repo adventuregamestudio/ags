@@ -872,6 +872,9 @@ private:
     // We have accepted something like 'struct foo extends bar { const int'.
     // We're waiting for the name of the member.
     void ParseStruct_VariableOrFunctionDefn(Symbol name_of_struct, TypeQualifierSet tqs, Vartype vartype);
+    // Checks if the struct's member must override or cannot override the parent struct's member (function or attribute).
+    void ParseStruct_CheckOverrideMember(Symbol name_of_struct, Symbol unqualified_component,
+        const TypeQualifierSet &tqs, bool is_function, bool is_attribute);
 
     void ParseStruct_CheckComponentVartype(Symbol stname, Vartype vartype);
 

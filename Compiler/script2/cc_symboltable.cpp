@@ -118,6 +118,19 @@ AGS::TypeQualifierSet AGS::TypeQualifierSet::WithouttVarFuncDefQualifiers()
     return ret;
 }
 
+const char *AGS::SymbolTableEntry::GetSymbolHint() const
+{
+    if (AttributeD) return "attribute";
+    if (ConstantD) return "constant";
+    if (DelimeterD) return "delimeter";
+    if (FunctionD) return "function";
+    if (LiteralD) return "literal";
+    if (OperatorD) return "operator";
+    if (VariableD) return "variable";
+    if (VartypeD) return "type";
+    return "?";
+}
+
 void AGS::SymbolTableEntry::Clear()
 {
     // Leave the name so that symbols in the main phase equate to symbols in the pre phase.

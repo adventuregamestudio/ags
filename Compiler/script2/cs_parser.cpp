@@ -1263,11 +1263,11 @@ void AGS::Parser::ParseFuncdecl_CheckAndAddKnownInfo(Symbol const name_of_func, 
     if (!this_entry)
         InternalError("Function record missing");
 
-    // Type qualifiers - must match
+    // Type qualifiers - must match (with some exceptions)
     auto known_tq = known_info->TypeQualifiers;
-    known_tq[TQ::kImport] = false;
+    known_tq[TQ::kImport] = known_tq[TQ::kOverridable] = known_tq[TQ::kOverride] = false;
     auto this_tq = this_entry->TypeQualifiers;
-    this_tq[TQ::kImport] = false;
+    this_tq[TQ::kImport] = this_tq[TQ::kOverridable] = this_tq[TQ::kOverride] = false;
     if ((known_tq != this_tq) && !is_override)
     {
         std::string const known_tq_str = TypeQualifierSet2String(known_tq);
@@ -1472,6 +1472,10 @@ void AGS::Parser::ParseFuncdecl_Checks(TypeQualifierSet tqs, Symbol struct_of_fu
     if (kKW_NoSymbol == struct_of_func && (tqs[TQ::kOverridable] || tqs[TQ::kOverride]))
         UserError(
             "Function '%s' isn't a struct member and so cannot be 'overridable' or 'override'",
+            _sym.GetName(name_of_func).c_str());
+    if (body_follows && (tqs[TQ::kOverridable] || tqs[TQ::kOverride]))
+        UserError(
+            "Do not use 'overridable' or 'override' with the function's '%s' body, only when declaring an 'import'",
             _sym.GetName(name_of_func).c_str());
     if ((tqs[TQ::kOverridable] || tqs[TQ::kOverride]) && !_sym.IsManagedVartype(struct_of_func))
         UserError(

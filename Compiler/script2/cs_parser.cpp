@@ -1191,7 +1191,7 @@ void AGS::Parser::ParseFuncdecl_VirtualInheritance(TypeQualifierSet tqs, Symbol 
 {
     // In case of virtual function: we should check for known declarations of a function
     // of similar name in the topmost parent where such function is declared.
-    if (tqs[TQ::kVirtual] && (kKW_NoSymbol != struct_of_func))
+    if ((tqs[TQ::kOverridable] || tqs[TQ::kOverride]) && (kKW_NoSymbol != struct_of_func))
     {
         Symbol func_unq_name = _sym.FindStructUnqualifiedComponentName(struct_of_func, name_of_func);
         if (func_unq_name == kKW_NoSymbol)
@@ -1199,7 +1199,7 @@ void AGS::Parser::ParseFuncdecl_VirtualInheritance(TypeQualifierSet tqs, Symbol 
 
         Symbol base_parent = _sym.FindVirtualFunctionParent(struct_of_func, func_unq_name);
         if (base_parent == kKW_NoSymbol)
-            InternalError("Expected to find a owner struct of virtual function %s", _sym.GetName(name_of_func).c_str());
+            InternalError("Expected to find a owner struct of overridable function %s", _sym.GetName(name_of_func).c_str());
 
         if (base_parent == struct_of_func)
         {
@@ -1210,7 +1210,7 @@ void AGS::Parser::ParseFuncdecl_VirtualInheritance(TypeQualifierSet tqs, Symbol 
         {
             // This function takes existing index, overriding it in the derived type
             Symbol base_func = _sym.entries.at(base_parent).VartypeD->Components[func_unq_name];
-            ParseFuncdecl_CheckAndAddKnownInfo(name_of_func, _sym.entries[base_func].FunctionD, _sym.GetDeclared(base_func), body_follows);
+            ParseFuncdecl_CheckAndAddKnownInfo(name_of_func, _sym.entries[base_func].FunctionD, _sym.GetDeclared(base_func), true /*is_override*/, body_follows);
             // Take existing index, virtual table count is not increased
             _sym[name_of_func].FunctionD->VirtualIndex = _sym[base_func].FunctionD->VirtualIndex;
         }
@@ -1237,7 +1237,8 @@ void AGS::Parser::ParseFuncdecl_MasterData2Sym(TypeQualifierSet tqs, Vartype con
     entry_tqs[TQ::kReadonly] = tqs[TQ::kReadonly];
     entry_tqs[TQ::kStatic] = tqs[TQ::kStatic];
     entry_tqs[TQ::kWriteprotected] = tqs[TQ::kWriteprotected];
-    entry_tqs[TQ::kVirtual] = tqs[TQ::kVirtual];
+    entry_tqs[TQ::kOverridable] = tqs[TQ::kOverridable];
+    entry_tqs[TQ::kOverride] = tqs[TQ::kOverride];
     // Do not set Extends and the component flag here.
     // They are used to denote functions that were either declared in a struct defn or as extender
 
@@ -1254,7 +1255,7 @@ void AGS::Parser::ParseFuncdecl_MasterData2Sym(TypeQualifierSet tqs, Vartype con
     }
 }
 
-void AGS::Parser::ParseFuncdecl_CheckAndAddKnownInfo(Symbol const name_of_func, const SymbolTableEntry::FunctionDesc *known_info, size_t known_declared, bool const body_follows)
+void AGS::Parser::ParseFuncdecl_CheckAndAddKnownInfo(Symbol const name_of_func, const SymbolTableEntry::FunctionDesc *known_info, size_t known_declared, bool const is_override, bool const body_follows)
 {
     if (!known_info)
         return; // We don't have any known info
@@ -1267,7 +1268,7 @@ void AGS::Parser::ParseFuncdecl_CheckAndAddKnownInfo(Symbol const name_of_func, 
     known_tq[TQ::kImport] = false;
     auto this_tq = this_entry->TypeQualifiers;
     this_tq[TQ::kImport] = false;
-    if (known_tq != this_tq)
+    if ((known_tq != this_tq) && !is_override)
     {
         std::string const known_tq_str = TypeQualifierSet2String(known_tq);
         std::string const this_tq_str = TypeQualifierSet2String(this_tq);
@@ -1468,17 +1469,17 @@ void AGS::Parser::ParseFuncdecl_Checks(TypeQualifierSet tqs, Symbol struct_of_fu
         UserError(
             "Function '%s' isn't a struct member and so cannot be 'protected'",
             _sym.GetName(name_of_func).c_str());
-    if (kKW_NoSymbol == struct_of_func && tqs[TQ::kVirtual])
+    if (kKW_NoSymbol == struct_of_func && (tqs[TQ::kOverridable] || tqs[TQ::kOverride]))
         UserError(
-            "Function '%s' isn't a struct member and so cannot be 'virtual'",
+            "Function '%s' isn't a struct member and so cannot be 'overridable' or 'override'",
             _sym.GetName(name_of_func).c_str());
-    if (tqs[TQ::kVirtual] && !_sym.IsManagedVartype(struct_of_func))
+    if ((tqs[TQ::kOverridable] || tqs[TQ::kOverride]) && !_sym.IsManagedVartype(struct_of_func))
         UserError(
-            "Only managed structs can have virtual functions, but '%s' isn't a managed struct",
+            "Only managed structs can have 'overridable' and 'override' functions, but '%s' isn't a managed struct",
             _sym.GetName(struct_of_func).c_str());
-    if (tqs[TQ::kVirtual] && tqs[TQ::kStatic])
+    if (tqs[TQ::kStatic] && (tqs[TQ::kOverridable] || tqs[TQ::kOverride]))
         UserError(
-            "Static functions cannot be virtual (see '%s')",
+            "Static functions cannot be 'overridable' or 'override' (see '%s')",
             _sym.GetName(name_of_func).c_str());
     if (is_constructor && !_sym[struct_of_func].VartypeD->Flags[VTF::kManaged])
         UserError(
@@ -1487,6 +1488,10 @@ void AGS::Parser::ParseFuncdecl_Checks(TypeQualifierSet tqs, Symbol struct_of_fu
     if (is_constructor && tqs[TQ::kStatic])
         UserError(
             "Static constructors are not supported (see '%s')",
+            _sym.GetName(name_of_func).c_str());
+    if (is_constructor && (tqs[TQ::kOverridable] || tqs[TQ::kOverride]))
+        UserError(
+            "Constructors cannot be declared as 'overridable' or 'override' (see '%s'), they always override the parent's constructor anyway",
             _sym.GetName(name_of_func).c_str());
     if (is_constructor && tqs[TQ::kProtected])
         UserError(
@@ -1615,7 +1620,7 @@ void AGS::Parser::ParseFuncdecl(TypeQualifierSet tqs, Vartype const return_varty
             _sym[name_of_func].FunctionD->VirtualIndex = known_info->VirtualIndex;
     }
     
-    ParseFuncdecl_CheckAndAddKnownInfo(name_of_func, known_info.get(), known_declared, body_follows);
+    ParseFuncdecl_CheckAndAddKnownInfo(name_of_func, known_info.get(), known_declared, false /*is_override*/, body_follows);
 
     ParseFuncdecl_HandleFunctionOrImportIndex(tqs, struct_of_func, name_of_func, body_follows);
 
@@ -5564,7 +5569,8 @@ void AGS::Parser::Parse_CheckTQ(TypeQualifierSet tqs, bool in_func_body, bool in
         if (tqs[(error_tq = TQ::kProtected)] ||
             tqs[(error_tq = TQ::kStatic)] ||
             tqs[(error_tq = TQ::kWriteprotected)] ||
-            tqs[(error_tq = TQ::kVirtual)])
+            tqs[(error_tq = TQ::kOverridable)] ||
+            tqs[(error_tq = TQ::kOverride)])
         {
             UserError("Can only use '%s' in a struct member declaration", _sym.GetName(tqs.TQ2Symbol(error_tq)).c_str());
         }
@@ -5580,7 +5586,8 @@ void AGS::Parser::Parse_CheckTQ(TypeQualifierSet tqs, bool in_func_body, bool in
             tqs[(error_tq = TQ::kManaged)] ||
             tqs[(error_tq = TQ::kManagedBase)] ||
             tqs[(error_tq = TQ::kStatic)] ||
-            tqs[(error_tq = TQ::kVirtual)])
+            tqs[(error_tq = TQ::kOverridable)] ||
+            tqs[(error_tq = TQ::kOverride)])
         {
             UserError("Cannot use '%s' within a function body", _sym.GetName(tqs.TQ2Symbol(error_tq)).c_str());
         }
@@ -5639,10 +5646,11 @@ void AGS::Parser::ParseQualifiers(TypeQualifierSet &tqs)
             tqs[TQ::kManaged] = true; // auto treat 'managedbase' as 'managed'
             tqs[TQ::kManagedBase] = true;
             break;
+        case kKW_Overridable:    tqs[TQ::kOverridable] = true; break;
+        case kKW_Override:       tqs[TQ::kOverride] = true; break;
         case kKW_Protected:      tqs[TQ::kProtected] = true; break;
         case kKW_Readonly:       tqs[TQ::kReadonly] = true; break;
         case kKW_Static:         tqs[TQ::kStatic] = true; break;
-        case kKW_Virtual:        tqs[TQ::kVirtual] = true; break;
         case kKW_Writeprotected: tqs[TQ::kWriteprotected] = true; break;
         } // switch (_sym.GetSymbolType(peeksym))
 
@@ -5979,8 +5987,8 @@ void AGS::Parser::ParseStruct_VariableDefn(TypeQualifierSet tqs, Vartype vartype
         Expect(kKW_OpenParenthesis, _src.PeekNext());
     if (tqs[TQ::kStatic]) // e.g. 'static int zonk;': No static struct variables in AGS
         UserError("Static variables are not supported");
-    if (tqs[TQ::kVirtual]) // e.g. 'virtual int zonk;'
-        UserError("A variable cannot be declared as 'virtual'");
+    if (tqs[TQ::kOverridable] || tqs[TQ::kOverride]) // e.g. 'override int zonk;'
+        UserError("A variable cannot be declared as 'overridable' or 'override'");
     if (tqs[TQ::kImport])
         UserError("Cannot import struct component variables; import the whole struct instead");
 
@@ -6031,28 +6039,48 @@ void AGS::Parser::ParseStruct_VariableOrFunctionDefn(Symbol name_of_struct, Type
 
         // Mustn't be in any ancester, unless if a virtual function
         Symbol parent_func = kKW_NoSymbol;
-        Symbol const parent = FindStructOfComponent(name_of_struct, unqualified_component, &parent_func);
-        if (kKW_NoSymbol != parent && !tqs[TQ::kVirtual] && !_sym.IsVirtualFunction(parent_func))
+        Symbol const parent_struct = FindStructOfComponent(name_of_struct, unqualified_component, &parent_func);
+        if (kKW_NoSymbol != parent_struct)
         {
             std::string err_msg;
-            if (is_function && !tqs[TQ::kVirtual] && _sym.IsVirtualFunction(parent_func))
+            // Function is 'overridable' in the parent type, so cannot be 'overridable' in the child
+            if (is_function && _sym.IsVirtualFunction(parent_func) && tqs[TQ::kOverridable])
                 UserError(
                     ReferenceMsgSym(
-                        "The struct '%s' extends '%s', and '%s' is already defined as a virtual function there, so must be virtual in '%s' too",
-                        parent).c_str(),
+                        "The struct '%s' extends '%s', and '%s' is defined as 'overridable' in the parent struct; did you mean 'override' here?",
+                        parent_struct).c_str(),
                     _sym.GetName(name_of_struct).c_str(),
-                    _sym.GetName(parent).c_str(),
-                    _sym.GetName(qualified_component).c_str(),
+                    _sym.GetName(parent_struct).c_str(),
+                    _sym.GetName(unqualified_component).c_str());
+            // Function is 'overridable' in the parent type, so cannot be not-'override' in the child
+            if (is_function && _sym.IsVirtualFunction(parent_func) && !tqs[TQ::kOverride])
+                UserError(
+                    ReferenceMsgSym(
+                        "The struct '%s' extends '%s', and '%s' is defined as 'overridable' in the parent struct, so must be 'override' in '%s'",
+                        parent_struct).c_str(),
                     _sym.GetName(name_of_struct).c_str(),
-                    _sym.GetName(parent).c_str());
-            else
+                    _sym.GetName(parent_struct).c_str(),
+                    _sym.GetName(unqualified_component).c_str(),
+                    _sym.GetName(name_of_struct).c_str());
+            // Function is regular in the parent type, so cannot be 'overridable' or 'override' in the child
+            if (is_function && !_sym.IsVirtualFunction(parent_func) && (tqs[TQ::kOverridable] || tqs[TQ::kOverride]))
+                UserError(
+                    ReferenceMsgSym(
+                        "The struct '%s' extends '%s', and '%s' is defined as a non-overridable in the parent struct, so cannot be be overriden in '%s'",
+                        parent_struct).c_str(),
+                    _sym.GetName(name_of_struct).c_str(),
+                    _sym.GetName(parent_struct).c_str(),
+                    _sym.GetName(unqualified_component).c_str(),
+                    _sym.GetName(name_of_struct).c_str());
+            // Anything else, besides an override of a parent's virtual (overridable) function
+            else if (!_sym.IsVirtualFunction(parent_func) && !tqs[TQ::kOverride])
                 UserError(
                     ReferenceMsgSym(
                         "The struct '%s' extends '%s', and '%s' is already defined there",
-                        parent).c_str(),
+                        parent_struct).c_str(),
                     _sym.GetName(name_of_struct).c_str(),
-                    _sym.GetName(parent).c_str(),
-                    _sym.GetName(qualified_component).c_str());
+                    _sym.GetName(parent_struct).c_str(),
+                    _sym.GetName(unqualified_component).c_str());
         }
     }
 

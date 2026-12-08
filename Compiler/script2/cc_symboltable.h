@@ -87,7 +87,8 @@ enum class TQ : size_t // Type qualifier
     kReadonly,
     kStatic,
     kWriteprotected,
-    kVirtual,
+    kOverridable,
+    kOverride
 };
 typedef TQ TypeQualifier;
 
@@ -212,6 +213,8 @@ enum Predefined : Symbol
     kKW_Noloopcheck,    // "noloopcheck"
     kKW_OpenBrace,      // "{"
     kKW_OnePastLongMax, // "2147483648"
+    kKW_Overridable,    // "overridable"
+    kKW_Override,       // "override"
     kKW_Protected,      // "protected"
     kKW_Readonly,       // "readonly"
     kKW_Return,         // "return"
@@ -223,9 +226,8 @@ enum Predefined : Symbol
     kKW_While,          // "while"
     kKW_Writeprotected, // "writeprotected"
     kKW_ManagedBase,    // "managedbase"
-    kKW_Virtual,        // "virtual"
 };
-constexpr Predefined kKW_LastPredefined = kKW_Virtual;
+constexpr Predefined kKW_LastPredefined = kKW_ManagedBase;
 constexpr Predefined kKW_Dynpointer = kKW_Multiply;
 
 // For function parameters, used in functions of the symbol table

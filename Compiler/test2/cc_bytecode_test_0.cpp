@@ -4719,17 +4719,17 @@ TEST_F(Bytecode0, VirtualFunc) {
     // Virtual function call
 
     char const *inpl = "\
-        managed struct S {              \n\
-            import virtual void VF1();  \n\
-            import virtual void VF2();  \n\
-        };                              \n\
-                                        \n\
-        void Foo() {                    \n\
-            S s;                        \n\
-            s.VF2();                    \n\
+        managed struct S {                  \n\
+            import overridable void VF1();  \n\
+            import overridable void VF2();  \n\
+        };                                  \n\
+                                            \n\
+        void Foo() {                        \n\
+            S s;                            \n\
+            s.VF2();                        \n\
         }";
 
-    int compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    int compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
     std::string const &err_msg = mh.GetError().Message;
     ASSERT_STREQ("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
 

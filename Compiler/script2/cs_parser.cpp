@@ -6206,7 +6206,7 @@ void AGS::Parser::ParseStruct_CheckOverrideMember(Symbol name_of_struct, Symbol 
         if (tqs[TQ::kOverride] && _sym.DoesVartypeHasParent(name_of_struct))
             UserError(
                 ReferenceMsgSym(
-                    "%s is declared as 'override' in the struct %s, but %s has no parent struct with a 'overridable' member %s",
+                    "'%s' is declared as 'override' in the struct '%s', but '%s' has no parent struct with a 'overridable' member '%s'",
                     name_of_struct).c_str(),
                 _sym.GetName(unqualified_component).c_str(),
                 _sym.GetName(name_of_struct).c_str(),
@@ -6215,7 +6215,7 @@ void AGS::Parser::ParseStruct_CheckOverrideMember(Symbol name_of_struct, Symbol 
         if (tqs[TQ::kOverride])
             UserError(
                 ReferenceMsgSym(
-                    "%s is declared as 'override' in the struct %s, but %s has no parent struct which member to override to",
+                    "'%s' is declared as 'override' in the struct '%s', but '%s' has no parent struct which member to override to",
                     name_of_struct).c_str(),
                 _sym.GetName(unqualified_component).c_str(),
                 _sym.GetName(name_of_struct).c_str(),

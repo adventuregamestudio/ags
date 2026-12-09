@@ -1616,7 +1616,7 @@ void AGS::Parser::ParseFuncdecl(TypeQualifierSet tqs, Vartype const return_varty
     // Only configure virtual functions in the main phase,
     // because currently struct's parent is not set during pre-analyze phase.
     // See: ParseStruct_ExtendsClause()
-    if (PP::kMain == _pp)
+    if (PP::kMain == _pp && FlagIsSet(_options, SCOPT_RTTIOPS))
     {
         if (is_function_import)
             ParseFuncdecl_VirtualInheritance(tqs, struct_of_func, name_of_func, body_follows);
@@ -5560,6 +5560,14 @@ void AGS::Parser::ParseStruct_ExtendsClause(Symbol stname)
 
 void AGS::Parser::Parse_CheckTQ(TypeQualifierSet tqs, bool in_func_body, bool in_struct_decl)
 {
+    if (!FlagIsSet(_options, SCOPT_RTTIOPS))
+    {
+        TypeQualifier error_tq;
+        if (tqs[(error_tq = TQ::kOverridable)] ||
+            tqs[(error_tq = TQ::kOverride)])
+            UserError("'%s' is not supported because RTTI is off", _sym.GetName(tqs.TQ2Symbol(error_tq)).c_str());
+    }
+
     if (in_struct_decl)
     {
         TypeQualifier error_tq;
@@ -5785,7 +5793,7 @@ void AGS::Parser::ParseStruct_Attribute_DeclareFunc(TypeQualifierSet tqs, Symbol
     // Only configure virtual functions in the main phase,
     // because currently struct's parent is not set during pre-analyze phase.
     // See: ParseStruct_ExtendsClause()
-    if (PP::kMain == _pp)
+    if (PP::kMain == _pp && FlagIsSet(_options, SCOPT_RTTIOPS))
     {
         ParseFuncdecl_VirtualInheritance(tqs, strct, qualified_name, body_follows);
     }
@@ -6095,6 +6103,8 @@ void AGS::Parser::ParseStruct_CheckOverrideMember(Symbol name_of_struct, Symbol 
                 _sym.GetName(parent_struct).c_str(),
                 _sym.GetName(unqualified_component).c_str(),
                 inherit_sym.GetSymbolHint());
+        if (!FlagIsSet(_options, SCOPT_RTTIOPS) && (tqs[TQ::kOverridable] || tqs[TQ::kOverride]))
+            UserError("'overridable' and 'override' are not supported because RTTI is off");
         // Function is 'overridable' in the parent type, so cannot be 'overridable' in the child
         if (parent_is_virtual && tqs[TQ::kOverridable])
             UserError(

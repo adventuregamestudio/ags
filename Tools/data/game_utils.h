@@ -25,6 +25,7 @@
 #include "gui/guidefines.h"
 #include "util/geometry.h"
 #include "util/ini_util.h"
+#include "util/string_utils.h"
 
 namespace AGS
 {
@@ -775,6 +776,12 @@ struct GameData : GameRef
     std::vector<PluginData> Plugins;
     String EditorVersion;
 };
+
+// Resolves the escape sequences in a text property of the game project
+inline String TextProperty(const String &text)
+{
+    return AGS::Common::StrUtil::Unescape(text);
+}
 
 // Fills ConfigTree with contents of RuntimeSetup, in accordance to the AGS config format.
 // Optionally uses GameSettings to adjust certain config options.

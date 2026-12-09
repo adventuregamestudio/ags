@@ -3259,20 +3259,20 @@ TEST_F(Compile1, ImportVirtualFunction) {
     AGS::SymbolTable sym;
 
     char const *inpl = "\
-        managed struct A                    \n\
-        {                                   \n\
-            import virtual void MyFunc();   \n\
-        };                                  \n\
-                                            \n\
-        virtual void A::MyFunc()            \n\
-        {                                   \n\
-        }                                   \n\
+        managed struct A                        \n\
+        {                                       \n\
+            import overridable void MyFunc();   \n\
+        };                                      \n\
+                                                \n\
+        void A::MyFunc()                        \n\
+        {                                       \n\
+        }                                       \n\
         ";
 
     AGS::Scanner scanner = { inpl, false, targ, scrip, sym, mh };
     scanner.Scan();
     ASSERT_FALSE(mh.HasError());
-    AGS::Parser parser = { targ, kNoOptions, scrip, sym, mh };
+    AGS::Parser parser = { targ, SCOPT_RTTIOPS, scrip, sym, mh };
     parser.Parse();
     std::string const &err_msg = mh.GetError().Message;
     size_t err_line = mh.GetError().Lineno;
@@ -3288,6 +3288,55 @@ TEST_F(Compile1, ImportVirtualFunction) {
     EXPECT_EQ(0, sym.entries.at(funcidx).FunctionD->VirtualIndex);
 }
 
+TEST_F(Compile1, ImportVirtualAttribute) {
+
+    std::vector<AGS::Symbol> tokens;
+    AGS::LineHandler lh;
+    size_t cursor = 0;
+    AGS::SrcList targ(tokens, lh, cursor);
+    AGS::SymbolTable sym;
+
+    char const *inpl = "\
+        managed struct A                                \n\
+        {                                               \n\
+            import overridable attribute int MyAttr;    \n\
+        };                                              \n\
+                                                        \n\
+        int A::get_MyAttr()                             \n\
+        {                                               \n\
+        }                                               \n\
+                                                        \n\
+        void A::set_MyAttr(int x)                       \n\
+        {                                               \n\
+        }                                               \n\
+        ";
+
+    AGS::Scanner scanner = { inpl, false, targ, scrip, sym, mh };
+    scanner.Scan();
+    ASSERT_FALSE(mh.HasError());
+    AGS::Parser parser = { targ, SCOPT_RTTIOPS, scrip, sym, mh };
+    parser.Parse();
+    std::string const &err_msg = mh.GetError().Message;
+    size_t err_line = mh.GetError().Lineno;
+    EXPECT_EQ(0u, mh.WarningsCount());
+    ASSERT_STREQ("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+
+    int structidx = sym.Find("A");
+    int attridx = sym.Find("A::MyAttr");
+    int getteridx = sym.Find("A::get_MyAttr");
+    int setteridx = sym.Find("A::set_MyAttr");
+    ASSERT_TRUE(structidx != -1);
+    ASSERT_TRUE(attridx != -1);
+    ASSERT_TRUE(getteridx != -1);
+    ASSERT_TRUE(setteridx != -1);
+    EXPECT_TRUE(sym.IsVirtualAttribute(attridx));
+    EXPECT_TRUE(sym.IsVirtualFunction(getteridx));
+    EXPECT_TRUE(sym.IsVirtualFunction(setteridx));
+    EXPECT_EQ(2, sym.entries.at(structidx).VartypeD->VirtualTableCount);
+    EXPECT_EQ(0, sym.entries.at(getteridx).FunctionD->VirtualIndex);
+    EXPECT_EQ(1, sym.entries.at(setteridx).FunctionD->VirtualIndex);
+}
+
 TEST_F(Compile1, OverrideVirtualFunction) {
 
     std::vector<AGS::Symbol> tokens;
@@ -3297,36 +3346,36 @@ TEST_F(Compile1, OverrideVirtualFunction) {
     AGS::SymbolTable sym;
 
     char const *inpl = "\
-        managed struct A                    \n\
-        {                                   \n\
-            import virtual void MyFunc();   \n\
-        };                                  \n\
-        managed struct B                    \n\
-        {                                   \n\
-            import virtual void MyFunc();   \n\
-        };                                  \n\
-        managed struct B2_1 extends B       \n\
-        {                                   \n\
-            import virtual void MyFunc();   \n\
-            import virtual void MyFunc2();  \n\
-        };                                  \n\
-        managed struct B2_2 extends B       \n\
-        {                                   \n\
-            import virtual void MyFunc2();  \n\
-            import virtual void MyFunc();   \n\
-        };                                  \n\
-        managed struct B3 extends B2_1      \n\
-        {                                   \n\
-            import virtual void MyFunc2();  \n\
-            import virtual void MyFunc3();  \n\
-            import virtual void MyFunc4();  \n\
-        };                                  \n\
+        managed struct A                        \n\
+        {                                       \n\
+            import overridable void MyFunc();   \n\
+        };                                      \n\
+        managed struct B                        \n\
+        {                                       \n\
+            import overridable void MyFunc();   \n\
+        };                                      \n\
+        managed struct B2_1 extends B           \n\
+        {                                       \n\
+            import override void MyFunc();      \n\
+            import overridable void MyFunc2();  \n\
+        };                                      \n\
+        managed struct B2_2 extends B           \n\
+        {                                       \n\
+            import overridable void MyFunc2();  \n\
+            import override void MyFunc();      \n\
+        };                                      \n\
+        managed struct B3 extends B2_1          \n\
+        {                                       \n\
+            import override void MyFunc2();     \n\
+            import overridable void MyFunc3();  \n\
+            import overridable void MyFunc4();  \n\
+        };                                      \n\
         ";
 
     AGS::Scanner scanner = { inpl, false, targ, scrip, sym, mh };
     scanner.Scan();
     ASSERT_FALSE(mh.HasError());
-    AGS::Parser parser = { targ, kNoOptions, scrip, sym, mh };
+    AGS::Parser parser = { targ, SCOPT_RTTIOPS, scrip, sym, mh };
     parser.Parse();
     std::string const &err_msg = mh.GetError().Message;
     size_t err_line = mh.GetError().Lineno;
@@ -3405,82 +3454,369 @@ TEST_F(Compile1, OverrideVirtualFunction) {
     }
 }
 
+TEST_F(Compile1, OverrideVirtualAttribute) {
+
+    std::vector<AGS::Symbol> tokens;
+    AGS::LineHandler lh;
+    size_t cursor = 0;
+    AGS::SrcList targ(tokens, lh, cursor);
+    AGS::SymbolTable sym;
+
+    char const *inpl = "\
+        managed struct A                                \n\
+        {                                               \n\
+            import overridable attribute int MyAttr;    \n\
+        };                                              \n\
+        managed struct B                                \n\
+        {                                               \n\
+            import overridable attribute int MyAttr;    \n\
+        };                                              \n\
+        managed struct B2_1 extends B                   \n\
+        {                                               \n\
+            import override attribute int MyAttr;       \n\
+            import overridable attribute int MyAttr2;   \n\
+        };                                              \n\
+        managed struct B2_2 extends B                   \n\
+        {                                               \n\
+            import overridable attribute int MyAttr2;   \n\
+            import override attribute int MyAttr;       \n\
+        };                                              \n\
+        managed struct B3 extends B2_1                  \n\
+        {                                               \n\
+            import override attribute int MyAttr2;      \n\
+            import overridable attribute int MyAttr3;   \n\
+            import overridable attribute int MyAttr4;   \n\
+        };                                              \n\
+        ";
+
+    AGS::Scanner scanner = { inpl, false, targ, scrip, sym, mh };
+    scanner.Scan();
+    ASSERT_FALSE(mh.HasError());
+    AGS::Parser parser = { targ, SCOPT_RTTIOPS, scrip, sym, mh };
+    parser.Parse();
+    std::string const &err_msg = mh.GetError().Message;
+    size_t err_line = mh.GetError().Lineno;
+    EXPECT_EQ(0u, mh.WarningsCount());
+    ASSERT_STREQ("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+
+    // struct A
+    {
+        int structidx = sym.Find("A");
+        int attridx = sym.Find("A::MyAttr");
+        int getteridx = sym.Find("A::get_MyAttr");
+        int setteridx = sym.Find("A::set_MyAttr");
+        ASSERT_TRUE(structidx != -1);
+        ASSERT_TRUE(attridx != -1);
+        ASSERT_TRUE(getteridx != -1);
+        ASSERT_TRUE(setteridx != -1);
+        EXPECT_TRUE(sym.IsVirtualAttribute(attridx));
+        EXPECT_TRUE(sym.IsVirtualFunction(getteridx));
+        EXPECT_TRUE(sym.IsVirtualFunction(setteridx));
+        EXPECT_EQ(2, sym.entries.at(structidx).VartypeD->VirtualTableCount);
+        EXPECT_EQ(0, sym.entries.at(getteridx).FunctionD->VirtualIndex);
+        EXPECT_EQ(1, sym.entries.at(setteridx).FunctionD->VirtualIndex);
+    }
+
+    // struct B
+    {
+        int structidx = sym.Find("B");
+        int attridx = sym.Find("B::MyAttr");
+        int getteridx = sym.Find("B::get_MyAttr");
+        int setteridx = sym.Find("B::set_MyAttr");
+        ASSERT_TRUE(structidx != -1);
+        ASSERT_TRUE(attridx != -1);
+        ASSERT_TRUE(getteridx != -1);
+        ASSERT_TRUE(setteridx != -1);
+        EXPECT_TRUE(sym.IsVirtualAttribute(attridx));
+        EXPECT_TRUE(sym.IsVirtualFunction(getteridx));
+        EXPECT_TRUE(sym.IsVirtualFunction(setteridx));
+        EXPECT_EQ(2, sym.entries.at(structidx).VartypeD->VirtualTableCount);
+        EXPECT_EQ(0, sym.entries.at(getteridx).FunctionD->VirtualIndex);
+        EXPECT_EQ(1, sym.entries.at(setteridx).FunctionD->VirtualIndex);
+    }
+
+    // struct B2_1
+    {
+        int structidx = sym.Find("B2_1");
+        int attridx1 = sym.Find("B2_1::MyAttr");
+        int getteridx1 = sym.Find("B2_1::get_MyAttr");
+        int setteridx1 = sym.Find("B2_1::set_MyAttr");
+        int attridx2 = sym.Find("B2_1::MyAttr2");
+        int getteridx2 = sym.Find("B2_1::get_MyAttr2");
+        int setteridx2 = sym.Find("B2_1::set_MyAttr2");
+        ASSERT_TRUE(structidx != -1);
+        ASSERT_TRUE(attridx1 != -1);
+        ASSERT_TRUE(getteridx1 != -1);
+        ASSERT_TRUE(setteridx1 != -1);
+        ASSERT_TRUE(attridx2 != -1);
+        ASSERT_TRUE(getteridx2 != -1);
+        ASSERT_TRUE(setteridx2 != -1);
+        EXPECT_TRUE(sym.IsVirtualAttribute(attridx1));
+        EXPECT_TRUE(sym.IsVirtualFunction(getteridx1));
+        EXPECT_TRUE(sym.IsVirtualFunction(setteridx1));
+        EXPECT_TRUE(sym.IsVirtualAttribute(attridx2));
+        EXPECT_TRUE(sym.IsVirtualFunction(getteridx2));
+        EXPECT_TRUE(sym.IsVirtualFunction(setteridx2));
+        EXPECT_EQ(4, sym.entries.at(structidx).VartypeD->VirtualTableCount);
+        EXPECT_EQ(0, sym.entries.at(getteridx1).FunctionD->VirtualIndex);
+        EXPECT_EQ(1, sym.entries.at(setteridx1).FunctionD->VirtualIndex);
+        EXPECT_EQ(2, sym.entries.at(getteridx2).FunctionD->VirtualIndex);
+        EXPECT_EQ(3, sym.entries.at(setteridx2).FunctionD->VirtualIndex);
+    }
+
+    // struct B2_2
+    {
+        int structidx = sym.Find("B2_2");
+        int attridx1 = sym.Find("B2_2::MyAttr");
+        int getteridx1 = sym.Find("B2_2::get_MyAttr");
+        int setteridx1 = sym.Find("B2_2::set_MyAttr");
+        int attridx2 = sym.Find("B2_2::MyAttr2");
+        int getteridx2 = sym.Find("B2_2::get_MyAttr2");
+        int setteridx2 = sym.Find("B2_2::set_MyAttr2");
+        ASSERT_TRUE(structidx != -1);
+        ASSERT_TRUE(attridx1 != -1);
+        ASSERT_TRUE(getteridx1 != -1);
+        ASSERT_TRUE(setteridx1 != -1);
+        ASSERT_TRUE(attridx2 != -1);
+        ASSERT_TRUE(getteridx2 != -1);
+        ASSERT_TRUE(setteridx2 != -1);
+        EXPECT_TRUE(sym.IsVirtualAttribute(attridx1));
+        EXPECT_TRUE(sym.IsVirtualFunction(getteridx1));
+        EXPECT_TRUE(sym.IsVirtualFunction(setteridx1));
+        EXPECT_TRUE(sym.IsVirtualAttribute(attridx2));
+        EXPECT_TRUE(sym.IsVirtualFunction(getteridx2));
+        EXPECT_TRUE(sym.IsVirtualFunction(setteridx2));
+        EXPECT_EQ(4, sym.entries.at(structidx).VartypeD->VirtualTableCount);
+        EXPECT_EQ(0, sym.entries.at(getteridx1).FunctionD->VirtualIndex);
+        EXPECT_EQ(1, sym.entries.at(setteridx1).FunctionD->VirtualIndex);
+        EXPECT_EQ(2, sym.entries.at(getteridx2).FunctionD->VirtualIndex);
+        EXPECT_EQ(3, sym.entries.at(setteridx2).FunctionD->VirtualIndex);
+    }
+
+    // struct B3
+    {
+        int structidx = sym.Find("B3");
+        int attridx2 = sym.Find("B3::MyAttr2");
+        int getteridx2 = sym.Find("B3::get_MyAttr2");
+        int setteridx2 = sym.Find("B3::set_MyAttr2");
+        int attridx3 = sym.Find("B3::MyAttr3");
+        int getteridx3 = sym.Find("B3::get_MyAttr3");
+        int setteridx3 = sym.Find("B3::set_MyAttr3");
+        int attridx4 = sym.Find("B3::MyAttr4");
+        int getteridx4 = sym.Find("B3::get_MyAttr4");
+        int setteridx4 = sym.Find("B3::set_MyAttr4");
+        ASSERT_TRUE(structidx != -1);
+        ASSERT_TRUE(attridx2 != -1);
+        ASSERT_TRUE(getteridx2 != -1);
+        ASSERT_TRUE(setteridx2 != -1);
+        ASSERT_TRUE(attridx3 != -1);
+        ASSERT_TRUE(getteridx3 != -1);
+        ASSERT_TRUE(setteridx3 != -1);
+        ASSERT_TRUE(attridx4 != -1);
+        ASSERT_TRUE(getteridx4 != -1);
+        ASSERT_TRUE(setteridx4 != -1);
+        EXPECT_TRUE(sym.IsVirtualAttribute(attridx2));
+        EXPECT_TRUE(sym.IsVirtualFunction(getteridx2));
+        EXPECT_TRUE(sym.IsVirtualFunction(setteridx2));
+        EXPECT_TRUE(sym.IsVirtualAttribute(attridx3));
+        EXPECT_TRUE(sym.IsVirtualFunction(getteridx3));
+        EXPECT_TRUE(sym.IsVirtualFunction(setteridx3));
+        EXPECT_TRUE(sym.IsVirtualAttribute(attridx4));
+        EXPECT_TRUE(sym.IsVirtualFunction(getteridx4));
+        EXPECT_TRUE(sym.IsVirtualFunction(setteridx4));
+        EXPECT_EQ(8, sym.entries.at(structidx).VartypeD->VirtualTableCount);
+        EXPECT_EQ(2, sym.entries.at(getteridx2).FunctionD->VirtualIndex);
+        EXPECT_EQ(3, sym.entries.at(setteridx2).FunctionD->VirtualIndex);
+        EXPECT_EQ(4, sym.entries.at(getteridx3).FunctionD->VirtualIndex);
+        EXPECT_EQ(5, sym.entries.at(setteridx3).FunctionD->VirtualIndex);
+        EXPECT_EQ(6, sym.entries.at(getteridx4).FunctionD->VirtualIndex);
+        EXPECT_EQ(7, sym.entries.at(setteridx4).FunctionD->VirtualIndex);
+    }
+}
+
 TEST_F(Compile1, VirtualFunctionInvalidDeclarations) {
 
-    // 'virtual' cannot be applied to a global function
+    // 'overridable' cannot be applied to a global function
     char const *inpl = "\
-        import virtual void Func(); \n\
+        import overridable void Func(); \n\
         ";
 
-    int compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    int compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
     std::string err_msg = mh.GetError().Message;
     ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
-    EXPECT_NE(std::string::npos, err_msg.find("isn't a struct member and so cannot be 'virtual'"));
+    EXPECT_NE(std::string::npos, err_msg.find("isn't a struct member and so cannot be 'overridable' or 'override'"));
     mh.Clear();
 
-    // Only managed struct can have 'virtual' functions
+    // 'override' cannot be applied to a global function
     inpl = "\
-        struct A                            \n\
-        {                                   \n\
-            import virtual void MyFunc();   \n\
-        };                                  \n\
+        import override void Func(); \n\
         ";
 
-    compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
     err_msg = mh.GetError().Message;
     ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
-    EXPECT_NE(std::string::npos, err_msg.find("Only managed structs can have virtual functions"));
+    EXPECT_NE(std::string::npos, err_msg.find("isn't a struct member and so cannot be 'overridable' or 'override'"));
     mh.Clear();
 
-    // 'virtual' functions cannot be 'static'
+    // Only managed struct can have 'overridable' functions
     inpl = "\
-        managed struct A                           \n\
-        {                                          \n\
-            import static virtual void MyFunc();   \n\
-        };                                         \n\
+        struct A                                \n\
+        {                                       \n\
+            import overridable void MyFunc();   \n\
+        };                                      \n\
         ";
 
-    compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    // Only managed struct can have 'overridable' functions
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
     err_msg = mh.GetError().Message;
     ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
-    EXPECT_NE(std::string::npos, err_msg.find("Static functions cannot be virtual"));
+    EXPECT_NE(std::string::npos, err_msg.find("Only managed structs can have 'overridable' and 'override' functions"));
     mh.Clear();
 
-    // structs cannot be declared as 'virtual'
+    // Only managed struct can have 'override' functions
     inpl = "\
-        virtual struct A                           \n\
+        struct A                                \n\
+        {                                       \n\
+            import override void MyFunc();      \n\
+        };                                      \n\
+        ";
+
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("Only managed structs can have 'overridable' and 'override' functions"));
+    mh.Clear();
+
+    // 'overridable' functions cannot be 'static'
+    inpl = "\
+        managed struct A                                \n\
+        {                                               \n\
+            import static overridable void MyFunc();    \n\
+        };                                              \n\
+        ";
+
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("Static functions cannot be 'overridable' or 'override'"));
+    mh.Clear();
+
+    // 'override' functions cannot be 'static'
+    inpl = "\
+        managed struct A                                \n\
+        {                                               \n\
+            import static override void MyFunc();       \n\
+        };                                              \n\
+        ";
+
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("Static functions cannot be 'overridable' or 'override'"));
+    mh.Clear();
+
+    // structs cannot be declared as 'overridable'
+    inpl = "\
+        overridable struct A                       \n\
         {                                          \n\
             int Variable;                          \n\
         };                                         \n\
         ";
 
-    compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
     err_msg = mh.GetError().Message;
     ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
-    EXPECT_NE(std::string::npos, err_msg.find("Can only use 'virtual' in a struct member declaration"));
+    EXPECT_NE(std::string::npos, err_msg.find("Can only use 'overridable' in a struct member declaration"));
     mh.Clear();
 
-    // variables cannot be declared as 'virtual'
+    // variables cannot be declared as 'overridable'
     inpl = "\
-        virtual int Variable;  \n\
+        overridable int Variable;  \n\
         ";
 
-    compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
     err_msg = mh.GetError().Message;
     ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
-    EXPECT_NE(std::string::npos, err_msg.find("Can only use 'virtual' in a struct member declaration"));
+    EXPECT_NE(std::string::npos, err_msg.find("Can only use 'overridable' in a struct member declaration"));
     mh.Clear();
 
-    // variables cannot be declared as 'virtual' (even if they are in struct)
+    // variables cannot be declared as 'overridable' (even if they are in struct)
     inpl = "\
         managed struct A                           \n\
         {                                          \n\
-            virtual int Variable;                  \n\
+            overridable int Variable;              \n\
         };                                         \n\
         ";
 
-    compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
     err_msg = mh.GetError().Message;
     ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
-    EXPECT_NE(std::string::npos, err_msg.find("A variable cannot be declared as 'virtual'"));
+    EXPECT_NE(std::string::npos, err_msg.find("A variable cannot be declared as 'overridable' or 'override'"));
+
+    // variables cannot be declared as 'override' (even if they are in struct)
+    inpl = "\
+        managed struct A                           \n\
+        {                                          \n\
+            override int Variable;                 \n\
+        };                                         \n\
+        ";
+
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("A variable cannot be declared as 'overridable' or 'override'"));
+}
+
+TEST_F(Compile1, VirtualFunctionInvalidOverride) {
+    // Cannot override if no parent struct
+    char const *inpl = "\
+        managed struct A                \n\
+        {                               \n\
+            override int MyFunc();      \n\
+        };                              \n\
+        ";
+
+    int compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    std::string err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("has no parent struct which member to override to"));
+    mh.Clear();
+
+    // Cannot replace same function with overridable
+    inpl = "\
+        managed struct A                \n\
+        {                               \n\
+            overridable int MyFunc();   \n\
+        };                              \n\
+                                        \n\
+        managed struct B extends A      \n\
+        {                               \n\
+            overridable int MyFunc();   \n\
+        };                              \n\
+        ";
+
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("'MyFunc' is already defined there as function."));
+    mh.Clear();
+
+    // Cannot override something that does not exist in parent
+    inpl = "\
+        managed struct A                \n\
+        {                               \n\
+            overridable int MyFunc();   \n\
+        };                              \n\
+                                        \n\
+        managed struct B extends A      \n\
+        {                               \n\
+            override int AnotherFunc(); \n\
+        };                              \n\
+        ";
+
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("has no parent struct with a 'overridable' member 'AnotherFunc'"));
+    mh.Clear();
 }

@@ -250,7 +250,7 @@ void RTTISerializer::Write(const RTTI &rtti, Stream *out)
         // kFmtver_400_22
         out->WriteInt32(t.base_id);
         out->WriteInt32(t.dim_num);
-        // kFmtver_400_33
+        // kFmtver_400_35
         out->WriteInt32(t.vte_num);
         out->WriteInt32(t.vt_index);
     }

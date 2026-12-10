@@ -73,16 +73,28 @@ static void ResolvePtrsInStruct(const RTTI::Type &ti, const std::vector<RTTI::Ty
 void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t> &vt, SystemImports &simp,
     const std::vector<RuntimeScript*> *scripts, std::set<AGS::Common::String> &virt_imports)
 {
+    vt.clear();
     // We fill the virtual table with the entries from all the types in a hierarchy,
     // starting from the bottom and going up to the topmost parent.
-    // Only assign an entry at index if it was not assigned yet (bottom types have priority)
+    // Only assign an entry at the given index if it was not owned by the child types.
+    std::vector<bool> vt_claimed;
     const RTTI::Type *cur_type = &ti;
     for (; cur_type; cur_type = cur_type->parent)
     {
         for (const auto *vte = cur_type->first_vte; vte; vte = vte->next_vte)
         {
             if (vte->index >= vt.size())
+            {
                 vt.resize(vte->index + 1, UINT32_MAX);
+                vt_claimed.resize(vt.size());
+            }
+
+            if (vt_claimed[vte->index])
+                continue;
+            // The type claims the slot if it has this slot in its vt entries,
+            // regardless of whether we able to link the function or not.
+            vt_claimed[vte->index] = true;
+
             if (vt[vte->index] == UINT32_MAX)
             {
                 const String standard_name = String::FromFormat("%s::%s", cur_type->name, vte->name);
@@ -109,6 +121,10 @@ void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t>
 
                 if (vt[vte->index] == UINT32_MAX)
                     vt[vte->index] = simp.GetIndexOfAny(standard_name);
+
+                if (vt[vte->index] == UINT32_MAX)
+                    Debug::Printf(kDbgMsg_Warn, "Script link: type '%s' failed to resolve virtual table entry (%d) '%s::%s', implementation not found",
+                        ti.name, vte->index, vte->owner->name, vte->name);
             }
         }
     }

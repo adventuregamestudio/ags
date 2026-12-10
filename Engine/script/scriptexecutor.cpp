@@ -1903,7 +1903,7 @@ ScriptExecError ScriptExecutor::Run(int32_t curpc)
             reg1.SetInt32(vt[codeOp.Arg2i()]); // store script import index
             break;
         }
-        case SCMD_CALLDYNAMIC:
+        case SCMD_DYNAMICCALL:
         {
             auto &reg1 = _registers[codeOp.Arg1i()];
             const ScriptImport *si = simp.GetByIndex(static_cast<uint32_t>(reg1.IValue));

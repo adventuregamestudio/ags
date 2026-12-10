@@ -2922,7 +2922,7 @@ void AGS::Parser::AccessData_FunctionCall_EmitCall(Symbol const name_of_func, si
         }
 
         if (is_virtual_call)
-            WriteCmd(SCMD_CALLDYNAMIC, SREG_AX); // Do the call
+            WriteCmd(SCMD_DYNAMICCALL, SREG_AX); // Do the call
         else
             WriteCmd(SCMD_CALLEXT, SREG_AX); // Do the call
 

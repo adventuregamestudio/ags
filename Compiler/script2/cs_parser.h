@@ -509,7 +509,7 @@ private:
     void ParseFuncdecl_MasterData2Sym(TypeQualifierSet tqs, Vartype return_vartype, Symbol struct_of_func, Symbol name_of_func, bool body_follows);
 
     // There was a forward declaration -- check that the real declaration matches it
-    void ParseFuncdecl_CheckAndAddKnownInfo(Symbol name_of_func, const SymbolTableEntry::FunctionDesc *known_info, size_t known_declared, bool is_override, bool body_follows);
+    void ParseFuncdecl_CheckAndAddKnownInfo(Symbol name_of_func, const SymbolTableEntry::FunctionDesc *known_info, size_t known_declared, bool body_follows);
 
     // Enter the function in the 'imports[]' or 'functions[]' array of '_script'; get its index   
     void ParseFuncdecl_EnterAsImportOrFunc(Symbol name_of_func, bool body_follows, bool func_is_import, size_t params_count, CodeLoc &function_soffs);
@@ -869,6 +869,12 @@ private:
 
     // We're in a struct declaration. Parse an attribute declaration.
     void ParseStruct_Attribute(TypeQualifierSet tqs, Symbol stname);
+
+    // Checks that the attribute matches a known info.
+    // Currently used for attribute overrides (virtual attributes).
+    void ParseAttribute_CheckKnownInfo(Symbol const name_of_attrib, const SymbolTableEntry::AttributeDesc *known_info, size_t known_declared);
+    // Checks that the overriding attribute matches an overridable parent
+    void ParseAttribute_CheckMatchOverridable(Symbol const name_of_attribute);
 
     // We're inside a struct decl, processing a member variable
     void ParseStruct_VariableDefn(TypeQualifierSet tqs, Vartype vartype, Symbol stname, Symbol vname);

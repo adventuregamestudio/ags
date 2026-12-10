@@ -3770,10 +3770,10 @@ TEST_F(Compile1, VirtualFunctionInvalidDeclarations) {
 TEST_F(Compile1, VirtualFunctionInvalidOverride) {
     // Cannot override if no parent struct
     char const *inpl = "\
-        managed struct A                \n\
-        {                               \n\
-            override int MyFunc();      \n\
-        };                              \n\
+        managed struct A                    \n\
+        {                                   \n\
+            import override int MyFunc();   \n\
+        };                                  \n\
         ";
 
     int compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
@@ -3784,39 +3784,138 @@ TEST_F(Compile1, VirtualFunctionInvalidOverride) {
 
     // Cannot replace same function with overridable
     inpl = "\
-        managed struct A                \n\
-        {                               \n\
-            overridable int MyFunc();   \n\
-        };                              \n\
-                                        \n\
-        managed struct B extends A      \n\
-        {                               \n\
-            overridable int MyFunc();   \n\
-        };                              \n\
+        managed struct A                        \n\
+        {                                       \n\
+            import overridable int MyFunc();    \n\
+        };                                      \n\
+                                                \n\
+        managed struct B extends A              \n\
+        {                                       \n\
+            import overridable int MyFunc();    \n\
+        };                                      \n\
         ";
 
     compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
     err_msg = mh.GetError().Message;
     ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
-    EXPECT_NE(std::string::npos, err_msg.find("'MyFunc' is already defined there as function."));
+    EXPECT_NE(std::string::npos, err_msg.find("'MyFunc' is defined as 'overridable' function in the parent struct"));
     mh.Clear();
 
     // Cannot override something that does not exist in parent
     inpl = "\
-        managed struct A                \n\
-        {                               \n\
-            overridable int MyFunc();   \n\
-        };                              \n\
-                                        \n\
-        managed struct B extends A      \n\
-        {                               \n\
-            override int AnotherFunc(); \n\
-        };                              \n\
+        managed struct A                        \n\
+        {                                       \n\
+            import overridable int MyFunc();    \n\
+        };                                      \n\
+                                                \n\
+        managed struct B extends A              \n\
+        {                                       \n\
+            import override int AnotherFunc();  \n\
+        };                                      \n\
         ";
 
     compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
     err_msg = mh.GetError().Message;
     ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
     EXPECT_NE(std::string::npos, err_msg.find("has no parent struct with a 'overridable' member 'AnotherFunc'"));
+    mh.Clear();
+}
+
+TEST_F(Compile1, VirtualFunctionInvalidOverride2) {
+    // Override's prototype must match
+    const char *inpl = "\
+        managed struct A                        \n\
+        {                                       \n\
+            import overridable int MyFunc();    \n\
+        };                                      \n\
+                                                \n\
+        managed struct B extends A              \n\
+        {                                       \n\
+            import override int MyFunc(int x);  \n\
+        };                                      \n\
+        ";
+
+    int compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    std::string err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("'B::MyFunc' is declared with 1 explicit parameters here, 0 explicit parameters elswehere"));
+    mh.Clear();
+
+    // Override's access qualifiers must match
+    inpl = "\
+        managed struct A                                    \n\
+        {                                                   \n\
+            import protected overridable int MyFunc();      \n\
+        };                                                  \n\
+                                                            \n\
+        managed struct B extends A                          \n\
+        {                                                   \n\
+            import override int MyFunc();                   \n\
+        };                                                  \n\
+        ";
+
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("'B::MyFunc' has the qualifiers '' here but 'protected' elsewhere"));
+    mh.Clear();
+}
+
+TEST_F(Compile1, VirtualAttributeInvalidOverride2) {
+    // Override's prototype must match
+    char const *inpl = "\
+        managed struct A                                \n\
+        {                                               \n\
+            import overridable attribute int MyAttr;    \n\
+        };                                              \n\
+                                                        \n\
+        managed struct B extends A                      \n\
+        {                                               \n\
+            import override attribute float MyAttr;     \n\
+        };                                              \n\
+        ";
+
+    int compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    std::string err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("Type of 'B::MyAttr' is declared as 'float' here, as 'int' elsewhere"));
+    mh.Clear();
+
+    // Override's qualifiers must match
+    inpl = "\
+        managed struct A                                \n\
+        {                                               \n\
+            import overridable readonly attribute int MyAttr; \n\
+        };                                              \n\
+                                                        \n\
+        managed struct B extends A                      \n\
+        {                                               \n\
+            import override attribute int MyAttr;       \n\
+        };                                              \n\
+        ";
+
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("'B::MyAttr' has the qualifiers '' here but 'readonly' elsewhere"));
+    mh.Clear();
+
+    // Override's indexed property must match
+    inpl = "\
+        managed struct A                                \n\
+        {                                               \n\
+            import overridable attribute int MyAttr;    \n\
+        };                                              \n\
+                                                        \n\
+        managed struct B extends A                      \n\
+        {                                               \n\
+            import override attribute int MyAttr[];     \n\
+        };                                              \n\
+        ";
+
+    compile_result = cc_compile(inpl, SCOPT_RTTIOPS, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("'B::MyAttr' is declared as indexed here but as regular elsewhere"));
     mh.Clear();
 }

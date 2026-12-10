@@ -813,6 +813,18 @@ void load_new_room(int newnum, CharacterInfo *forchar)
             roomscript->CopyGlobalData(croom->tsdata);
         }
     }
+
+    // Optionally dump joint RTTI into the log
+    if (logScriptRTTI && RuntimeScript::GetJointRTTI())
+    {
+        Debug::Printf(PrintRTTI(RuntimeScript::GetJointRTTI()->AsConstRTTI()));
+    }
+    // Optionally dump room script's TOC into the log
+    if (logScriptTOC && thisroom.CompiledScript && thisroom.CompiledScript->sctoc)
+    {
+        Debug::Printf(PrintScriptTOC(*thisroom.CompiledScript->sctoc, thisroom.CompiledScript->sectionNames[0].c_str()));
+    }
+
     set_our_eip(207);
     play.entered_edge = -1;
 
@@ -1079,17 +1091,6 @@ void compile_room_script() {
     // Re-Generate RTTI helper, a runtime-only RTTI data
     std::vector<RuntimeScript*> scripts = GetAllRuntimeScripts();
     RuntimeScript::GenerateRTTIHelper(&scripts);
-
-    // Optionally dump joint RTTI into the log
-    if (logScriptRTTI && RuntimeScript::GetJointRTTI())
-    {
-        Debug::Printf(PrintRTTI(RuntimeScript::GetJointRTTI()->AsConstRTTI()));
-    }
-    // Optionally dump room script's TOC into the log
-    if (logScriptTOC && thisroom.CompiledScript && thisroom.CompiledScript->sctoc)
-    {
-        Debug::Printf(PrintScriptTOC(*thisroom.CompiledScript->sctoc, thisroom.CompiledScript->sectionNames[0].c_str()));
-    }
 
     repExecAlways.RoomHasFunction = true;
     lateRepExecAlways.RoomHasFunction = true;

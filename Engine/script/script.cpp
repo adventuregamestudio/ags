@@ -803,15 +803,8 @@ void post_script_cleanup()
 
 void quit_with_script_error(const String &fn_name)
 {
-    // TODO: clean up the error reporting logic. Now engine will append call
-    // stack info in quit_check_for_error_state() but only in case of explicit
-    // script error ("!" type), and not in other case.
     const auto &error = cc_get_error();
-    if (error.IsUserError)
-        quitprintf("!Error running function '%s':\n%s", fn_name.GetCStr(), error.ErrorString.GetCStr());
-    else
-        quitprintf("Error running function '%s':\n%s\n\n%s", fn_name.GetCStr(),
-            error.ErrorString.GetCStr(), error.CallStack.GetCStr());
+    quitprintf("%sError running function '%s':\n%s", error.IsUserError ? "!" : "", fn_name.GetCStr(), error.ErrorString.GetCStr());
 }
 
 int get_nivalue (InteractionCommandList *nic, int idx, int parm) {

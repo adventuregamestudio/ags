@@ -87,6 +87,8 @@ enum class TQ : size_t // Type qualifier
     kReadonly,
     kStatic,
     kWriteprotected,
+    kOverridable,
+    kOverride
 };
 typedef TQ TypeQualifier;
 
@@ -137,7 +139,6 @@ enum Predefined : Symbol
     kKW_Void,           // "void"
 
     kKW_And,            // "&&"
-    kKW_As,             // "as"
     kKW_BitAnd,         // "&"
     kKW_BitNeg,         // "~"
     kKW_BitOr,          // "|"
@@ -183,7 +184,9 @@ enum Predefined : Symbol
     kKW_Increment,      // "++"
 
     kKW_Attribute,      // "attribute"
+    kKW_As,             // "as"
     kKW_Autoptr,        // "autoptr"
+    kKW_Base,           // "base"
     kKW_Break,          // "break"
     kKW_Builtin,        // "builtin"
     kKW_Case,           // "case"
@@ -207,10 +210,13 @@ enum Predefined : Symbol
     kKW_ImportTry,      // "_tryimport"
     kKW_Internalstring, // "internalstring"
     kKW_Managed,        // "managed"
+    kKW_ManagedBase,    // "managedbase"
     kKW_New,            // "new"
     kKW_Noloopcheck,    // "noloopcheck"
     kKW_OpenBrace,      // "{"
     kKW_OnePastLongMax, // "2147483648"
+    kKW_Overridable,    // "overridable"
+    kKW_Override,       // "override"
     kKW_Protected,      // "protected"
     kKW_Readonly,       // "readonly"
     kKW_Return,         // "return"
@@ -220,10 +226,9 @@ enum Predefined : Symbol
     kKW_Struct,         // "struct"
     kKW_Switch,         // "switch"
     kKW_While,          // "while"
-    kKW_Writeprotected,  // "writeprotected"
-    kKW_ManagedBase,    // "managedbase"
+    kKW_Writeprotected, // "writeprotected"
 };
-constexpr Predefined kKW_LastPredefined = kKW_ManagedBase;
+constexpr Predefined kKW_LastPredefined = kKW_Writeprotected;
 constexpr Predefined kKW_Dynpointer = kKW_Multiply;
 
 // For function parameters, used in functions of the symbol table
@@ -263,10 +268,10 @@ struct SymbolTableEntry : public SymbolTableConstant
     // For attributes
     struct AttributeDesc
     {
+        TypeQualifierSet TypeQualifiers = {};
         Symbol Getter = kKW_NoSymbol;
         Symbol Setter = kKW_NoSymbol;
         bool IsIndexed = false;
-        bool IsStatic = false;
         AGS::Vartype Vartype = kKW_NoSymbol;
     } *AttributeD = nullptr;
 
@@ -313,6 +318,7 @@ struct SymbolTableEntry : public SymbolTableConstant
         bool IsVariadic = false;
         bool IsFormat = false;
         bool NoLoopCheck = false;
+        int VirtualIndex = -1;
     } *FunctionD = nullptr;
 
     // For literal values, e.g. 10, "foo", 2.0
@@ -356,6 +362,7 @@ struct SymbolTableEntry : public SymbolTableConstant
         Symbol Constructor = kKW_NoSymbol; // For structs: this vartype's constructor (also contained in Components)
         Symbol Parent = kKW_NoSymbol; // For structs: this vartype extends the Parent
         VartypeFlags Flags;
+        size_t VirtualTableCount = 0u; // Number of virtual functions (includes all parent's recursively)
     } *VartypeD = nullptr;
 
     SymbolTableEntry() = default;
@@ -365,6 +372,8 @@ struct SymbolTableEntry : public SymbolTableConstant
     ~SymbolTableEntry();
     // Deep copy semantics for the pointers
     SymbolTableEntry &operator=(const SymbolTableEntry &);
+    // Returns a human-readable name of the symbol
+    const char *GetSymbolHint() const;
     // Note, does not clear the Name field
     void Clear();
 };
@@ -501,14 +510,20 @@ public:
     // Structs
     inline bool IsStructVartype(Symbol s) const { return IsVTF(s, VTF::kStruct); }
     inline bool IsAutoptrVartype(Symbol s) const { return IsVTF(s, VTF::kAutoptr); }
+    inline bool DoesVartypeHasParent(Symbol s) const { return IsStructVartype(s) && (entries.at(s).VartypeD->Parent != kKW_NoSymbol); }
     // Fills compo_list with the symbols of all the strct components. Includes the ancestors' components
     void GetComponentsOfStruct(Symbol strct, std::vector<Symbol> &compo_list) const;
     // Find the description of a component.
     // Start search with the components of ancestor.
     Symbol FindStructComponent(Symbol strct, Symbol component, Symbol ancestor) const;
     inline Symbol FindStructComponent(Symbol strct, Symbol component) const { return FindStructComponent(strct, component, strct); }
+    // Returns a unqualified (base) name of a struct's component (a), given the fully qualified name (A::a)
+    Symbol FindStructUnqualifiedComponentName(Symbol strct, Symbol qualified_component);
     // Finds the first constructor declared either in this struct or in any of its parent types (going up the hierarchy)
     Symbol FindConstructorOfTypeOrParent(Symbol strct) const;
+    // Finds the description of a component, declared first in the hierarchy of types.
+    // input is a *unqualified* component name, returns a struct on success, or kKW_NoSymbol on failure.
+    Symbol FindTopmostStructWithComponent(Symbol strct, Symbol unqualified_component);
 
     // Arrays and variables that are arrays
     // The "Array[...] of vartype" vartype
@@ -538,6 +553,8 @@ public:
     bool IsManagedVartype(Symbol s) const;
 
     // Functions
+    inline bool IsVirtualFunction(Symbol func) const
+        { return IsFunction(func) ? entries.at(func).FunctionD->VirtualIndex >= 0 : false; }
     inline size_t FuncParamsCount(Symbol func) const
         { return IsFunction(func) ? entries.at(func).FunctionD->Parameters.size() - 1u : 0u; }
     inline bool IsVariadicFunc(Symbol func) const
@@ -561,6 +578,17 @@ public:
     // Returns the most base vartype that the given vartype originates from
     AGS::Vartype GetFirstBaseVartype(AGS::Vartype vartype) const;
     ScopeType GetScopeType(Symbol s) const;
+
+    // Attributes
+    inline bool IsVirtualAttribute(Symbol attr) const
+    {
+        if (IsAttribute(attr))
+        {
+            const auto *attrdesc = entries.at(attr).AttributeD;
+            return attrdesc->TypeQualifiers[TQ::kOverridable] || attrdesc->TypeQualifiers[TQ::kOverride];
+        }
+        return false;
+    }
 
     // Operators
     inline int BinaryOrPostfixOpPrio(Symbol s) const

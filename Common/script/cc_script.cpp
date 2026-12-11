@@ -282,7 +282,7 @@ const std::string &ccScript::GetSectionName(int32_t offs) const
     size_t sect_idx = 0;
     for (; sect_idx < sectionOffsets.size(); ++sect_idx)
     {
-        if (sectionOffsets[sect_idx] < offs)
+        if (sectionOffsets[sect_idx] <= offs)
             continue;
         break;
     }

@@ -40,6 +40,8 @@ void ccGetExtensions2(std::vector<std::string> &exts)
     exts.push_back("FORMATCHECK");
     // Implicit parent type for all the managed types
     exts.push_back("MANAGEDBASE");
+    // Virtual functions in managed types
+    exts.push_back("VIRTUALFUNC");
 }
 
 // Convert VartypeFlags to RTTI::TypeFlags
@@ -57,6 +59,13 @@ inline uint32_t VartypeToRTTIField(VartypeType vtt)
     return 0u
         | RTTI::kField_ManagedPtr * (vtt == VTT::kDynpointer || vtt == VTT::kDynarray)
         | RTTI::kField_Array * (vtt == VTT::kArray || vtt == VTT::kDynarray);
+}
+
+static uint32_t GetLocationID(const SymbolTableEntry &ste, const SectionList &seclist,
+    const std::vector<std::string> &modules, const size_t &loc_module_offset)
+{
+    uint32_t section_id = (ste.Declared < INT_MAX) ? seclist.GetSectionIdAt(ste.Declared) : 0u;
+    return (modules[section_id].empty()) ? section_id : section_id + loc_module_offset;
 }
 
 // Compiles RTTI table for the given script.
@@ -95,15 +104,8 @@ static std::unique_ptr<RTTI> ccCompileRTTI(const SymbolTable &symt, const Sectio
         // * dynamic array derived types, in case there are jagged arrays
         if (ste.VartypeD && ((ste.VartypeD->Type == VartypeType::kAtomic) || (ste.VartypeD->Type == VartypeType::kDynarray)))
         {
-            uint32_t section_id = 0u;
-            if (ste.Declared < INT_MAX)
-                section_id = seclist.GetSectionIdAt(ste.Declared);
+            uint32_t loc_id = GetLocationID(ste, seclist, modules, loc_module_offset);
             uint32_t flags = VartypeFlagsToRTTIType(ste.VartypeD->Type, ste.VartypeD->Flags);
-            uint32_t loc_id = 0u;
-            if (modules[section_id].empty())
-                loc_id = section_id;
-            else
-                loc_id = section_id + loc_module_offset;
 
             // When getting base id, skip the first met dynamic pointer type
             uint32_t base_id = symt.GetBaseVartypeIfDynptr(ste.VartypeD->BaseVartype);
@@ -121,6 +123,19 @@ static std::unique_ptr<RTTI> ccCompileRTTI(const SymbolTable &symt, const Sectio
                 num_elems += sz; // CHECKME if correct
             rtb.AddField(ste.ComponentD->Parent, buf, ste.ComponentD->Offset,
                 symt.GetFirstBaseVartype(ste.VariableD->Vartype), flags, num_elems);
+        }
+        // Detect a struct's virtual function
+        else if (ste.ComponentD && ste.FunctionD)
+        {
+            // NOTE: if we ever support function overloading, then we will have to
+            // register virtual functions by their fully mangled names, to match import names precisely
+            // (i.e. "funcname^numparams^args...")
+            if (ste.FunctionD->VirtualIndex >= 0)
+            {
+                buf = ste.Name.substr(ste.Name.rfind(":") + 1);
+                uint32_t loc_id = GetLocationID(ste, seclist, modules, loc_module_offset);
+                rtb.AddVirtualFunction(ste.ComponentD->Parent, ste.FunctionD->VirtualIndex, buf, loc_id);
+            }
         }
     }
 

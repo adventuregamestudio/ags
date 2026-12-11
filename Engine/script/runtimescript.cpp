@@ -102,6 +102,8 @@ const ScriptCommandInfo sccmd_info[CC_NUM_SCCMDS] =
     ScriptCommandInfo( SCMD_NEWUSEROBJECT2  , "newuserobject2"    , 3, kScOpOneArgIsReg ),
     ScriptCommandInfo( SCMD_NEWARRAY2       , "newarray2"         , 3, kScOpOneArgIsReg ),
     ScriptCommandInfo( SCMD_DYNAMICCAST     , "dynamiccast"       , 1, kScOpNoArgIsReg),
+    ScriptCommandInfo( SCMD_GETVIRTFUNC     , "getvirtfunc"       , 2, kScOpOneArgIsReg),
+    ScriptCommandInfo( SCMD_DYNAMICCALL     , "dynamiccall"       , 1, kScOpOneArgIsReg),
 };
 
 // FIXME: move to some "script helpers" module
@@ -197,13 +199,16 @@ std::unique_ptr<RTTIHelper> RuntimeScript::_rttiHelper;
     std::unordered_map<uint32_t, uint32_t> &type_l2g)
 {
     _jointRtti->Join(rtti, loc_l2g, type_l2g);
-    // TODO: optimize by updating only newly joint types
-    _rttiHelper->Generate(_jointRtti->AsConstRTTI());
 }
 
 /* static */ void RuntimeScript::AddGlobalTypeAliases(const String &location)
 {
     _jointRtti->AddGlobalTypeLookupAliasesForLocation(location);
+}
+
+/* static */ void RuntimeScript::GenerateRTTIHelper(const std::vector<RuntimeScript*> *scripts)
+{
+    _rttiHelper->Generate(_jointRtti->AsConstRTTI(), simp, scripts);
 }
 
 RuntimeScript::~RuntimeScript()
@@ -228,7 +233,7 @@ const String &RuntimeScript::GetSectionName(int32_t offset) const
     size_t sect_idx = 0;
     for (; sect_idx < _sectionOffsets.size(); ++sect_idx)
     {
-        if (_sectionOffsets[sect_idx] < offset)
+        if (_sectionOffsets[sect_idx] <= offset)
             continue;
         break;
     }
@@ -244,6 +249,12 @@ const String &RuntimeScript::GetSectionOrScriptName(int32_t offset) const
 {
     const auto &s = GetSectionName(offset);
     return s.IsEmpty() ? GetScriptName() : s;
+}
+
+RuntimeScript::ResolvedExport RuntimeScript::GetResolvedExport(const String &symname) const
+{
+    uint32_t exp_index = _exportLookup.GetIndexOfAny(symname);
+    return (exp_index < UINT32_MAX) ? _resolvedExports[exp_index] : ResolvedExport();
 }
 
 RuntimeScriptValue RuntimeScript::GetSymbolAddress(const String &symname) const

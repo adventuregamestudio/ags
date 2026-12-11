@@ -85,6 +85,8 @@ std::map<AGS::TypeQualifier, AGS::Symbol> const &AGS::TypeQualifierSet::TQToSymb
         { TQ::kStatic,          kKW_Static, },
         { TQ::kInternalstring,  kKW_Internalstring, },
         { TQ::kWriteprotected,  kKW_Writeprotected, },
+        { TQ::kOverridable,     kKW_Overridable, },
+        { TQ::kOverride,        kKW_Override, },
     };
 
     return tq2sym;
@@ -109,8 +111,24 @@ AGS::TypeQualifierSet AGS::TypeQualifierSet::WithouttVarFuncDefQualifiers()
         ret[TQ::kProtected] =
         ret[TQ::kReadonly] =
         ret[TQ::kStatic] =
-        ret[TQ::kWriteprotected] = false;
+        ret[TQ::kWriteprotected] =
+        ret[TQ::kOverridable] =
+        ret[TQ::kOverride] =
+            false;
     return ret;
+}
+
+const char *AGS::SymbolTableEntry::GetSymbolHint() const
+{
+    if (AttributeD) return "attribute";
+    if (ConstantD) return "constant";
+    if (DelimeterD) return "delimeter";
+    if (FunctionD) return "function";
+    if (LiteralD) return "literal";
+    if (OperatorD) return "operator";
+    if (VariableD) return "variable";
+    if (VartypeD) return "type";
+    return "?";
 }
 
 void AGS::SymbolTableEntry::Clear()
@@ -326,11 +344,10 @@ AGS::SymbolTable::SymbolTable()
     AddAssign(kKW_AssignShiftRight, ">>=", 120, SCMD_SHIFTRIGHT);
 
     // other keywords and symbols
-    AddKeyword(kKW_Dot, ".");
-    AddKeyword(kKW_This, "this");
-    MakeEntryVariable(kKW_This);
     AddKeyword(kKW_Attribute, "attribute");
     AddKeyword(kKW_Autoptr, "autoptr");
+    AddKeyword(kKW_Base, "base");
+    MakeEntryVariable(kKW_Base);
     AddKeyword(kKW_Break, "break");
     AddKeyword(kKW_Builtin, "builtin");
     AddKeyword(kKW_Case, "case");
@@ -340,6 +357,8 @@ AGS::SymbolTable::SymbolTable()
     AddKeyword(kKW_Continue, "continue");
     AddKeyword(kKW_Default, "default");
     AddKeyword(kKW_Do, "do");
+    AddKeyword(kKW_Dot, ".");
+    AddKeyword(kKW_DotDotDot, "...");
     AddKeyword(kKW_Else, "else");
     AddKeyword(kKW_Enum, "enum");
     AddKeyword(kKW_Export, "export");
@@ -359,6 +378,8 @@ AGS::SymbolTable::SymbolTable()
     entries[kKW_Null].LiteralD->Vartype = kKW_Null;
     entries[kKW_Null].LiteralD->Value = 0u;
     AddKeyword(kKW_OnePastLongMax, "2147483648");
+    AddKeyword(kKW_Overridable, "overridable");
+    AddKeyword(kKW_Override, "override");
     AddKeyword(kKW_Protected, "protected");
     AddKeyword(kKW_Readonly, "readonly");
     AddKeyword(kKW_Return, "return");
@@ -367,7 +388,8 @@ AGS::SymbolTable::SymbolTable()
     AddKeyword(kKW_Static, "static");
     AddKeyword(kKW_Struct, "struct");
     AddKeyword(kKW_Switch, "switch");
-    AddKeyword(kKW_DotDotDot, "...");
+    AddKeyword(kKW_This, "this");
+    MakeEntryVariable(kKW_This);
     AddKeyword(kKW_While, "while");
     AddKeyword(kKW_Writeprotected, "writeprotected");
 
@@ -784,6 +806,18 @@ AGS::Symbol AGS::SymbolTable::FindStructComponent(Symbol strct, Symbol const com
     return kKW_NoSymbol;
 }
 
+AGS::Symbol AGS::SymbolTable::FindStructUnqualifiedComponentName(Symbol strct, Symbol qualified_component)
+{
+    if (!IsVartype(strct) || !entries.at(strct).VartypeD->Flags[VTF::kStruct])
+        return kKW_NoSymbol; // not a struct
+
+    auto const &components = entries.at(strct).VartypeD->Components;
+    for (auto components_it = components.begin(); components_it != components.end(); components_it++)
+        if (qualified_component == components_it->second)
+            return components_it->first;
+    return kKW_NoSymbol;
+}
+
 AGS::Symbol AGS::SymbolTable::FindConstructorOfTypeOrParent(Symbol strct) const
 {
     if (!IsVartype(strct) || !entries.at(strct).VartypeD->Flags[VTF::kStruct])
@@ -797,6 +831,25 @@ AGS::Symbol AGS::SymbolTable::FindConstructorOfTypeOrParent(Symbol strct) const
         strct = entries.at(strct).VartypeD->Parent;
     }
     return kKW_NoSymbol;
+}
+
+AGS::Symbol AGS::SymbolTable::FindTopmostStructWithComponent(Symbol strct, Symbol unqualified_component)
+{
+    if (!IsVartype(strct) || !entries.at(strct).VartypeD->Flags[VTF::kStruct])
+        return kKW_NoSymbol; // not a struct
+
+    // Check for the component of same name, going up the hierarchy,
+    // remember the topmost component found.
+    Symbol topmost = kKW_NoSymbol;
+    while (strct)
+    {
+        const auto &sym = entries.at(strct);
+        const auto it_found = sym.VartypeD->Components.find(unqualified_component);
+        if (it_found != sym.VartypeD->Components.end())
+            topmost = strct;
+        strct = entries.at(strct).VartypeD->Parent;
+    }
+    return topmost;
 }
 
 AGS::Vartype AGS::SymbolTable::GetBaseVartypeIfDynptr(AGS::Vartype vartype) const

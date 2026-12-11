@@ -1229,3 +1229,86 @@ TEST_F(Compile2, Unexpected_Undefined) {
     EXPECT_NE(std::string::npos, err_msg.find("ndeclared"));
     ASSERT_EQ(9, mh.GetError().Lineno);
 }
+
+TEST_F(Compile2, BaseAccess) {
+
+    // Cannot use 'base' in a non-struct's function
+    char const *inpl = R"%&/(
+        void Func()
+        {
+            base.BaseFunc();
+        }
+        )%&/";
+
+    int compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    std::string err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("'base' is only legal in a function of a struct, that extends a parent struct"));
+    mh.Clear();
+
+    // Cannot use 'base' if a struct does not have a parent
+    inpl = R"%&/(
+        struct A
+        {
+            import void Func();
+        };
+
+        void A::Func()
+        {
+            base.BaseFunc();
+        }
+        )%&/";
+
+    compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("'base' is only legal in a function of a struct, that extends a parent struct"));
+    mh.Clear();
+
+    // Cannot use 'base' in a static function
+    inpl = R"%&/(
+        struct A
+        {
+            import void FuncA();
+        };
+
+        struct B extends A
+        {
+            import static void FuncB();
+        };
+
+        static void B::FuncB()
+        {
+            base.FuncA();
+        }
+        )%&/";
+
+    compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STRNE("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    EXPECT_NE(std::string::npos, err_msg.find("'base' is only legal in a non-static function"));
+    mh.Clear();
+
+    // Valid use of 'base'
+    inpl = R"%&/(
+        struct A
+        {
+            import void FuncA();
+        };
+
+        struct B extends A
+        {
+            import void FuncB();
+        };
+
+        void B::FuncB()
+        {
+            base.FuncA();
+        }
+        )%&/";
+
+    compile_result = cc_compile(inpl, kNoOptions, scrip, mh);
+    err_msg = mh.GetError().Message;
+    ASSERT_STREQ("Ok", mh.HasError() ? err_msg.c_str() : "Ok");
+    mh.Clear();
+}

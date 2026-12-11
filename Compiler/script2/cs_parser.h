@@ -288,6 +288,7 @@ private:
         bool LocalNonParameter = true;
         bool SideEffects = false;
         bool Modifiable = false;
+        bool DirectCall = false; // suppress virtual function qualifier
 
         EvaluationResult() = default;
     };
@@ -502,10 +503,13 @@ private:
     // Process a function parameter list
     void ParseFuncdecl_Parameters(Symbol funcsym, bool body_follows);
 
+    // Process a virtual function of a struct
+    void ParseFuncdecl_VirtualInheritance(TypeQualifierSet tqs, Symbol struct_of_func, Symbol name_of_func, bool body_follows);
+
     void ParseFuncdecl_MasterData2Sym(TypeQualifierSet tqs, Vartype return_vartype, Symbol struct_of_func, Symbol name_of_func, bool body_follows);
 
     // There was a forward declaration -- check that the real declaration matches it
-    void ParseFuncdecl_CheckAndAddKnownInfo(Symbol name_of_func, SymbolTableEntry::FunctionDesc *known_info, size_t known_declared, bool body_follows);
+    void ParseFuncdecl_CheckAndAddKnownInfo(Symbol name_of_func, const SymbolTableEntry::FunctionDesc *known_info, size_t known_declared, bool body_follows);
 
     // Enter the function in the 'imports[]' or 'functions[]' array of '_script'; get its index   
     void ParseFuncdecl_EnterAsImportOrFunc(Symbol name_of_func, bool body_follows, bool func_is_import, size_t params_count, CodeLoc &function_soffs);
@@ -552,7 +556,9 @@ private:
     void EvaluationResultToAx(EvaluationResult &eres);
 
     // We are processing a function call. Emit the actual function call
-    void AccessData_FunctionCall_EmitCall(Symbol name_of_func, size_t args_count, bool func_is_import);
+    // func_is_import tells whether to do farcall to another script / engine (as opposed to the same script call);
+    // direct_call tells whether to ignore the "virtual" qualifier of the function and do regular call
+    void AccessData_FunctionCall_EmitCall(Symbol name_of_func, size_t args_count, bool func_is_import, bool direct_call);
 
     // Generate Length attribute for the parsed dynarray type 
     // and add it to the symbol table
@@ -690,7 +696,7 @@ private:
     Symbol ConstructAttributeFuncName(Symbol attribsym, bool is_setter, bool is_indexed);
 
     // We call the getter or setter of an attribute
-    void AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype);
+    void AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype, const EvaluationResult &eres);
 
     // Memory location contains a pointer to another address. Get that address.
     void AccessData_Dereference(EvaluationResult &eres);
@@ -704,7 +710,11 @@ private:
     
     void AccessData_Variable(VariableAccess access_type, SrcList &expression, EvaluationResult &eres);
 
+    // Access struct's parent data using 'base' pseudo-variable
+    void AccessData_Base(EvaluationResult &eres);
+    // Access struct's data using 'this' pseudo-variable
     void AccessData_This(EvaluationResult &eres);
+    void AccessData_ThisImpl(EvaluationResult &eres, Symbol this_symbol);
 
     void AccessData_StructVartype(Vartype vartype, EvaluationResult &eres);
 
@@ -723,9 +733,10 @@ private:
     void AccessData_SubsequentClause(VariableAccess access_type, bool access_via_this, SrcList &expression, EvaluationResult &eres);
 
     // Find the component of a struct in the struct or in the ancestors of the struct
-    // and return the name of the struct (!) that the component is defined in
+    // and return the name of the struct (!) that the component is defined in;
+    // optionally fills the fully qualified name of that struct's component.
     // Return kKW_NoSymbol if such a struct doesn't exist 
-    Symbol FindStructOfComponent(Vartype strct, Symbol unqualified_component);
+    Symbol FindStructOfComponent(Vartype strct, Symbol unqualified_component, Symbol *strct_component = nullptr);
 
     // Find the component of a struct in the struct or in the ancestors of the struct
     // and return the name of the component(!), qualified by the struct that the component was defined in
@@ -859,6 +870,12 @@ private:
     // We're in a struct declaration. Parse an attribute declaration.
     void ParseStruct_Attribute(TypeQualifierSet tqs, Symbol stname);
 
+    // Checks that the attribute matches a known info.
+    // Currently used for attribute overrides (virtual attributes).
+    void ParseAttribute_CheckKnownInfo(Symbol const name_of_attrib, const SymbolTableEntry::AttributeDesc *known_info, size_t known_declared);
+    // Checks that the overriding attribute matches an overridable parent
+    void ParseAttribute_CheckMatchOverridable(Symbol const name_of_attribute);
+
     // We're inside a struct decl, processing a member variable
     void ParseStruct_VariableDefn(TypeQualifierSet tqs, Vartype vartype, Symbol stname, Symbol vname);
     
@@ -868,6 +885,9 @@ private:
     // We have accepted something like 'struct foo extends bar { const int'.
     // We're waiting for the name of the member.
     void ParseStruct_VariableOrFunctionDefn(Symbol name_of_struct, TypeQualifierSet tqs, Vartype vartype);
+    // Checks if the struct's member must override or cannot override the parent struct's member (function or attribute).
+    void ParseStruct_CheckOverrideMember(Symbol name_of_struct, Symbol unqualified_component,
+        const TypeQualifierSet &tqs, bool is_function, bool is_attribute);
 
     void ParseStruct_CheckComponentVartype(Symbol stname, Vartype vartype);
 

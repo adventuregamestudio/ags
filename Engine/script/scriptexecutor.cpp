@@ -382,7 +382,8 @@ String ScriptExecutor::FormatCallStack(uint32_t max_lines) const
     String callstack;
     callstack.Append("in the active script:\n");
     callstack.Append(::FormatCallStack(ScriptExecPosition(_current, _pc, _lineNumber), _callstack, max_lines));
-    callstack.Append("in the waiting script:\n");
+    if (!_threadStack.empty())
+        callstack.Append("in the waiting script:\n");
 
     const ScriptThread *last_thread = nullptr;
     for (auto thread = _threadStack.crbegin(); thread != _threadStack.crend(); ++thread)

@@ -53,6 +53,7 @@ enum CutsceneSkipStyle
 
 void Game_StopAudio(int audioType);
 int  Game_IsAudioPlaying(int audioType);
+void Game_SetAudioTypeCrossfadeSpeed(int audioType, int speed);
 void Game_SetAudioTypeSpeechVolumeDrop(int audioType, int volumeDrop);
 void Game_SetAudioTypeVolume(int audioType, int volume, int changeType);
 

@@ -441,6 +441,11 @@ inline const char *ScriptVSprintf(std::vector<char> &buf, const char *format, va
     RET_CLASS* ret_obj = (RET_CLASS*)FUNCTION((P1CLASS*)params[0].Ptr, params[1].IValue); \
     return RuntimeScriptValue().SetScriptObject(ret_obj, ret_obj)
 
+#define API_SCALL_OBJAUTO_POBJ_PINT_PBOOL(RET_CLASS, FUNCTION, P1CLASS) \
+    ASSERT_PARAM_COUNT(FUNCTION, 3); \
+    RET_CLASS* ret_obj = (RET_CLASS*)FUNCTION((P1CLASS*)params[0].Ptr, params[1].IValue, params[2].GetAsBool()); \
+    return RuntimeScriptValue().SetScriptObject(ret_obj, ret_obj)
+
 #define API_SCALL_OBJAUTO_POBJ_PINT2(RET_CLASS, FUNCTION, P1CLASS) \
     ASSERT_PARAM_COUNT(FUNCTION, 3); \
     RET_CLASS* ret_obj = (RET_CLASS*)FUNCTION((P1CLASS*)params[0].Ptr, params[1].IValue, params[2].IValue); \
@@ -756,6 +761,11 @@ inline const char *ScriptVSprintf(std::vector<char> &buf, const char *format, va
 #define API_OBJCALL_OBJAUTO_PINT2(CLASS, RET_CLASS, METHOD) \
     ASSERT_OBJ_PARAM_COUNT(METHOD, 2); \
     RET_CLASS* ret_obj = METHOD((CLASS*)self, params[0].IValue, params[1].IValue); \
+    return RuntimeScriptValue().SetScriptObject(ret_obj, ret_obj)
+
+#define API_OBJCALL_OBJAUTO_PINT3(CLASS, RET_CLASS, METHOD) \
+    ASSERT_OBJ_PARAM_COUNT(METHOD, 3); \
+    RET_CLASS* ret_obj = METHOD((CLASS*)self, params[0].IValue, params[1].IValue, params[2].IValue); \
     return RuntimeScriptValue().SetScriptObject(ret_obj, ret_obj)
 
 #define API_OBJCALL_OBJAUTO_PINT2_PBOOL(CLASS, RET_CLASS, METHOD) \

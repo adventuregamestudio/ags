@@ -210,7 +210,8 @@ enum ScriptAPIVersion
     kScriptAPI_v400_18 = 4000018,
     kScriptAPI_v400_24 = 4000024,
     kScriptAPI_v400_33 = 4000033,
-    kScriptAPI_Current = kScriptAPI_v400_33
+    kScriptAPI_v400_34 = 4000034,
+    kScriptAPI_Current = kScriptAPI_v400_34
 };
 
 const char *GetScriptAPIName(ScriptAPIVersion v);
@@ -354,7 +355,8 @@ enum GameStateSvgVersion
     kGSSvgVersion_400_27    = 4000027, // 32-bit inventory cursor hotspot colors
     kGSSvgVersion_400_29    = 4000029, // rotation pivot
     kGSSvgVersion_400_33    = 4000033, // sync with kGSSvgVersion_363_13
-    kGSSvgVersion_Current   = kGSSvgVersion_400_33
+    kGSSvgVersion_400_34    = 4000034, // deprecated music queue
+    kGSSvgVersion_Current   = kGSSvgVersion_400_34
 };
 
 #endif // __AGS_CN_AC__GAMESTRUCTDEFINES_H

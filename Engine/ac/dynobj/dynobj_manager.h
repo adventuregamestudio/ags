@@ -75,6 +75,19 @@ int ccReplaceObjectHandle(int32_t old_handle, int32_t new_handle);
 // increments new handle's reference count. Returns new handle.
 int ccReplaceObjectHandle(int32_t old_handle, void *new_address);
 
+// For CCDynamicAutoObjectRef types: increments object's reference count and assigns ref ID,
+// returns handle's reference.
+int ccAddAutoRefObjectReference(int handle, int ref_id);
+// For CCDynamicAutoObjectRef types: invalidates the object (assigns invalid ref ID),
+// decrements handle's reference count, returns 0.
+int ccRemoveAutoRefObjectHandle(int handle);
+// For CCDynamicAutoObjectRef types:
+// replaces one handle with another using same rules as a smart pointer:
+// tests handles for equality, decrements old handle's reference count and
+// invalidates the object, increments new handle's reference count and assigns ref ID.
+// Returns new handle.
+int ccReplaceAutoRefObjectHandle(int32_t old_handle, int32_t new_handle, int ref_id);
+
 typedef std::function<void(int handle, IScriptObject *obj)> PfnProcessManagedObject;
 // Iterates all managed objects identified by their Type ID, and runs a callback for each of them
 void ccTraverseManagedObjects(const AGS::Common::String &type, PfnProcessManagedObject proc);

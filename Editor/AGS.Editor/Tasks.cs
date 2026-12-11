@@ -1132,7 +1132,7 @@ namespace AGS.Editor
 
         private void AppendAudioClipTypesToHeader(StringBuilder sb, IList<AGS.Types.AudioClipType> clipTypes)
         {
-            sb.AppendLine("enum AudioType {");
+            sb.AppendLine("enum AudioTypeID {");
             bool firstType = true;
             foreach (AGS.Types.AudioClipType clipType in clipTypes)
             {

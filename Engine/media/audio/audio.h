@@ -24,46 +24,74 @@
 #include "util/string.h"
 #include "util/time_util.h"
 
-class AudioChans
-{
-public:
-    // Gets a clip from the channel
-    static SoundClip *GetChannel(int index);
-    // Gets a clip from the channel but only if it's in playback state
-    static SoundClip *GetChannelIfPlaying(int index);
-    // Assign new clip to the channel
-    static SoundClip *SetChannel(int index, std::unique_ptr<SoundClip> &&clip);
-    // Move clip from one channel to another, clearing the first channel
-    static SoundClip *MoveChannel(int to, int from);
-    // Deletes any clip and frees the channel
-    static void       DeleteClipOnChannel(int index);
-
-    // Tells if channel has got a clip; does not care about its state
-    static inline bool ChannelHasClip(int index) { return GetChannel(index) != nullptr; }
-    // Tells if channel has got a clip and clip is in playback state
-    static inline bool ChannelIsPlaying(int index) { return GetChannelIfPlaying(index) != nullptr; }
-
-private:
-    AudioChans() = delete;
-    ~AudioChans() = delete;
-};
-
 // Helper struct, pairing audio clip and play start setting overrides
 struct AudioPlaySetup
 {
     const ScriptAudioClip *Clip = nullptr;
     int AudioType = AUDIOTYPE_UNDEFINED;
+    int AudioChannel = -1;
+    int AudioPlaybackID = -1;
 
     AudioPlaySetup() = default;
-    AudioPlaySetup(const ScriptAudioClip *clip)
+    explicit AudioPlaySetup(const ScriptAudioClip *clip)
         : Clip(clip), AudioType(clip ? clip->type : AUDIOTYPE_UNDEFINED) {}
     AudioPlaySetup(const ScriptAudioClip *clip, int audio_type)
         : Clip(clip), AudioType(audio_type) {}
+    AudioPlaySetup(const ScriptAudioClip *clip, int audio_type, int audio_chan, int audio_playid = -1)
+        : Clip(clip), AudioType(audio_type), AudioChannel(audio_chan), AudioPlaybackID(audio_playid) {}
 };
 
+namespace AudioPlays
+{
+    // Adds a clip to the list of active playbacks; optionally specifies exact playback slot
+    std::shared_ptr<SoundClip> AddPlayback(std::unique_ptr<SoundClip> &&clip, int playback_id = -1);
+    // Adds a clip to the list of active playbacks,
+    // and immediately puts it on the given channel; optionally specifies exact playback slot
+    std::shared_ptr<SoundClip> AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id, int playback_id = -1);
+    // Adds a clip to the queue of playbacks; optionally specifies exact playback slot
+    std::shared_ptr<SoundClip> AddPlaybackToQueue(std::unique_ptr<SoundClip> &&clip, int playback_id = -1);
+    // Gets a clip of this playback index
+    std::shared_ptr<SoundClip> GetPlayback(int playback_id);
+    // Provides a list of active playbacks, which are placed on channels
+    const std::vector<std::shared_ptr<SoundClip>> &GetActivePlays();
+    // Provides a list of scheduled playbacks, which wait till be started on a channel
+    const std::vector<std::shared_ptr<SoundClip>> &GetQueue();
+    // Moves the queued playback item to the respective channel
+    void MoveQueuedPlaybackToChannel(size_t queue_index, int chan_id);
+    // Removes a clip from the list of active playbacks.
+    // This also invalidates the connected AudioPlayback script object, if one was created.
+    void RemovePlayback(int playback_id);
+    // Removes all playbacks, both active and queued.
+    void RemoveAllPlaybacks();
+    // Creates and registers an empty (stub) script audio playback object.
+    // This is useful if you want to return a non-working playback to script in case of failure.
+    ScriptAudioPlayback *CreateEmptyScriptPlayback();
+}
 
-void        calculate_reserved_channel_count();
-int         get_playback_start_volume(const AudioPlaySetup &aplay);
+namespace AudioChans
+{
+    // Gets a clip from the channel
+    std::shared_ptr<SoundClip> GetAtChannel(int index);
+    // Gets a clip from the channel but only if it's in playback state
+    std::shared_ptr<SoundClip> GetAtChannelIfPlaying(int index);
+    // Gets playback index from channel's index, or -1 if there's no playback
+    int GetPlaybackIDFromChan(int index);
+    // Gets channel index from playback's index, or -1 if playback is not on channel
+    int GetChannelIDFromPlayback(int index);
+    // Assign new clip to the channel
+    void SetToChannel(int index, std::shared_ptr<SoundClip> &clip);
+    // Move clip from one channel to another, clearing the first channel
+    std::shared_ptr<SoundClip> MoveChannel(int to, int from);
+    // Deletes any clip and frees the channel
+    void DeleteClipOnChannel(int index);
+
+    // Tells if channel has got a clip; does not care about its state
+    inline bool ChannelHasClip(int index) { return GetAtChannel(index) != nullptr; }
+    // Tells if channel has got a clip and clip is in playback state
+    inline bool ChannelIsPlaying(int index) { return GetAtChannelIfPlaying(index) != nullptr; }
+};
+
+void        init_game_audio();
 void        start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &aplay);
 void        stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel = -1, const AudioPlaySetup &aplay = {});
 // Loads sound data, specified by the script's AudioClip object, returns initialized SoundClip playback instance
@@ -71,33 +99,31 @@ std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, boo
 // Loads sound data, specified by the AudioPlaySetup config, returns initialized SoundClip playback instance
 std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool repeat);
 // Loads sound data from the asset file, returns initialized SoundClip playback instance
-std::unique_ptr<SoundClip> load_sound_clip(const AGS::Common::String &filename, uint8_t bundleType, bool repeat);
+std::unique_ptr<SoundClip> load_sound_clip(const AGS::Common::String &filename, AudioClipBundle bundleType, bool repeat);
 void        remove_clips_of_type_from_queue(int audioType);
-void        update_queued_clips_volume(int audioType, int new_vol);
-// Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
-void        update_volume_drop_if_voiceover();
 // Loads sound, specified by the script's AudioClip object, selects playback settings
 // based on the clip's audio type, looks up for the free channel to begin playback in.
 // If there's no suitable channel then optionally adds the clip into the queue,
 // otherwise fails.
-ScriptAudioChannel* play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
+std::shared_ptr<SoundClip> play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
 // Loads sound, specified by the AudioPlaySetup config, selects playback settings
 // based on the clip's audio type, looks up for the free channel to begin playback in.
 // If there's no suitable channel then optionally adds the clip into the queue,
 // otherwise fails.
-ScriptAudioChannel *play_audio_clip(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
+std::shared_ptr<SoundClip> play_audio_clip(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset = 0, bool queueIfNoChannel = false);
 // Loads sound, specified by the audio clip's index, selects playback settings
 // based on the clip's audio type, looks up for the free channel to begin playback in.
 // If there's no suitable channel then fails.
-ScriptAudioChannel* play_audio_clip_by_index(int audioClipIndex);
+std::shared_ptr<SoundClip> play_audio_clip_by_index(int audioClipIndex);
 // Loads sound, specified by the script's AudioClip object, and begins playback on the given channel.
 // Optionally provides a already loaded SoundClip object, in which case ScriptAudioClip is used only
 // for the reference.
-ScriptAudioChannel *play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
+std::shared_ptr<SoundClip> play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, bool repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
 // Loads sound, specified by the AudioPlaySetup config, and begins playback on the given channel.
 // Optionally provides a already loaded SoundClip object, in which case AudioPlaySetup is used only
 // for the reference.
-ScriptAudioChannel *play_audio_clip_direct(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
+std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int priority, bool repeat, int fromOffset = 0, std::unique_ptr<SoundClip> &&soundfx = nullptr);
+
 void        stop_and_destroy_channel (int chid);
 
 //=============================================================================
@@ -106,19 +132,25 @@ int         get_volume_adjusted_for_distance(int volume, int sndX, int sndY, int
 void        update_directional_sound_vol();
 // Tells if the audio type is allowed to play with regards to current sound config
 bool        is_audiotype_allowed_to_play(AudioFileType type);
-// Loads sound data referenced by audio clip item, and starts playback;
-// returns NULL on failure
-std::unique_ptr<SoundClip> load_sound_and_play(const ScriptAudioClip *aclip, bool repeat);
 void        stop_all_sound_and_music();
 void        shutdown_sound();
 
 //=============================================================================
 
-// add/remove the volume drop to the audio channels while speech is playing
-void        apply_volume_drop_modifier(bool applyModifier);
-// syncs logical audio channels with the audio backend state
+// Add/remove the volume drop to the audio types while speech is playing
+void        apply_volume_drop_modifier(int audio_type, bool apply_drop);
+// Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
+void        update_volume_drop_if_voiceover(int audio_type);
+// Apply audio type volume modifier to all its active playbacks;
+// passing AUDIOTYPE_UNDEFINED will update all playbacks regardless of type
+void        update_audio_playback_volume(int audio_type = AUDIOTYPE_UNDEFINED);
+// Apply audio type volume modifier to all queued playbacks;
+// passing AUDIOTYPE_UNDEFINED will update all playbacks regardless of type
+void        update_audio_queue_volume(int audio_type = AUDIOTYPE_UNDEFINED);
+
+// Syncs logical audio channels with the audio backend state
 void        sync_audio_playback();
-void        update_audio_system_on_game_loop ();
+void        update_audio_system_on_game_loop();
 
 extern void cancel_scheduled_music_update();
 extern void schedule_music_update_at(AGS::Engine::Clock::time_point);

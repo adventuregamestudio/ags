@@ -11,33 +11,30 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-#include "ac/dynobj/cc_gui.h"
-#include <vector>
-#include "ac/dynobj/scriptobjects.h"
+#include "ac/dynobj/cc_dynamicautoobjectref.h"
 #include "ac/dynobj/dynobj_manager.h"
 #include "util/stream.h"
 
 using namespace AGS::Common;
-extern std::vector<int> StaticGUIArray;
 
-extern std::vector<ScriptGUI> scrGui;
-
-// return the type name of the object
-const char *CCGUI::GetType() {
-    return "GUI";
-}
-
-size_t CCGUI::CalcSerializeSize(const void* /*address*/)
+int CCDynamicAutoObjectRef::Dispose(void *address, bool force)
 {
-    return sizeof(int32_t);
+    delete this;
+    return 1;
 }
 
-void CCGUI::Serialize(const void *address, Stream *out) {
-    const ScriptGUI *shh = static_cast<const ScriptGUI*>(address);
-    out->WriteInt32(shh->id);
+size_t CCDynamicAutoObjectRef::CalcSerializeSize(const void* /*address*/)
+{
+    return sizeof(int32_t); // always a int32 (object's numeric ID)
 }
 
-void CCGUI::Unserialize(int index, Stream *in, size_t /*data_sz*/) {
-    int num = in->ReadInt32();
-    StaticGUIArray[num] = ccRegisterUnserializedPersistentObject(index, &scrGui[num], this);
+void CCDynamicAutoObjectRef::Serialize(const void *address, Stream *out)
+{
+    out->WriteInt32(_objID);
+}
+
+void CCDynamicAutoObjectRef::Unserialize(int index, Stream *in, size_t /*data_sz*/)
+{
+    _objID = in->ReadInt32();
+    ccRegisterUnserializedObject(index, this, this);
 }

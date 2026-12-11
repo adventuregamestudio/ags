@@ -43,9 +43,9 @@ void SetSpeechVolume(int newvol) {
     if ((newvol<0) || (newvol>255))
         quit("!SetSpeechVolume: invalid volume - must be from 0-255");
 
-    auto* ch = AudioChans::GetChannel(SCHAN_SPEECH);
+    auto ch = AudioChans::GetAtChannel(SCHAN_SPEECH);
     if (ch)
-        ch->set_volume255(newvol);
+        ch->SetVolume255(newvol);
     play.speech_volume = newvol;
 }
 
@@ -112,21 +112,17 @@ static bool play_voice_clip_on_channel(const String &voice_name)
     if (!apath)
         return false;
 
-    std::unique_ptr<SoundClip> voice_clip(load_sound_clip(apath, "", false));
-    if (voice_clip != nullptr) {
-        voice_clip->fileName = apath.Name;
-        voice_clip->bundlingType = kAudioBundle_SpeechVox;
-        voice_clip->set_volume255(play.speech_volume);
-        if (!voice_clip->play())
-            voice_clip.reset();
-    }
+    auto voice_clip = load_sound_clip(apath, "", false);
+    if (voice_clip != nullptr)
+        voice_clip->SetClipInfo(-1, AUDIOTYPE_SPEECH, apath.Name, kAudioBundle_SpeechVox);
 
-    if (!voice_clip) {
+    if (!voice_clip || !voice_clip->Play()) {
         debug_script_warn("Speech load failure: '%s'", voice_name.GetCStr());
         return false;
     }
 
-    AudioChans::SetChannel(SCHAN_SPEECH, std::move(voice_clip));
+    voice_clip->SetVolumeFactor(play.speech_volume); // play.speech_volume is in 255-based units
+    AudioPlays::AddPlaybackToChannel(std::move(voice_clip), SCHAN_SPEECH);
     return true;
 }
 
@@ -143,7 +139,7 @@ static bool play_voice_clip_impl(const String &voice_name, bool as_speech, bool 
     play.speech_voice_blocking = is_blocking;
 
     cancel_scheduled_music_update();
-    apply_volume_drop_modifier(true);
+    apply_volume_drop_modifier(AUDIOTYPE_UNDEFINED, true);
     return true;
 }
 
@@ -204,7 +200,7 @@ bool play_voice_nonblocking(int charid, int sndid, bool as_speech)
     return play_voice_clip_impl(voice_file, as_speech, false);
 }
 
-const ScriptAudioChannel *play_voice_clip_as_type(int charid, int sndid, int type, int chan, int priority, int repeat)
+std::shared_ptr<SoundClip> play_voice_clip_as_type(int charid, int sndid, int type, int chan, int priority, int repeat)
 {
     // don't play voice if we're skipping a cutscene
     if (!play.ShouldPlayVoiceSpeechNonBlocking())
@@ -219,7 +215,7 @@ const ScriptAudioChannel *play_voice_clip_as_type(int charid, int sndid, int typ
     sc_clip.fileName = apath.Name;
     sc_clip.fileType = ScriptAudioClip::GetAudioFileTypeFromExt(Path::GetFileExtension(apath.Name).GetCStr());
     sc_clip.bundlingType = kAudioBundle_SpeechVox;
-    return play_audio_clip(AudioPlaySetup(&sc_clip, type), chan, priority, repeat, 0, false);
+    return play_audio_clip(AudioPlaySetup(&sc_clip, type, chan), priority, repeat);
 }
 
 void stop_voice_speech()

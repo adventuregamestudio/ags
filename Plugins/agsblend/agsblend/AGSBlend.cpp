@@ -841,7 +841,7 @@ int DrawAlpha(int destination, int sprite, int x, int y, int trans)
             destx = xcount + x;
             desty = ycount + y;
                        
-            srca =  (geta32(srclongbuffer[ycount][xcount])) * trans / 100;
+            srca =  geta32(srclongbuffer[ycount][xcount]) * trans / 100;
             
             if (srca != 0) {
                      

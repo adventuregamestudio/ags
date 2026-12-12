@@ -126,7 +126,7 @@ void CharacterInfo::ReadFromFile(Stream *in, GameDataVersion data_ver)
     // Only treat "on" as a visible flag, otherwise it breaks game logic
     // when reading older games (i.e. to make character visible you must turn
     // both enabled and visible properties).
-    flags |= (CHF_VISIBLE) * on;
+    flags |= CHF_VISIBLE * on;
     in->ReadInt8(); // alignment padding to int32
 }
 
@@ -270,7 +270,7 @@ void CharacterInfo::ReadFromSavegame(Stream *in, LegacyFields &old_fields, Chara
     {
         uint8_t on = in->ReadInt8(); // old enabled + visible flag
         // Only treat "on" as visible and make characters from old saves all enabled
-        flags |= CHF_ENABLED | (CHF_VISIBLE) * on;
+        flags |= CHF_ENABLED | CHF_VISIBLE * on;
     }
 
     if ((save_ver >= kCharSvgVersion_36304) && (save_ver < kCharSvgVersion_400) ||

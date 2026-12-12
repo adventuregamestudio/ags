@@ -104,7 +104,7 @@ void ReadRoomObjectBase(RoomObjectInfo &obj, Stream *in)
     // Only treat "on" as a visible flag, otherwise it breaks game logic
     // when reading older rooms (i.e. to make object visible you must turn
     // both enabled and visible properties).
-    obj.Flags |= (OBJF_VISIBLE) * on;
+    obj.Flags |= OBJF_VISIBLE * on;
 }
 
 // Write base room object's fields

@@ -1,0 +1,76 @@
+# C/C++ formatting rules for AGS, after the coding conventions in the wiki:
+# https://github.com/adventuregamestudio/ags/wiki/AGS-Coding-Conventions-(Cpp)
+# Written for clang-format 19 (pip install clang-format==19.1.7); other versions format differently.
+# Third-party directories carry their own .clang-format with "DisableFormat: true".
+---
+Language: Cpp
+BasedOnStyle: LLVM
+Standard: c++11
+ColumnLimit: 120
+
+# Indentation: 4 spaces, no tabs; namespaces and case labels do not indent
+IndentWidth: 4
+TabWidth: 4
+UseTab: Never
+ContinuationIndentWidth: 4
+AccessModifierOffset: -4
+IndentCaseLabels: false
+NamespaceIndentation: None
+FixNamespaceComments: true
+CompactNamespaces: false
+
+# Braces on a line of their own; a statement after if/for/while or after a case label goes on the next line.
+# A short function stays on one line only inside a class
+BreakBeforeBraces: Allman
+AllowShortBlocksOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortFunctionsOnASingleLine: InlineOnly
+AllowShortCaseLabelsOnASingleLine: false
+AllowShortEnumsOnASingleLine: false
+AllowShortLambdasOnASingleLine: All
+
+# template<typename T> on its own line
+AlwaysBreakTemplateDeclarations: Yes
+SpaceAfterTemplateKeyword: false
+
+# Constructor initializers: one per line, with a leading ':' or ','
+BreakConstructorInitializers: BeforeComma
+PackConstructorInitializers: Never
+ConstructorInitializerIndentWidth: 4
+
+# Bitmap *ds; const String &name; int list[] = { 1, 2 }
+PointerAlignment: Right
+ReferenceAlignment: Pointer
+DerivePointerAlignment: false
+SpaceAfterCStyleCast: false
+SpaceBeforeParens: ControlStatements
+Cpp11BracedListStyle: false
+
+# A broken expression ends its line with the operator. What does not fit on a line continues on the next
+# one with a single indent, never in the column of an opening bracket or of an operand above
+BreakBeforeBinaryOperators: None
+AlignAfterOpenBracket: DontAlign
+AlignOperands: DontAlign
+AllowAllArgumentsOnNextLine: false
+AllowAllParametersOfDeclarationOnNextLine: false
+PenaltyIndentedWhitespace: 1
+BinPackArguments: true
+BinPackParameters: true
+
+# Macro values and trailing comments line up in columns; a comment line does not end a block of macros
+AlignConsecutiveMacros: AcrossComments
+AlignTrailingComments: true
+AlignEscapedNewlines: Left
+
+MaxEmptyLinesToKeep: 2
+KeepEmptyLinesAtTheStartOfBlocks: false
+InsertNewlineAtEOF: true
+
+# Only the layout changes: comments are not reflowed (that would mangle tables and diagrams),
+# string literals are not split, includes and using-declarations keep their order
+ReflowComments: false
+BreakStringLiterals: false
+SortIncludes: Never
+SortUsingDeclarations: false
+...

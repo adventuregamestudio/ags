@@ -168,8 +168,8 @@ ScriptShaderInstance *ShaderProgram_CreateInstance(ScriptShaderProgram *sc_shade
     return sc_shinst;
 }
 
-static void SetShaderConstant(IShaderInstance *shader_inst, const char *name, uint32_t size,
-                              float x, float y, float z, float w);
+static void SetShaderConstant(IShaderInstance *shader_inst, const char *name, uint32_t size, float x, float y, float z,
+    float w);
 static void SetShaderTexture(IShaderInstance *shader_inst, uint32_t index, int sprite);
 
 // Recreates a shader instance from existing ScriptShaderInstance object.
@@ -184,7 +184,7 @@ static bool RecreateShaderInstance(ScriptShaderInstance *sc_shinst)
         if (shader)
             shinst = gfxDriver->CreateShaderInstance(shader, sc_shinst->GetName());
     }
-    
+
     add_shader_instance(shinst, sc_shinst->GetID()); // NOTE: we allow to register a nullptr at the index
     if (!shinst)
         return false;
@@ -228,11 +228,11 @@ void RestoreShaders()
 
 ScriptShaderInstance *ShaderProgram_GetDefault(ScriptShaderProgram *shader_prg)
 {
-    return static_cast<ScriptShaderInstance*>(shader_prg->GetDefaultInstance());
+    return static_cast<ScriptShaderInstance *>(shader_prg->GetDefaultInstance());
 }
 
-static void SetShaderConstant(IShaderInstance *shader_inst, const char *name, uint32_t size,
-                              float x, float y, float z, float w)
+static void SetShaderConstant(IShaderInstance *shader_inst, const char *name, uint32_t size, float x, float y, float z,
+    float w)
 {
     const uint32_t const_index = shader_inst->GetShader()->GetConstantByName(name);
     if (const_index != UINT32_MAX)
@@ -240,11 +240,21 @@ static void SetShaderConstant(IShaderInstance *shader_inst, const char *name, ui
         // Pass new values to the graphics shader instance
         switch (size)
         {
-        case 1: shader_inst->SetShaderConstantF(const_index, x); break;
-        case 2: shader_inst->SetShaderConstantF2(const_index, x, y); break;
-        case 3: shader_inst->SetShaderConstantF3(const_index, x, y, z); break;
-        case 4: shader_inst->SetShaderConstantF4(const_index, x, y, z, w); break;
-        default: assert(false); break;
+        case 1:
+            shader_inst->SetShaderConstantF(const_index, x);
+            break;
+        case 2:
+            shader_inst->SetShaderConstantF2(const_index, x, y);
+            break;
+        case 3:
+            shader_inst->SetShaderConstantF3(const_index, x, y, z);
+            break;
+        case 4:
+            shader_inst->SetShaderConstantF4(const_index, x, y, z, w);
+            break;
+        default:
+            assert(false);
+            break;
         }
     }
 }
@@ -255,8 +265,8 @@ static void SetShaderTexture(IShaderInstance *shader_inst, uint32_t index, int s
     shader_inst->SetShaderSampler(index, tex);
 }
 
-void ShaderInstance_SetConstantFX(ScriptShaderInstance *sc_shinst, const char *name, uint32_t size,
-                                  float x = 0.f, float y = 0.f, float z = 0.f, float w = 0.f)
+void ShaderInstance_SetConstantFX(ScriptShaderInstance *sc_shinst, const char *name, uint32_t size, float x = 0.f,
+    float y = 0.f, float z = 0.f, float w = 0.f)
 {
     // Cache the constant and data in the script object;
     // do this regardless of whether such constant exists in the real shader or not.
@@ -316,7 +326,7 @@ void ShaderInstance_SetTexture(ScriptShaderInstance *sc_shinst, int index, int s
 
 ScriptShaderProgram *ShaderInstance_GetShader(ScriptShaderInstance *sc_shinst)
 {
-    return static_cast<ScriptShaderProgram*>(sc_shinst->GetScriptShader());
+    return static_cast<ScriptShaderProgram *>(sc_shinst->GetScriptShader());
 }
 
 RuntimeScriptValue Sc_ShaderProgram_CreateFromFile(const RuntimeScriptValue *params, int32_t param_count)
@@ -367,15 +377,15 @@ RuntimeScriptValue Sc_ShaderInstance_GetShader(void *self, const RuntimeScriptVa
 void RegisterShaderAPI()
 {
     ScFnRegister shader_api[] = {
-        { "ShaderProgram::CreateFromFile", API_FN_PAIR(ShaderProgram_CreateFromFile)},
-        { "ShaderProgram::CreateInstance", API_FN_PAIR(ShaderProgram_CreateInstance)},
-        { "ShaderProgram::get_Default",    API_FN_PAIR(ShaderProgram_GetDefault)},
-        { "ShaderInstance::SetConstantF",  API_FN_PAIR(ShaderInstance_SetConstantF)},
-        { "ShaderInstance::SetConstantF2", API_FN_PAIR(ShaderInstance_SetConstantF2)},
-        { "ShaderInstance::SetConstantF3", API_FN_PAIR(ShaderInstance_SetConstantF3)},
-        { "ShaderInstance::SetConstantF4", API_FN_PAIR(ShaderInstance_SetConstantF4)},
-        { "ShaderInstance::SetTexture",    API_FN_PAIR(ShaderInstance_SetTexture)},
-        { "ShaderInstance::get_Shader",    API_FN_PAIR(ShaderInstance_GetShader)},
+        { "ShaderProgram::CreateFromFile", API_FN_PAIR(ShaderProgram_CreateFromFile) },
+        { "ShaderProgram::CreateInstance", API_FN_PAIR(ShaderProgram_CreateInstance) },
+        { "ShaderProgram::get_Default", API_FN_PAIR(ShaderProgram_GetDefault) },
+        { "ShaderInstance::SetConstantF", API_FN_PAIR(ShaderInstance_SetConstantF) },
+        { "ShaderInstance::SetConstantF2", API_FN_PAIR(ShaderInstance_SetConstantF2) },
+        { "ShaderInstance::SetConstantF3", API_FN_PAIR(ShaderInstance_SetConstantF3) },
+        { "ShaderInstance::SetConstantF4", API_FN_PAIR(ShaderInstance_SetConstantF4) },
+        { "ShaderInstance::SetTexture", API_FN_PAIR(ShaderInstance_SetTexture) },
+        { "ShaderInstance::get_Shader", API_FN_PAIR(ShaderInstance_GetShader) },
     };
 
     ccAddExternalFunctions(shader_api);

@@ -27,9 +27,12 @@ static String GetMyErrorText(MyErrorCode code)
 {
     switch (code)
     {
-    case kMyErr_FileNotFound: return "File not found.";
-    case kMyErr_CorruptData: return "Data is corrupt.";
-    default: return "";
+    case kMyErr_FileNotFound:
+        return "File not found.";
+    case kMyErr_CorruptData:
+        return "Data is corrupt.";
+    default:
+        return "";
     }
 }
 

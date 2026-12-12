@@ -33,7 +33,7 @@ namespace DataUtil
 // The special tags of translation sources, TRS and PO
 //-----------------------------------------------------------------------------
 
-const char   OPTION_SEPARATOR = '=';
+const char OPTION_SEPARATOR = '=';
 const String GAMEID_TAG = "GameID";
 const String GAMENAME_TAG = "GameName";
 const String NORMAL_FONT_TAG = "NormalFont";
@@ -49,7 +49,7 @@ const String TAG_DIRECTION_LEFT = "LEFT";
 const String TAG_DIRECTION_RIGHT = "RIGHT";
 const String TAG_ON = "ON";
 const String TAG_OFF = "OFF";
-const char   ANNOTATE_SEPARATOR = ':';
+const char ANNOTATE_SEPARATOR = ':';
 const String ANNOTATE_PARSERWORD = "PARSERWORD";
 
 const String SECTION_TEXTPARSER = "Game Text Parser";
@@ -312,7 +312,7 @@ static void WriteFontOverrides(const Translation &tra, TextStreamWriter &sw, con
             else if (finfo.Outline >= 0)
                 font_line.AppendFmt("Outline=Font%d;", finfo.Outline);
         }
-        
+
         if (fields & kFontField_AutoOutlineStyle)
         {
             if (finfo.AutoOutlineStyle == FontInfo::kSquared)
@@ -457,7 +457,10 @@ struct TranslationEntry
 
     TranslationEntry() = default;
     TranslationEntry(const String &key, const String &value)
-        : Key(key), Value(value) {}
+        : Key(key)
+        , Value(value)
+    {
+    }
 };
 
 struct TranslationSection
@@ -468,7 +471,9 @@ struct TranslationSection
 
     TranslationSection() = default;
     TranslationSection(const String &name)
-        : Name(name) {}
+        : Name(name)
+    {
+    }
 };
 
 struct ParserWordEntry
@@ -479,7 +484,11 @@ struct ParserWordEntry
 
     ParserWordEntry() = default;
     ParserWordEntry(uint16_t word_id, const String &src, const String &trs)
-        : WordID(word_id), Source(src), Trans(trs) {}
+        : WordID(word_id)
+        , Source(src)
+        , Trans(trs)
+    {
+    }
 };
 
 // Organizes translated lines by sections.
@@ -516,14 +525,16 @@ static void MakeSections(const Translation &translation, std::vector<Translation
         for (const auto &parser_entry : parser_entries)
         {
             TranslationEntry entry(parser_entry.Source, parser_entry.Trans);
-            entry.Annotations.push_back(String::FromFormat("%s:%d", ANNOTATE_PARSERWORD.GetCStr(), parser_entry.WordID));
+            entry.Annotations.push_back(
+                String::FromFormat("%s:%d", ANNOTATE_PARSERWORD.GetCStr(), parser_entry.WordID));
             parser_section.Entries.push_back(entry);
         }
         sectionLists.push_back(std::move(parser_section));
     }
 }
 
-static HError WriteTRS(const Translation &tra, const std::vector<TranslationSection> &sectionLists, std::unique_ptr<Stream> &&out)
+static HError WriteTRS(const Translation &tra, const std::vector<TranslationSection> &sectionLists,
+    std::unique_ptr<Stream> &&out)
 {
     TextStreamWriter sw(std::move(out));
 
@@ -545,7 +556,11 @@ static HError WriteTRS(const Translation &tra, const std::vector<TranslationSect
     sw.WriteLine("// The speech font to use - DEFAULT or font number");
     sw.WriteLineFormat("//#SpeechFont=%s", WriteOptionalInt(tra.SpeechFont).GetCStr());
     sw.WriteLine("// Text direction - DEFAULT, LEFT or RIGHT");
-    sw.WriteLineFormat("//#TextDirection=%s", ((tra.RightToLeft == kTextDirection_RTL) ? TAG_DIRECTION_RIGHT.GetCStr() : ((tra.RightToLeft == kTextDirection_Default) ? TAG_DEFAULT.GetCStr() : TAG_DIRECTION_LEFT.GetCStr())));
+    sw.WriteLineFormat("//#TextDirection=%s",
+        ((tra.RightToLeft == kTextDirection_RTL)
+                ? TAG_DIRECTION_RIGHT.GetCStr()
+                : ((tra.RightToLeft == kTextDirection_Default) ? TAG_DEFAULT.GetCStr()
+                                                               : TAG_DIRECTION_LEFT.GetCStr())));
     sw.WriteLine("// Text encoding hint - ASCII or UTF-8");
     sw.WriteLineFormat("//#Encoding=%s", (tra.EncodingHint.IsEmpty() ? "ASCII" : tra.EncodingHint.GetCStr()));
     sw.WriteLine("// Text language, use standard locale strings, like 'en', 'en_US', etc");
@@ -553,7 +568,8 @@ static HError WriteTRS(const Translation &tra, const std::vector<TranslationSect
     lang_hint.Replace('-', '_');
     sw.WriteLineFormat("//#Language=%s", lang_hint.GetCStr());
     sw.WriteLine("// Whether engine should translate Parser.Said strings automatically - ON or OFF");
-    sw.WriteLineFormat("//#AutoTranslateParserSaid=%s", ((tra.OptFlags & kTraOpt_AutoTranslateSaid) != 0) ? TAG_ON.GetCStr() : TAG_OFF.GetCStr());
+    sw.WriteLineFormat("//#AutoTranslateParserSaid=%s",
+        ((tra.OptFlags & kTraOpt_AutoTranslateSaid) != 0) ? TAG_ON.GetCStr() : TAG_OFF.GetCStr());
     if (tra.FontOverrides.size() != 0)
     {
         WriteFontOverrides(tra, sw, "//#");
@@ -610,7 +626,7 @@ const String PO_CONTEXT_OBSOLETE = "OBSOLETE";
 // one (keyword is then empty); plural_index is set for msgstr[N], otherwise -1
 static bool ParsePOLine(const String &line, String &keyword, String &text, int &plural_index)
 {
-    static const char *const kKeywords[] = {"msgctxt", "msgid_plural", "msgid", "msgstr"};
+    static const char *const kKeywords[] = { "msgctxt", "msgid_plural", "msgid", "msgstr" };
     keyword = "";
     plural_index = -1;
     size_t at = 0;
@@ -670,8 +686,8 @@ HError ReadPO(Translation &tra, std::unique_ptr<Stream> &&in)
     {
         // An entry with an empty msgid is the PO header; untranslated and obsolete entries
         // are not compiled; the context marks obsolete entries and the Text Parser's words
-        if (has_msgid && has_msgstr && !key.IsEmpty() && !value.IsEmpty() &&
-            !is_obsolete && context != PO_CONTEXT_OBSOLETE)
+        if (has_msgid && has_msgstr && !key.IsEmpty() && !value.IsEmpty() && !is_obsolete &&
+            context != PO_CONTEXT_OBSOLETE)
         {
             int parser_word_id = -1;
             if (context.StartsWith(ANNOTATE_PARSERWORD))
@@ -787,10 +803,17 @@ HError ReadPO(Translation &tra, std::unique_ptr<Stream> &&in)
             // Strings may be split on multiple lines, which are concatenated
             switch (state)
             {
-            case kParsingContext: context.Append(text); break;
-            case kParsingId: key.Append(text); break;
-            case kParsingString: value.Append(text); break;
-            default: break;
+            case kParsingContext:
+                context.Append(text);
+                break;
+            case kParsingId:
+                key.Append(text);
+                break;
+            case kParsingString:
+                value.Append(text);
+                break;
+            default:
+                break;
             }
             continue; // continuation lines don't change the entry's obsolete state
         }
@@ -840,18 +863,18 @@ HError WritePO(const Translation &tra, std::unique_ptr<Stream> &&out)
     sw.WriteLine("# The speech font to use - DEFAULT or font number");
     sw.WriteLineFormat("# $SpeechFont=%s", WriteOptionalInt(tra.SpeechFont).GetCStr());
     sw.WriteLine("# Text direction - DEFAULT, LEFT or RIGHT");
-    sw.WriteLineFormat(
-        "# $TextDirection=%s",
+    sw.WriteLineFormat("# $TextDirection=%s",
         ((tra.RightToLeft == kTextDirection_RTL)
-             ? TAG_DIRECTION_RIGHT.GetCStr()
-             : ((tra.RightToLeft == kTextDirection_Default) ? TAG_DEFAULT.GetCStr() : TAG_DIRECTION_LEFT.GetCStr())));
+                ? TAG_DIRECTION_RIGHT.GetCStr()
+                : ((tra.RightToLeft == kTextDirection_Default) ? TAG_DEFAULT.GetCStr()
+                                                               : TAG_DIRECTION_LEFT.GetCStr())));
     sw.WriteLine("# Text encoding hint - ASCII or UTF-8");
     sw.WriteLineFormat("# $Encoding=%s", encoding.GetCStr());
     sw.WriteLine("# Text language, use standard locale strings, like 'en', 'en_US', etc");
     sw.WriteLineFormat("# $Language=%s", lang_hint.GetCStr());
     sw.WriteLine("# Whether engine should translate Parser.Said strings automatically - ON or OFF");
     sw.WriteLineFormat("# $AutoTranslateParserSaid=%s",
-                       ((tra.OptFlags & kTraOpt_AutoTranslateSaid) != 0) ? TAG_ON.GetCStr() : TAG_OFF.GetCStr());
+        ((tra.OptFlags & kTraOpt_AutoTranslateSaid) != 0) ? TAG_ON.GetCStr() : TAG_OFF.GetCStr());
     WriteFontOverrides(tra, sw, "# $");
     sw.WriteLine("#  ");
     sw.WriteLine("# ** IT IS SUGGESTED TO USE A THIRD-PARTY TOOL TO EDIT THIS FILE");
@@ -863,7 +886,7 @@ HError WritePO(const Translation &tra, std::unique_ptr<Stream> &&out)
     sw.WriteLineFormat("\"Language: %s\\n\"", StrUtil::Escape(lang_hint).GetCStr());
     sw.WriteLine("\"MIME-Version: 1.0\\n\"");
     sw.WriteLineFormat("\"Content-Type: text/plain; charset=%s\\n\"",
-                       (encoding == "ASCII" ? "ISO-8859-1" : encoding.GetCStr()));
+        (encoding == "ASCII" ? "ISO-8859-1" : encoding.GetCStr()));
     sw.WriteLine("\"Content-Transfer-Encoding: 8bit\\n\"");
     sw.WriteLine("\"X-Generator: po2tra\\n\"");
 
@@ -893,7 +916,7 @@ HError WritePO(const Translation &tra, std::unique_ptr<Stream> &&out)
         if (src_ref != tra.ParserDictSourceRef.end() && !src_ref->second.IsEmpty())
             key = src_ref->second;
         WritePOEntry(sw, String::FromFormat("%s%c%d", ANNOTATE_PARSERWORD.GetCStr(), ANNOTATE_SEPARATOR, words.first),
-                     key, value);
+            key, value);
     }
     if (!sorted_dict.empty() || !words_by_id.empty())
         sw.WriteLine("");

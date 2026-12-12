@@ -265,7 +265,7 @@ void RoomStatus::WriteToSavegame(Stream *out) const
 
 std::unique_ptr<RoomStatus> room_statuses[MAX_ROOMS];
 
-RoomStatus* GetRoomState(int room)
+RoomStatus *GetRoomState(int room)
 {
     if (room < 0 || room >= MAX_ROOMS)
         return nullptr;

@@ -11,9 +11,9 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-// 
+//
 // AGS package file pack/unpack utility.
-// 
+//
 // TODO:
 // * option to fully test result of "create", including binary comparison of
 //   all asset data.
@@ -21,7 +21,7 @@
 // * proper unified error codes for the AGS tools?
 // * clarify the use of "verbose" option, and make it consistent
 //   throughout the operations.
-// 
+//
 //=============================================================================
 #include <regex>
 #include "commands.h"
@@ -33,10 +33,11 @@ using namespace AGS::Common;
 using namespace AGS::DataUtil;
 
 const char *BIN_STRING = "agspak v0.5.0 - AGS game packaging tool\n"
-    "Copyright (c) 2026 AGS Team and contributors\n";
+                         "Copyright (c) 2026 AGS Team and contributors\n";
 
-const char *HELP_STRING = "Usage:\n"
-   //--------------------------------------------------------------------------------|
+const char *HELP_STRING =
+    "Usage:\n"
+    //--------------------------------------------------------------------------------|
     "  agspak <COMMAND> <PAK-FILE> [<WORK-DIR>|<DEST-FILE>] [<FILES>] [OPTIONS]\n"
     "      executes an operation regarding the chosen package file, a working\n"
     "      directory, and an optional files list. Depending on a command either the\n"
@@ -93,8 +94,7 @@ const char *HELP_STRING = "Usage:\n"
     "                         skip any assets with duplicate names.\n"
     "\n"
     "Other options:\n"
-    "  -v, --verbose          print operation details"
-    ;
+    "  -v, --verbose          print operation details";
 
 
 int DoCommand(const CmdLineOpts::ParseResult &cmdargs)
@@ -186,49 +186,50 @@ int DoCommand(const CmdLineOpts::ParseResult &cmdargs)
     switch (command)
     {
     case 'a': // attach
-        {
-            if (cmdargs.PosArgs.size() < 2)
-                break; // not enough args
-            return AGSPak::Command_Attach(pak_file, dst_file, verbose);
-        }
+    {
+        if (cmdargs.PosArgs.size() < 2)
+            break; // not enough args
+        return AGSPak::Command_Attach(pak_file, dst_file, verbose);
+    }
     case 'c': // create
     case 'A': // create-attach
-        {
-            if (cmdargs.PosArgs.size() < 2)
-                break; // not enough args
+    {
+        if (cmdargs.PosArgs.size() < 2)
+            break; // not enough args
 
-            AGSPak::DuplicateAssetAction dup_action = AGSPak::kAssetDup_Error;
-            if (cmdargs.Opt.count("--replace-dup") != 0)
-                dup_action = AGSPak::kAssetDup_Replace;
-            else if (cmdargs.Opt.count("--skip-dup") != 0)
-                dup_action = AGSPak::kAssetDup_Skip;
+        AGSPak::DuplicateAssetAction dup_action = AGSPak::kAssetDup_Error;
+        if (cmdargs.Opt.count("--replace-dup") != 0)
+            dup_action = AGSPak::kAssetDup_Replace;
+        else if (cmdargs.Opt.count("--skip-dup") != 0)
+            dup_action = AGSPak::kAssetDup_Skip;
 
-            return AGSPak::Command_Create(work_dirs, pak_file, command == 'A', pattern_list, pattern_file, dup_action, part_size_mb, verbose);
-        }
+        return AGSPak::Command_Create(work_dirs, pak_file, command == 'A', pattern_list, pattern_file, dup_action,
+            part_size_mb, verbose);
+    }
     case 'd': // detach
-        {
-            if (cmdargs.PosArgs.size() < 2)
-                break; // not enough args
-            return AGSPak::Command_Detach(pak_file, dst_file, verbose);
-        }
+    {
+        if (cmdargs.PosArgs.size() < 2)
+            break; // not enough args
+        return AGSPak::Command_Detach(pak_file, dst_file, verbose);
+    }
     case 'e': // export
-        {
-            if (cmdargs.PosArgs.size() < 2)
-                break; // not enough args
-            return AGSPak::Command_Export(pak_file, work_dir, pattern_list);
-        }
+    {
+        if (cmdargs.PosArgs.size() < 2)
+            break; // not enough args
+        return AGSPak::Command_Export(pak_file, work_dir, pattern_list);
+    }
     case 'l': // list
-        {
-            if (cmdargs.PosArgs.size() < 1)
-                break; // not enough args
-            return AGSPak::Command_List(pak_file);
-        }
+    {
+        if (cmdargs.PosArgs.size() < 1)
+            break; // not enough args
+        return AGSPak::Command_List(pak_file);
+    }
     case 'X': // cut-attachment
-        {
-            if (cmdargs.PosArgs.size() < 1)
-                break; // not enough args
-            return AGSPak::Command_CutAttachment(pak_file, verbose);
-        }
+    {
+        if (cmdargs.PosArgs.size() < 1)
+            break; // not enough args
+        return AGSPak::Command_CutAttachment(pak_file, verbose);
+    }
     default:
         printf("Error: no valid command is specified\n");
         printf("%s\n", HELP_STRING);
@@ -244,7 +245,8 @@ int main(int argc, char *argv[])
 {
     printf("%s\n", BIN_STRING);
 
-    CmdLineOpts::ParseResult cmdargs = CmdLineOpts::Parse(argc, argv, {"-p", "-f", "--pattern-file", "-D", "--dir", "-R", "--recursive-dir"});
+    CmdLineOpts::ParseResult cmdargs =
+        CmdLineOpts::Parse(argc, argv, { "-p", "-f", "--pattern-file", "-D", "--dir", "-R", "--recursive-dir" });
     if (cmdargs.HelpRequested)
     {
         printf("%s\n", HELP_STRING);

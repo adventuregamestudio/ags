@@ -19,7 +19,10 @@
 struct ScriptVideoPlayer final : AGSCCDynamicObject
 {
 public:
-    ScriptVideoPlayer(int id) : _id(id) {}
+    ScriptVideoPlayer(int id)
+        : _id(id)
+    {
+    }
     // Get videoplayer's index; negative means the video was removed
     int GetID() const { return _id; }
     // Reset videoplayer's index to indicate that this reference is no longer valid

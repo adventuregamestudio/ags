@@ -31,8 +31,9 @@ using namespace AGS::DataUtil;
 
 #define TOOL_NAME_DEF "crmbuild v0.1.0"
 
-const char *BIN_STRING = TOOL_NAME_DEF " - AGS room builder\n"
-                                       "Copyright (c) 2026 AGS Team and contributors";
+const char *BIN_STRING = TOOL_NAME_DEF
+    " - AGS room builder\n"
+    "Copyright (c) 2026 AGS Team and contributors";
 
 const char *HELP_STRING =
     //------------------------------------------------------------------------------|
@@ -60,7 +61,7 @@ static HError WriteHeader(const RoomXml &room, const String &out_file)
 }
 
 static HError BuildRoom(const String &agf_file, const String &room_dir, const RoomXml &room, const String &script_file,
-                        const String &out_file)
+    const String &out_file)
 {
     AGS::AGF::AGFReader reader;
     HError err = reader.Open(agf_file.GetCStr());
@@ -108,7 +109,7 @@ int main(int argc, char *argv[])
 {
     printf("%s\n", BIN_STRING);
 
-    CmdLineOpts::ParseResult cmdargs = CmdLineOpts::Parse(argc, argv, {"-o", "--script", "--header"});
+    CmdLineOpts::ParseResult cmdargs = CmdLineOpts::Parse(argc, argv, { "-o", "--script", "--header" });
     if (cmdargs.HelpRequested)
     {
         printf("%s\n", HELP_STRING);
@@ -148,7 +149,7 @@ int main(int argc, char *argv[])
     set_rgb_shifts(10, 5, 0, 11, 5, 0, 16, 8, 0, 16, 8, 0, 24);
 
     const String room_dir = Path::ConcatPaths(Path::GetParent(Path::MakeAbsolutePath(agf_file)),
-                                              String::FromFormat("Rooms/%d", room_number));
+        String::FromFormat("Rooms/%d", room_number));
     const String data_file = Path::ConcatPaths(room_dir, "data.xml");
     if (verbose)
         printf("Room sources: %s\n", room_dir.GetCStr());

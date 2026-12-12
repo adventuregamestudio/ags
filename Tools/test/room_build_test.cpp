@@ -49,7 +49,7 @@ RoomBuildGame MakeGame()
     game.UniqueID = 1234;
     game.DefaultRoomMaskResolution = 1;
     // cursors 1, 2 and 8 create events, as Look, Interact and Usermode1
-    game.InteractionEvents = {{1, "Curs0002"}, {2, "Curs0003"}, {8, "Curs0009"}};
+    game.InteractionEvents = { { 1, "Curs0002" }, { 2, "Curs0003" }, { 8, "Curs0009" } };
     CustomPropertySchemaItem prop;
     prop.Name = "Weight";
     game.PropertySchema.push_back(prop);
@@ -62,13 +62,14 @@ TEST(RoomXml, ReadsOlderNames)
 {
     // Older room formats have Name and Description instead of ScriptName and DisplayName
     RoomXml room;
-    HError err = ReadRoom("<Room Version=\"4.0.0.27\"><Number>3</Number><Width>320</Width><Objects><RoomObject>"
-                          "<Name>oDoor</Name><Description>A door</Description><Transparency>40</Transparency>"
-                          "<GraphicAnchor>0.5, 2</GraphicAnchor><BlendMode>Screen</BlendMode>"
-                          "</RoomObject></Objects><Regions><RoomRegion><LightLevel>150</LightLevel>"
-                          "<TintSaturation>50</TintSaturation><TintLuminance>100</TintLuminance></RoomRegion>"
-                          "</Regions></Room>",
-                          room);
+    HError err = ReadRoom(
+        "<Room Version=\"4.0.0.27\"><Number>3</Number><Width>320</Width><Objects><RoomObject>"
+        "<Name>oDoor</Name><Description>A door</Description><Transparency>40</Transparency>"
+        "<GraphicAnchor>0.5, 2</GraphicAnchor><BlendMode>Screen</BlendMode>"
+        "</RoomObject></Objects><Regions><RoomRegion><LightLevel>150</LightLevel>"
+        "<TintSaturation>50</TintSaturation><TintLuminance>100</TintLuminance></RoomRegion>"
+        "</Regions></Room>",
+        room);
     ASSERT_TRUE(err) << err->FullMessage().GetCStr();
     EXPECT_EQ(3, room.Number);
     ASSERT_EQ(1u, room.Objects.size());
@@ -88,7 +89,7 @@ TEST(RoomXml, ReadsOlderNames)
     ASSERT_TRUE(ReadRoom("<Room Version=\"4.0.0.27\"><Objects><RoomObject><ScriptName>oDoor</ScriptName>"
                          "<DisplayName>A door</DisplayName><Transparency>140</Transparency></RoomObject></Objects>"
                          "</Room>",
-                         current));
+        current));
     EXPECT_STREQ("oDoor", current.Objects[0].ScriptName.GetCStr());
     EXPECT_STREQ("A door", current.Objects[0].DisplayName.GetCStr());
     EXPECT_EQ(100, current.Objects[0].Transparency); // clamped
@@ -101,10 +102,10 @@ TEST(RoomXml, RejectsInvalidSources)
     EXPECT_FALSE(ReadRoom("<Room Version=\"4.0.0.99\" />", room));
     EXPECT_FALSE(ReadRoom("<Room Version=\"4.0.0.27\"><Objects><RoomObject><ScriptName>1st</ScriptName>"
                           "</RoomObject></Objects></Room>",
-                          room));
+        room));
     EXPECT_FALSE(ReadRoom("<Room Version=\"4.0.0.27\"><Regions><RoomRegion><TintSaturation>0</TintSaturation>"
                           "</RoomRegion></Regions></Room>",
-                          room));
+        room));
     // obsolete properties are skipped
     EXPECT_TRUE(ReadRoom("<Room Version=\"4.0.0.27\"><SaveLoadEnabled>True</SaveLoadEnabled></Room>", room));
 }
@@ -117,7 +118,7 @@ TEST(RoomXml, ConvertsOldIndexedEvents)
                          "<Event Index=\"0\">oLook</Event><Event Index=\"4\">oAny</Event></Interactions>"
                          "</RoomObject></Objects><Interactions><Event Index=\"6\">roomRep</Event></Interactions>"
                          "<OnRepExec>ignored</OnRepExec></Room>",
-                         room));
+        room));
     const auto &obj = room.Objects[0];
     EXPECT_STREQ("oAny", obj.OnAnyClick.GetCStr());
     ASSERT_EQ(1u, obj.Interactions.ByIndex.size());
@@ -134,7 +135,7 @@ TEST(RoomBuild, InteractionsAreIndexedByCursor)
                          "<Event Index=\"5\" UID=\"Curs0006\">oStale</Event></Interactions>"
                          "<OnAnyClick>oAny</OnAnyClick></RoomObject></Objects><Hotspots><RoomHotspot /></Hotspots>"
                          "</Room>",
-                         room));
+        room));
     RoomData data;
     ASSERT_TRUE(ConvertRoomXml(room, MakeGame(), data));
     const auto &handlers = data.Objects[0].Interactions.GetHandlers();
@@ -159,7 +160,7 @@ TEST(RoomBuild, FixupsBeforeSaving)
                          "<WalkableAreas><RoomWalkableArea><UseContinuousScaling>True</UseContinuousScaling>"
                          "<MinScalingLevel>150</MinScalingLevel><MaxScalingLevel>50</MaxScalingLevel>"
                          "</RoomWalkableArea></WalkableAreas></Room>",
-                         room));
+        room));
     RoomData data;
     ASSERT_TRUE(ConvertRoomXml(room, MakeGame(), data));
     EXPECT_EQ(1234, data.GameID);          // room taken from another game
@@ -179,15 +180,16 @@ TEST(RoomBuild, ValuesInEngineRanges)
     // transparency 0-100 to the legacy 0-255 transparency, region light
     // level 0-200 to -100..100, tint luminance 0-100 to 0-250
     RoomXml room;
-    ASSERT_TRUE(ReadRoom("<Room Version=\"4.0.0.27\"><GameID>1234</GameID><Objects>"
-                         "<RoomObject><Transparency>0</Transparency></RoomObject>"
-                         "<RoomObject><Transparency>40</Transparency></RoomObject>"
-                         "<RoomObject><Transparency>100</Transparency></RoomObject></Objects><Regions>"
-                         "<RoomRegion><LightLevel>150</LightLevel></RoomRegion>"
-                         "<RoomRegion><UseColourTint>True</UseColourTint><RedTint>10</RedTint><GreenTint>20</GreenTint>"
-                         "<BlueTint>30</BlueTint><TintSaturation>40</TintSaturation><TintLuminance>60</TintLuminance>"
-                         "</RoomRegion></Regions></Room>",
-                         room));
+    ASSERT_TRUE(ReadRoom(
+        "<Room Version=\"4.0.0.27\"><GameID>1234</GameID><Objects>"
+        "<RoomObject><Transparency>0</Transparency></RoomObject>"
+        "<RoomObject><Transparency>40</Transparency></RoomObject>"
+        "<RoomObject><Transparency>100</Transparency></RoomObject></Objects><Regions>"
+        "<RoomRegion><LightLevel>150</LightLevel></RoomRegion>"
+        "<RoomRegion><UseColourTint>True</UseColourTint><RedTint>10</RedTint><GreenTint>20</GreenTint>"
+        "<BlueTint>30</BlueTint><TintSaturation>40</TintSaturation><TintLuminance>60</TintLuminance>"
+        "</RoomRegion></Regions></Room>",
+        room));
     RoomData data;
     ASSERT_TRUE(ConvertRoomXml(room, MakeGame(), data));
     EXPECT_EQ(0, data.Objects[0].Transparency);
@@ -208,17 +210,17 @@ TEST(RoomBuild, TextProperties)
 TEST(RoomBuild, ScriptHeader)
 {
     RoomScriptNames names;
-    names.ObjectNames = {"oDoor", ""};
-    names.HotspotNames = {"", "hWall"};
-    names.RegionNames = {"rDark"};
-    names.WalkableAreaNames = {"wFloor"};
-    names.WalkBehindNames = {"bTree"};
+    names.ObjectNames = { "oDoor", "" };
+    names.HotspotNames = { "", "hWall" };
+    names.RegionNames = { "rDark" };
+    names.WalkableAreaNames = { "wFloor" };
+    names.WalkBehindNames = { "bTree" };
     EXPECT_STREQ("import readonly Object *oDoor;\n"
                  "import readonly Hotspot *hWall;\n"
                  "import readonly Region *rDark;\n"
                  "import readonly WalkableArea *wFloor;\n"
                  "import readonly Walkbehind *bTree;\n",
-                 MakeRoomScriptHeader(names).GetCStr());
+        MakeRoomScriptHeader(names).GetCStr());
 }
 
 TEST(RoomBuild, ScriptNamesLeaveOutUnnamed)
@@ -268,7 +270,7 @@ TEST(RoomBuild, LoadsImages)
     ASSERT_TRUE(ImageFile::SaveImage(bg, false, nullptr, Path::ConcatPaths(dir, "background0.png")));
     PixelBuffer mask = ClearBuffer(4, 4, kPxFmt_Indexed8);
     mask.GetLine(1)[1] = 20; // beyond the 16 regions
-    for (const char *name : {"hotspots", "walkbehinds", "walkableareas", "regions"})
+    for (const char *name : { "hotspots", "walkbehinds", "walkableareas", "regions" })
         ASSERT_TRUE(ImageFile::SaveImage(mask, false, pal, Path::ConcatPaths(dir, String::FromFormat("%s.png", name))));
 
     RoomXml room;
@@ -287,7 +289,7 @@ TEST(RoomBuild, LoadsImages)
     File::DeleteFile(Path::ConcatPaths(dir, "hotspots.png"));
     EXPECT_FALSE(LoadRoomImages(dir, room, MakeGame(), data, warnings));
 
-    for (const char *name : {"background0", "walkbehinds", "walkableareas", "regions"})
+    for (const char *name : { "background0", "walkbehinds", "walkableareas", "regions" })
         File::DeleteFile(Path::ConcatPaths(dir, String::FromFormat("%s.png", name)));
     Directory::DeleteDirectory(dir);
 }
@@ -301,7 +303,7 @@ TEST(RoomBuild, ScalesMasksToTheMaskResolution)
     ASSERT_TRUE(ImageFile::SaveImage(bg, false, nullptr, Path::ConcatPaths(dir, "background0.png")));
     PixelBuffer mask = ClearBuffer(4, 4, kPxFmt_Indexed8);
     mask.GetLine(2)[2] = 5;
-    for (const char *name : {"hotspots", "walkbehinds", "walkableareas", "regions"})
+    for (const char *name : { "hotspots", "walkbehinds", "walkableareas", "regions" })
         ASSERT_TRUE(ImageFile::SaveImage(mask, false, pal, Path::ConcatPaths(dir, String::FromFormat("%s.png", name))));
 
     // a room of another game, with masks at 1:1; the game uses 1:2
@@ -317,7 +319,7 @@ TEST(RoomBuild, ScalesMasksToTheMaskResolution)
     std::vector<String> warnings;
     HError err = LoadRoomImages(dir, room, game, data, warnings);
     ASSERT_TRUE(err) << err->FullMessage().GetCStr();
-    for (const PixelBuffer *scaled : {&data.HotspotMaskBuf, &data.WalkAreaMaskBuf, &data.RegionMaskBuf})
+    for (const PixelBuffer *scaled : { &data.HotspotMaskBuf, &data.WalkAreaMaskBuf, &data.RegionMaskBuf })
     {
         ASSERT_EQ(2, scaled->GetWidth());
         ASSERT_EQ(2, scaled->GetHeight());
@@ -328,7 +330,7 @@ TEST(RoomBuild, ScalesMasksToTheMaskResolution)
     EXPECT_EQ(4, data.WalkBehindMaskBuf.GetHeight());
     EXPECT_EQ(3u, warnings.size());
 
-    for (const char *name : {"background0", "hotspots", "walkbehinds", "walkableareas", "regions"})
+    for (const char *name : { "background0", "hotspots", "walkbehinds", "walkableareas", "regions" })
         File::DeleteFile(Path::ConcatPaths(dir, String::FromFormat("%s.png", name)));
     Directory::DeleteDirectory(dir);
 }
@@ -338,19 +340,19 @@ TEST(RoomBuild, BackgroundsOf256ColourGames)
     const String dir = Path::ConcatPaths(Directory::GetCurrentDirectory(), "room_build_test_8bit");
     Directory::CreateDirectory(dir);
     RGB pal[256] = {};
-    pal[1] = {0, 0, 255, 255}; // in a game-wide slot
-    pal[2] = {0, 255, 0, 255}; // in a background slot
+    pal[1] = { 0, 0, 255, 255 }; // in a game-wide slot
+    pal[2] = { 0, 255, 0, 255 }; // in a background slot
     PixelBuffer bg = ClearBuffer(4, 4, kPxFmt_Indexed8);
     bg.GetLine(0)[0] = 2;
     ASSERT_TRUE(ImageFile::SaveImage(bg, false, pal, Path::ConcatPaths(dir, "background0.png")));
     PixelBuffer mask = ClearBuffer(4, 4, kPxFmt_Indexed8);
-    for (const char *name : {"hotspots", "walkbehinds", "walkableareas", "regions"})
+    for (const char *name : { "hotspots", "walkbehinds", "walkableareas", "regions" })
         ASSERT_TRUE(ImageFile::SaveImage(mask, false, pal, Path::ConcatPaths(dir, String::FromFormat("%s.png", name))));
 
     RoomBuildGame game = MakeGame();
     game.ColorDepth = 8;
-    game.Palette[1] = {255, 0, 0, 255};
-    game.Palette[2] = {255, 255, 255, 255};
+    game.Palette[1] = { 255, 0, 0, 255 };
+    game.Palette[2] = { 255, 255, 255, 255 };
     game.PalUses[2] = kPaletteColourType_Background;
     RoomXml room;
     room.BackgroundCount = 1;
@@ -362,7 +364,7 @@ TEST(RoomBuild, BackgroundsOf256ColourGames)
     ASSERT_TRUE(err) << err->FullMessage().GetCStr();
     EXPECT_EQ(1, data.BackgroundBPP);
     EXPECT_EQ(2, data.BgFrames[0].GraphicBuf.GetLine(0)[0]);
-    for (const RGB *room_pal : {&data.Palette[0], &data.BgFrames[0].Palette[0]})
+    for (const RGB *room_pal : { &data.Palette[0], &data.BgFrames[0].Palette[0] })
     {
         EXPECT_EQ(255, room_pal[1].r); // the game's colour
         EXPECT_EQ(0, room_pal[1].b);
@@ -375,7 +377,7 @@ TEST(RoomBuild, BackgroundsOf256ColourGames)
     ASSERT_TRUE(ImageFile::SaveImage(bg32, false, nullptr, Path::ConcatPaths(dir, "background0.png")));
     EXPECT_FALSE(LoadRoomImages(dir, room, game, data, warnings));
 
-    for (const char *name : {"background0", "hotspots", "walkbehinds", "walkableareas", "regions"})
+    for (const char *name : { "background0", "hotspots", "walkbehinds", "walkableareas", "regions" })
         File::DeleteFile(Path::ConcatPaths(dir, String::FromFormat("%s.png", name)));
     Directory::DeleteDirectory(dir);
 }

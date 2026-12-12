@@ -131,27 +131,49 @@ const char *GetScriptAPIName(ScriptAPIVersion v)
 {
     switch (v)
     {
-    case kScriptAPI_v321: return "v3.2.1";
-    case kScriptAPI_v330: return "v3.3.0";
-    case kScriptAPI_v334: return "v3.3.4";
-    case kScriptAPI_v335: return "v3.3.5";
-    case kScriptAPI_v340: return "v3.4.0";
-    case kScriptAPI_v341: return "v3.4.1";
-    case kScriptAPI_v350: return "v3.5.0-alpha";
-    case kScriptAPI_v3507: return "v3.5.0-final";
-    case kScriptAPI_v360: return "v3.6.0-alpha";
-    case kScriptAPI_v36026: return "v3.6.0-final";
-    case kScriptAPI_v361: return "v3.6.1";
-    case kScriptAPI_v362: return "v3.6.2";
-    case kScriptAPI_v363: return "v3.6.3";
-    case kScriptAPI_v399: return "3.99.x";
-    case kScriptAPI_v400: return "4.0.0-alpha8";
-    case kScriptAPI_v400_07: return "4.0.0-alpha12";
-    case kScriptAPI_v400_14: return "4.0.0-alpha18";
-    case kScriptAPI_v400_16: return "4.0.0-alpha20";
-    case kScriptAPI_v400_18: return "4.0.0-alpha22";
-    case kScriptAPI_v400_24: return "4.0.0-alpha28";
-    case kScriptAPI_v400_33: return "4.0.0-beta";
-    default: return "unknown";
+    case kScriptAPI_v321:
+        return "v3.2.1";
+    case kScriptAPI_v330:
+        return "v3.3.0";
+    case kScriptAPI_v334:
+        return "v3.3.4";
+    case kScriptAPI_v335:
+        return "v3.3.5";
+    case kScriptAPI_v340:
+        return "v3.4.0";
+    case kScriptAPI_v341:
+        return "v3.4.1";
+    case kScriptAPI_v350:
+        return "v3.5.0-alpha";
+    case kScriptAPI_v3507:
+        return "v3.5.0-final";
+    case kScriptAPI_v360:
+        return "v3.6.0-alpha";
+    case kScriptAPI_v36026:
+        return "v3.6.0-final";
+    case kScriptAPI_v361:
+        return "v3.6.1";
+    case kScriptAPI_v362:
+        return "v3.6.2";
+    case kScriptAPI_v363:
+        return "v3.6.3";
+    case kScriptAPI_v399:
+        return "3.99.x";
+    case kScriptAPI_v400:
+        return "4.0.0-alpha8";
+    case kScriptAPI_v400_07:
+        return "4.0.0-alpha12";
+    case kScriptAPI_v400_14:
+        return "4.0.0-alpha18";
+    case kScriptAPI_v400_16:
+        return "4.0.0-alpha20";
+    case kScriptAPI_v400_18:
+        return "4.0.0-alpha22";
+    case kScriptAPI_v400_24:
+        return "4.0.0-alpha28";
+    case kScriptAPI_v400_33:
+        return "4.0.0-beta";
+    default:
+        return "unknown";
     }
 }

@@ -20,7 +20,10 @@ struct ScriptOverlay : AGSCCDynamicObject
 {
 public:
     ScriptOverlay() = default;
-    ScriptOverlay(int over_id) : _overlayID(over_id) {}
+    ScriptOverlay(int over_id)
+        : _overlayID(over_id)
+    {
+    }
     const char *GetType() override;
     int Dispose(void *address, bool force) override;
     void Unserialize(int index, AGS::Common::Stream *in, size_t data_sz) override;
@@ -42,7 +45,10 @@ struct ScriptAnimatedOverlay final : ScriptOverlay
 {
 public:
     ScriptAnimatedOverlay() = default;
-    ScriptAnimatedOverlay(int over_id) : ScriptOverlay(over_id) {}
+    ScriptAnimatedOverlay(int over_id)
+        : ScriptOverlay(over_id)
+    {
+    }
     const char *GetType() override;
     int Dispose(void *address, bool force) override;
 };

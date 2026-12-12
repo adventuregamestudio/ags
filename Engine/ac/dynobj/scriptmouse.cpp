@@ -19,8 +19,10 @@ int32_t ScriptMouse::ReadInt32(const void *address, intptr_t offset)
 {
     switch (offset)
     {
-    case 0: return x;
-    case 4: return y;
+    case 0:
+        return x;
+    case 4:
+        return y;
     default:
         cc_error("ScriptMouse: unsupported variable offset %" PRIdPTR, offset);
         return 0;
@@ -33,7 +35,8 @@ void ScriptMouse::WriteInt32(void *address, intptr_t offset, int32_t val)
     {
     case 0:
     case 4:
-        debug_script_warn("ScriptMouse: attempt to write in readonly variable at offset %" PRIdPTR ", value %d", offset, val);
+        debug_script_warn("ScriptMouse: attempt to write in readonly variable at offset %" PRIdPTR ", value %d", offset,
+            val);
         break;
     default:
         cc_error("ScriptMouse: unsupported variable offset %" PRIdPTR, offset);

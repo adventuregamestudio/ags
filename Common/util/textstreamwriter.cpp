@@ -23,9 +23,9 @@ namespace Common
 
 // TODO: perhaps let configure line break character per TextWriter object?
 #if AGS_PLATFORM_OS_WINDOWS
-static const char Endl[2] = {'\r', '\n'};
+static const char Endl[2] = { '\r', '\n' };
 #else
-static const char Endl[1] = {'\n'};
+static const char Endl[1] = { '\n' };
 #endif
 
 bool TextStreamWriter::IsValid() const

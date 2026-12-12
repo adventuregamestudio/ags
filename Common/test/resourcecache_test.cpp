@@ -20,7 +20,10 @@ using namespace AGS::Common;
 class TestCache : public ResourceCache<int, int>
 {
 public:
-    TestCache() : ResourceCache<int, int>(1000) {}
+    TestCache()
+        : ResourceCache<int, int>(1000)
+    {
+    }
 
 private:
     size_t CalcSize(const int &item) override { return item; }

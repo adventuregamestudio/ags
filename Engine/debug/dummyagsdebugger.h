@@ -19,9 +19,8 @@
 class DummyAGSDebugger : public IAGSEditorDebugger
 {
 public:
-
     bool Initialize() override { return false; }
-    void Shutdown() override { }
+    void Shutdown() override {}
     bool SendMessageToEditor(const char *message) override { return false; }
     bool IsMessageAvailable() override { return false; }
     AGS::Common::String GetNextMessage() override { return {}; }

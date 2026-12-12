@@ -49,21 +49,31 @@ void PlayFlic(int numb, int scr_flags)
     // skip type
     switch (scr_flags % 10)
     {
-    case 1: skip = VideoSkipEscape; break;
-    case 2: skip = VideoSkipKeyOrMouse; break;
-    default: skip = VideoSkipNone; break;
+    case 1:
+        skip = VideoSkipEscape;
+        break;
+    case 2:
+        skip = VideoSkipKeyOrMouse;
+        break;
+    default:
+        skip = VideoSkipNone;
+        break;
     }
     // video size
     switch ((scr_flags % 100) / 10)
     {
-    case 1: /* play original size, no flag */ break;
-    default: state_flags |= kVideoState_Stretch;
+    case 1: /* play original size, no flag */
+        break;
+    default:
+        state_flags |= kVideoState_Stretch;
     }
     // clear screen
     switch ((scr_flags % 1000) / 100)
     {
-    case 1: /* don't clear screen, no flag */ break;
-    default: state_flags |= kVideoState_ClearScreen;
+    case 1: /* don't clear screen, no flag */
+        break;
+    default:
+        state_flags |= kVideoState_ClearScreen;
     }
 
     // NOTE: do not set kVideoState_SetGameFps for FLIC,
@@ -75,7 +85,7 @@ void PlayFlic(int numb, int scr_flags)
         debug_script_warn("Failed to play FLIC %d: %s", numb, err->FullMessage().GetCStr());
 }
 
-void PlayVideo(const char* name, int skip, int scr_flags)
+void PlayVideo(const char *name, int skip, int scr_flags)
 {
     EndSkippingUntilCharStops();
     if (play.fast_forward)
@@ -98,15 +108,21 @@ void PlayVideo(const char* name, int skip, int scr_flags)
     // video size
     switch (scr_flags % 10)
     {
-    case 1: state_flags |= kVideoState_Stretch; break;
-    default: break;
+    case 1:
+        state_flags |= kVideoState_Stretch;
+        break;
+    default:
+        break;
     }
     // audio option
     switch ((scr_flags % 100) / 10)
     {
-    case 1: break; // keep game audio, and no video audio
-    case 2: video_flags |= kVideo_EnableAudio; break; // have both game and video audio
-    default: // play video audio but stop game audio
+    case 1:
+        break; // keep game audio, and no video audio
+    case 2:
+        video_flags |= kVideo_EnableAudio;
+        break; // have both game and video audio
+    default:   // play video audio but stop game audio
         video_flags |= kVideo_EnableAudio;
         state_flags |= kVideoState_StopGameAudio;
         break;

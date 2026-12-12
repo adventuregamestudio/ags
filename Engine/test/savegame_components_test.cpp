@@ -82,6 +82,6 @@ TEST_F(SavegameViews, PrescanStepsOverViewFrames)
     HSaveError err = SavegameComponents::PrescanAll(&in, kSvgVersion_Current, kSaveCmp_Views, pp, r_data);
     ASSERT_TRUE(err) << err->FullMessage().GetCStr();
     EXPECT_EQ(2u, r_data.DataCounts.Views);
-    EXPECT_EQ((std::vector<uint32_t>{3u, 3u}), r_data.DataCounts.ViewLoops);
-    EXPECT_EQ((std::vector<uint32_t>{12u, 12u}), r_data.DataCounts.ViewFrames);
+    EXPECT_EQ((std::vector<uint32_t>{ 3u, 3u }), r_data.DataCounts.ViewLoops);
+    EXPECT_EQ((std::vector<uint32_t>{ 12u, 12u }), r_data.DataCounts.ViewFrames);
 }

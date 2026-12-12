@@ -20,13 +20,13 @@
 // what is the future player state is, after data finishes loading. Review this!
 enum PlaybackState
 {
-    PlayStateInvalid,   // was not initialized
-    PlayStateInitial,   // initialized, but not started
-    PlayStatePlaying,   // playing
-    PlayStatePaused,    // paused
-    PlayStateStopped,   // stopped by command
-    PlayStateFinished,  // stopped by reaching the end
-    PlayStateError      // stopped due to the error
+    PlayStateInvalid,  // was not initialized
+    PlayStateInitial,  // initialized, but not started
+    PlayStatePlaying,  // playing
+    PlayStatePaused,   // paused
+    PlayStateStopped,  // stopped by command
+    PlayStateFinished, // stopped by reaching the end
+    PlayStateError     // stopped due to the error
 };
 
 // Tells if the playback state defines a valid and ready state
@@ -38,8 +38,8 @@ inline bool IsPlaybackReady(PlaybackState state)
 // Tells if the playback state defines an invalid or completed state
 inline bool IsPlaybackDone(PlaybackState state)
 {
-    return state == PlayStateInvalid || state == PlayStateStopped ||
-        state == PlayStateFinished || state == PlayStateError;
+    return state == PlayStateInvalid || state == PlayStateStopped || state == PlayStateFinished ||
+        state == PlayStateError;
 }
 
 // Max channels that are distributed among game's audio types

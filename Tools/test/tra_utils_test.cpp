@@ -216,10 +216,10 @@ TEST(TraUtils, WritePO)
     EXPECT_TRUE(po.FindString("\"Content-Type: text/plain; charset=UTF-8\\n\"\n") != String::NoIndex);
     // the texts are escaped
     EXPECT_TRUE(po.FindString("\nmsgid \"Back\\\\slash \\\"quoted\\\"\\r\\n\\001 end\"\nmsgstr \"Tab\\there\"\n") !=
-                String::NoIndex);
+        String::NoIndex);
     // one entry per parser word ID, with the game's words of its source reference
-    EXPECT_TRUE(po.FindString("\nmsgctxt \"PARSERWORD:5\"\nmsgid \"look\"\nmsgstr \"guarda, osserva\"\n") !=
-                String::NoIndex);
+    EXPECT_TRUE(
+        po.FindString("\nmsgctxt \"PARSERWORD:5\"\nmsgid \"look\"\nmsgstr \"guarda, osserva\"\n") != String::NoIndex);
 }
 
 TEST(TraUtils, WritePOWithoutParserSourceRef)
@@ -234,7 +234,7 @@ TEST(TraUtils, WritePOWithoutParserSourceRef)
     }
     // without the source reference, a placeholder text the PO reader keeps apart
     EXPECT_TRUE(po.FindString("\nmsgctxt \"PARSERWORD:5\"\nmsgid \"??? (word 5)\"\nmsgstr \"guarda, osserva\"\n") !=
-                String::NoIndex);
+        String::NoIndex);
 }
 
 TEST(TraUtils, WritePOCompilesToTheSameTranslation)

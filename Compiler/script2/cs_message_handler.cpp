@@ -21,7 +21,8 @@ AGS::MessageHandler::Entry::Entry(enum Severity sev, std::string const &section,
 {
 }
 
-AGS::MessageHandler::Entry AGS::MessageHandler::_noError = { AGS::MessageHandler::kSV_UserError, "", 0u, "((no error))" };
+AGS::MessageHandler::Entry AGS::MessageHandler::_noError = { AGS::MessageHandler::kSV_UserError, "", 0u,
+    "((no error))" };
 
 bool AGS::MessageHandler::HasError() const
 {

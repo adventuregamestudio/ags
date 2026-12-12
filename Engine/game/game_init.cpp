@@ -64,15 +64,15 @@ extern std::vector<ViewStruct> views;
 extern SpriteCache spriteset;
 
 extern CCCharacter ccDynamicCharacter;
-extern CCHotspot   ccDynamicHotspot;
-extern CCRegion    ccDynamicRegion;
+extern CCHotspot ccDynamicHotspot;
+extern CCRegion ccDynamicRegion;
 extern CCWalkableArea ccDynamicWalkarea;
 extern CCWalkbehind ccDynamicWalkbehind;
 extern CCInventory ccDynamicInv;
-extern CCGUI       ccDynamicGUI;
+extern CCGUI ccDynamicGUI;
 extern CCTextWindowGUI ccDynamicTextWindowGUI;
-extern CCObject    ccDynamicObject;
-extern CCDialog    ccDynamicDialog;
+extern CCObject ccDynamicObject;
+extern CCDialog ccDynamicDialog;
 extern CCAudioChannel ccDynamicAudio;
 extern CCAudioClip ccDynamicAudioClip;
 extern CCGUIButton ccDynamicGUIButton;
@@ -235,13 +235,27 @@ void RegisterAllGUIControls(const GameSetupStruct &game)
             IScriptObject *mgr;
             switch (gui.GetControlType(j))
             {
-            case kGUIButton: mgr = &ccDynamicGUIButton; break;
-            case kGUILabel: mgr = &ccDynamicGUILabel; break;
-            case kGUIInvWindow: mgr = &ccDynamicGUIInvWindow; break;
-            case kGUISlider: mgr = &ccDynamicGUISlider; break;
-            case kGUITextBox: mgr = &ccDynamicGUITextBox; break;
-            case kGUIListBox: mgr = &ccDynamicGUIListBox; break;
-            default: mgr = nullptr; break;
+            case kGUIButton:
+                mgr = &ccDynamicGUIButton;
+                break;
+            case kGUILabel:
+                mgr = &ccDynamicGUILabel;
+                break;
+            case kGUIInvWindow:
+                mgr = &ccDynamicGUIInvWindow;
+                break;
+            case kGUISlider:
+                mgr = &ccDynamicGUISlider;
+                break;
+            case kGUITextBox:
+                mgr = &ccDynamicGUITextBox;
+                break;
+            case kGUIListBox:
+                mgr = &ccDynamicGUIListBox;
+                break;
+            default:
+                mgr = nullptr;
+                break;
             }
 
             if (!mgr)
@@ -321,13 +335,27 @@ static void RegisterMissingGUIControls(GameSetupStruct &game)
             IScriptObject *mgr;
             switch (gui.GetControlType(j))
             {
-            case kGUIButton: mgr = &ccDynamicGUIButton; break;
-            case kGUILabel: mgr = &ccDynamicGUILabel; break;
-            case kGUIInvWindow: mgr = &ccDynamicGUIInvWindow; break;
-            case kGUISlider: mgr = &ccDynamicGUISlider; break;
-            case kGUITextBox: mgr = &ccDynamicGUITextBox; break;
-            case kGUIListBox: mgr = &ccDynamicGUIListBox; break;
-            default: mgr = nullptr; break;
+            case kGUIButton:
+                mgr = &ccDynamicGUIButton;
+                break;
+            case kGUILabel:
+                mgr = &ccDynamicGUILabel;
+                break;
+            case kGUIInvWindow:
+                mgr = &ccDynamicGUIInvWindow;
+                break;
+            case kGUISlider:
+                mgr = &ccDynamicGUISlider;
+                break;
+            case kGUITextBox:
+                mgr = &ccDynamicGUITextBox;
+                break;
+            case kGUIListBox:
+                mgr = &ccDynamicGUIListBox;
+                break;
+            default:
+                mgr = nullptr;
+                break;
             }
 
             if (mgr)
@@ -358,7 +386,7 @@ void RegisterMissingManagedObjects(GameSetupStruct &game)
 }
 
 // Register room script entity of a given type
-template <typename TScriptType>
+template<typename TScriptType>
 void RegisterRoomEntities(std::vector<int> &static_arr, TScriptType scr_objs[], size_t count, AGSCCDynamicObject &mgr)
 {
     static_arr.resize(count);
@@ -456,8 +484,7 @@ void LoadLipsyncData()
     curLipLine = -1;
 
     // The sync data lies in the voice pack's own folder, like the voice clips
-    auto speechsync = AssetMgr->OpenAsset(
-        Path::ConcatPaths(get_voice_assetpath(), "syncdata.dat"), "voice");
+    auto speechsync = AssetMgr->OpenAsset(Path::ConcatPaths(get_voice_assetpath(), "syncdata.dat"), "voice");
     if (!speechsync)
         return;
     // this game has voice lip sync
@@ -488,13 +515,14 @@ void LoadLipsyncData()
 void InitGameResolution(GameSetupStruct &game, GameDataVersion data_ver)
 {
     const Size game_size = game.GetGameRes();
-    Debug::Printf(kDbgMsg_Info, "Game native resolution: %d x %d (%d bit)", game_size.Width, game_size.Height, game.color_depth * 8);
+    Debug::Printf(kDbgMsg_Info, "Game native resolution: %d x %d (%d bit)", game_size.Width, game_size.Height,
+        game.color_depth * 8);
 
     // Assign general game viewports
     Rect viewport = RectWH(game_size);
     play.SetMainViewport(viewport);
     play.SetUIViewport(viewport);
-    
+
     // Assign ScriptSystem's resolution variables
     scsystem.width = game.GetGameRes().Width;
     scsystem.height = game.GetGameRes().Height;
@@ -511,12 +539,13 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
     const char *base_api_name = GetScriptAPIName(base_api);
     const char *compat_api_name = GetScriptAPIName(compat_api);
     Debug::Printf(kDbgMsg_Info, "Requested script API: %s (%d), compat level: %s (%d)",
-                base_api >= 0 && base_api <= kScriptAPI_Current ? base_api_name : "unknown", base_api,
-                compat_api >= 0 && compat_api <= kScriptAPI_Current ? compat_api_name : "unknown", compat_api);
+        base_api >= 0 && base_api <= kScriptAPI_Current ? base_api_name : "unknown", base_api,
+        compat_api >= 0 && compat_api <= kScriptAPI_Current ? compat_api_name : "unknown", compat_api);
     // If the game was compiled using unsupported version of the script API,
     // we warn about potential incompatibilities but proceed further.
     if (game.options[OPT_BASESCRIPTAPI] > kScriptAPI_Current)
-        platform->DisplayAlert("Warning: this game requests a higher version of AGS script API, it may not run correctly or run at all.");
+        platform->DisplayAlert(
+            "Warning: this game requests a higher version of AGS script API, it may not run correctly or run at all.");
 
     //
     // 1. Check that the loaded data is valid and compatible with the current
@@ -567,7 +596,7 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
     // 4. Initialize certain runtime variables
     //
     // TODO: merge this with engine_init_game_settings()
-    game_paused = 0;  // reset the game paused flag
+    game_paused = 0; // reset the game paused flag
     ifacepopped = -1;
 
     String svg_suffix;
@@ -614,7 +643,7 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
     // script symbols too.
     //
 
-    std::vector<ccScript*> sc_modules;
+    std::vector<ccScript *> sc_modules;
     for (const auto &us : ents.ScriptModules)
         sc_modules.push_back(us.get());
     err = CreateRuntimeScripts(ents.GlobalScript.get(), sc_modules, ents.ScriptModuleNames, ents.DialogScript.get());
@@ -669,11 +698,11 @@ void ApplyBehaviorOptions(GameSetupStruct &game, GamePlayState &play, const Game
     // CLNUP: remove in AGS 4 (all of the below relate to running pre-3.6.3 versions)
 
     // First designate the default behavior settings, depending on game data version
-    std::array<bool, kNum_RBS> rbo = {0};
+    std::array<bool, kNum_RBS> rbo = { 0 };
     rbo[kRBO_SmoothWalkTransition] = (loaded_game_file_version >= kGameVersion_361);
     rbo[kRBO_ApplyGUITextDirection] = (loaded_game_file_version >= kGameVersion_361);
-    rbo[kRBO_ApplyDialogOptionTextAlignment]= (loaded_game_file_version >= kGameVersion_363);
-    rbo[kRBO_NoTextPropertyAutoTranslate]= (loaded_game_file_version >= kGameVersion_363_14);
+    rbo[kRBO_ApplyDialogOptionTextAlignment] = (loaded_game_file_version >= kGameVersion_363);
+    rbo[kRBO_NoTextPropertyAutoTranslate] = (loaded_game_file_version >= kGameVersion_363_14);
 
     // Now apply overrides from config, *BUT* these only enable disabled options,
     // and never disable enabled ones (because that might break or "downgrade" modern games).

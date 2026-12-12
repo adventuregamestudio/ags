@@ -55,5 +55,5 @@ int MyLabel::pressedon(int /*mx*/, int /*my*/)
 
 int MyLabel::processmessage(int /*mcode*/, int /*wParam*/, intptr_t /*lParam*/)
 {
-    return -1;                  // doesn't support messages
+    return -1; // doesn't support messages
 }

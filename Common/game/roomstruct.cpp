@@ -33,16 +33,16 @@ RoomStruct::~RoomStruct()
     Free();
 }
 
-RoomStruct &RoomStruct::operator =(const RoomData &room_data)
+RoomStruct &RoomStruct::operator=(const RoomData &room_data)
 {
-    static_cast<RoomData&>(*this) = room_data;
+    static_cast<RoomData &>(*this) = room_data;
     InitBitmaps();
     return *this;
 }
 
-RoomStruct &RoomStruct::operator =(RoomData &&room_data)
+RoomStruct &RoomStruct::operator=(RoomData &&room_data)
 {
-    static_cast<RoomData&>(*this) = std::move(room_data);
+    static_cast<RoomData &>(*this) = std::move(room_data);
     InitBitmaps();
     return *this;
 }
@@ -142,11 +142,16 @@ Bitmap *RoomStruct::GetMask(RoomAreaMask mask) const
 {
     switch (mask)
     {
-    case kRoomAreaHotspot: return HotspotMask.get();
-    case kRoomAreaWalkBehind: return WalkBehindMask.get();
-    case kRoomAreaWalkable: return WalkAreaMask.get();
-    case kRoomAreaRegion: return RegionMask.get();
-    default: return nullptr;
+    case kRoomAreaHotspot:
+        return HotspotMask.get();
+    case kRoomAreaWalkBehind:
+        return WalkBehindMask.get();
+    case kRoomAreaWalkable:
+        return WalkAreaMask.get();
+    case kRoomAreaRegion:
+        return RegionMask.get();
+    default:
+        return nullptr;
     }
 }
 
@@ -154,11 +159,21 @@ void RoomStruct::SetMask(RoomAreaMask mask, std::unique_ptr<Bitmap> &&bmp)
 {
     switch (mask)
     {
-    case kRoomAreaHotspot: HotspotMask.reset(bmp.release()); break;
-    case kRoomAreaWalkBehind: WalkBehindMask.reset(bmp.release()); break;
-    case kRoomAreaWalkable: WalkAreaMask.reset(bmp.release()); break;
-    case kRoomAreaRegion: RegionMask.reset(bmp.release()); break;
-    default: assert(0); break;
+    case kRoomAreaHotspot:
+        HotspotMask.reset(bmp.release());
+        break;
+    case kRoomAreaWalkBehind:
+        WalkBehindMask.reset(bmp.release());
+        break;
+    case kRoomAreaWalkable:
+        WalkAreaMask.reset(bmp.release());
+        break;
+    case kRoomAreaRegion:
+        RegionMask.reset(bmp.release());
+        break;
+    default:
+        assert(0);
+        break;
     }
 }
 

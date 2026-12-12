@@ -1,0 +1,14 @@
+# Commits that only reformat code. GitHub's blame view skips them;
+# for git blame: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Common: reformat with clang-format
+091910017882a7ef102f05e17160e29274f3aea4
+# Compiler: reformat with clang-format
+dc6b9d73c23a6934c4e54db0f6376bcc777413c6
+# Engine: reformat with clang-format
+02ec0613e0ab347889c9d16bc078d9298e357025
+# Plugins: reformat with clang-format
+b00f542951bb3c08dce911d1455ccab059918d10
+# Tools: reformat with clang-format
+8a62cb1b61cf3ebce578e693dd9e7696fa615258
+# Editor: reformat Native with clang-format
+ce6a0dad53f8201605bc8a2bf52328baec1e8c12

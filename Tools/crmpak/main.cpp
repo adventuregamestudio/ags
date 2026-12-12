@@ -11,9 +11,9 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-// 
+//
 // CRM room file pack/unpack utility.
-// 
+//
 //=============================================================================
 #include "commands.h"
 #include "util/cmdlineopts.h"
@@ -24,11 +24,12 @@ using namespace AGS::Common;
 #define TOOL_NAME_DEF "crmpak v0.3.0"
 
 const char *TOOL_NAME = TOOL_NAME_DEF;
-const char *BIN_STRING = TOOL_NAME_DEF " - AGS compiled room's (re)packer\n"
-"Copyright (c) 2026 AGS Team and contributors";
+const char *BIN_STRING = TOOL_NAME_DEF
+    " - AGS compiled room's (re)packer\n"
+    "Copyright (c) 2026 AGS Team and contributors";
 
 const char *HELP_STRING =
-   //------------------------------------------------------------------------------|
+    //------------------------------------------------------------------------------|
     "Usage:\n"
     "  crmpak <COMMAND> <ROOM-FILE> [<CONTENT-LIST>] [<OPTIONS>]\n"
     "      executes an operation regarding the chosen room file, and the selected\n"
@@ -72,8 +73,7 @@ const char *HELP_STRING =
     "                         into a new file; otherwise will modify the input file\n"
     "\n"
     "Other options:\n"
-    "  -v, --verbose          print operation details"
-    ;
+    "  -v, --verbose          print operation details";
 
 CRMPak::Content ParseContent(const String &cont_type, const String &filename)
 {
@@ -85,8 +85,8 @@ CRMPak::Content ParseContent(const String &cont_type, const String &filename)
         return {};
     }
 
-    auto cont = StrUtil::ParseEnum<CRMPak::ContentType, CRMPak::kNumContentTypes>(cont_type,
-        CRMPak::GetContentNames(), CRMPak::kContent_Undefined);
+    auto cont = StrUtil::ParseEnum<CRMPak::ContentType, CRMPak::kNumContentTypes>(cont_type, CRMPak::GetContentNames(),
+        CRMPak::kContent_Undefined);
     return CRMPak::Content(cont, filename);
 }
 
@@ -230,7 +230,7 @@ int main(int argc, char *argv[])
 {
     printf("%s\n", BIN_STRING);
 
-    CmdLineOpts::ParseResult cmdargs = CmdLineOpts::Parse(argc, argv, {"--ibpp", "-w"});
+    CmdLineOpts::ParseResult cmdargs = CmdLineOpts::Parse(argc, argv, { "--ibpp", "-w" });
     if (cmdargs.HelpRequested)
     {
         printf("%s\n", HELP_STRING);

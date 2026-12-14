@@ -979,6 +979,9 @@ void AGS::Parser::ParseFuncdecl_ExtenderPreparations(bool is_static_extender, Sy
     // Constructors cannot be extenders
     if (unqualified_name == strct)
         UserError("Struct's constructor cannot be defined as extender function");
+    // Extenders cannot be 'overridable' or 'override'
+    if (tqs[TQ::kOverridable] || tqs[TQ::kOverride])
+        UserError("Extender functions cannot be declared as 'overridable' or 'override'");
 
     Symbol const qualified_name = MangleStructAndComponent(strct, unqualified_name);
 
@@ -1313,7 +1316,7 @@ void AGS::Parser::ParseFuncdecl_CheckAndAddKnownInfo(Symbol const name_of_func, 
         UserError(
             ReferenceMsgLoc(
                 "Function '%s' is declared with %u explicit parameters here, "
-                "%u explicit parameters elswehere",
+                "%u explicit parameters elsewhere",
                 known_declared).c_str(),
             _sym.GetName(name_of_func).c_str(),
             this_params.size() - 1u,
@@ -6206,8 +6209,8 @@ void AGS::Parser::ParseStruct_CheckOverrideMember(Symbol name_of_struct, Symbol 
         const bool parent_is_virtual = parent_is_function ? _sym.IsVirtualFunction(parent_func) : _sym.IsVirtualAttribute(parent_func);
 
         // Different component kinds, or non-virtual inheritance
-        if ((is_function != parent_is_function && is_attribute != parent_is_attribute) ||
-            (!_sym.IsVirtualFunction(parent_func) && !tqs[TQ::kOverride]))
+        if ((is_function != parent_is_function) || (is_attribute != parent_is_attribute) ||
+            !tqs[TQ::kOverride] && !parent_is_virtual)
             UserError(
                 ReferenceMsgSym(
                     "The struct '%s' extends '%s', and '%s' is already defined there as %s",

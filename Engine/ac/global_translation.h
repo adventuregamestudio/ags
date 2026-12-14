@@ -29,6 +29,8 @@ const char *get_translation(const char *text);
 // For < 3.6.3 games it acts like get_translation(), unless
 // kRBO_NoTextPropertyAutoTranslate behavior switch is set by config.
 const char *get_compat_prop_translation(const char *text);
+// Tells if a backwards compatible translation of property values is on.
+bool is_compat_prop_translated();
 int IsTranslationAvailable();
 // GetTranslationName assumes a string buffer of MAX_MAXSTRLEN
 int GetTranslationName(char *buffer);

@@ -1105,20 +1105,20 @@ GUILabelMacro FindLabelMacros(const String &text)
     return (GUILabelMacro)macro_flags;
 }
 
-String ResolveMacroTokens(const String &text)
+String ResolveMacroTokens(const String &text, bool translate)
 {
-    std::function<bool(const String&, String&)> fn_resolve = [](const String &macro, String &result)->bool
+    std::function<bool(const String&, String&)> fn_resolve = [translate](const String &macro, String &result)->bool
         { 
             if (macro.CompareNoCase("gamename") == 0)
-                result = GUI::Context.GameTitle;
+                result = translate ? GUI::Context.GameTitle.second : GUI::Context.GameTitle.first;
             else if (macro.CompareNoCase("overhotspot") == 0)
-                result = GUI::Context.Overhotspot;
+                result = translate ? GUI::Context.Overhotspot.second : GUI::Context.Overhotspot.first;
             else if (macro.CompareNoCase("score") == 0)
                 result = String::FromFormat("%d", GUI::Context.Score);
             else if (macro.CompareNoCase("scoretext") == 0)
-                result= String::FromFormat("%d of %d", GUI::Context.Score, GUI::Context.TotalScore);
+                result = String::FromFormat("%d of %d", GUI::Context.Score, GUI::Context.TotalScore);
             else if (macro.CompareNoCase("totalscore") == 0)
-                result= String::FromFormat("%d", GUI::Context.TotalScore);
+                result = String::FromFormat("%d", GUI::Context.TotalScore);
             else
                 return false;
             return true;

@@ -63,11 +63,11 @@ namespace AGS.Editor
                 }
                 catch (AGS.Types.InvalidDataException e)
                 {
-                    Factory.GUIController.ShowError("Unable to import the game.", e, MessageBoxIcon.Warning);
+                    Factory.GUIController.ShowErrorWithStack("Unable to import the game.", e, MessageBoxIcon.Warning);
                 }
                 catch (AGS.Types.AGSEditorException e)
                 {
-                    Factory.GUIController.ShowError("Unable to import the game.", e, MessageBoxIcon.Warning);
+                    Factory.GUIController.ShowErrorWithStack("Unable to import the game.", e, MessageBoxIcon.Warning);
                 }
             }
             return loadedSuccessfully;

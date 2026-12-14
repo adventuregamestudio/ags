@@ -5418,6 +5418,7 @@ void AGS::Parser::ParseFuncBodyStart(Symbol const struct_of_func, Symbol const n
     SymbolTableEntry &entry = _sym[name_of_func];
     if (entry.FunctionD->NoLoopCheck)
         WriteCmd(SCMD_LOOPCHECKOFF);
+    entry.FunctionD->HasBody = true;
 
     // If there are dynpointer parameters, then the caller has simply "pushed" them onto the stack.
     // We catch up here by reading each dynpointer and writing it again using MEMINITPTR

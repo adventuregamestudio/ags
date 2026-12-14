@@ -127,13 +127,16 @@ static std::unique_ptr<RTTI> ccCompileRTTI(const SymbolTable &symt, const Sectio
         // Detect a struct's virtual function
         else if (ste.ComponentD && ste.FunctionD)
         {
+            // Register virtual functions. Location id is saved only if we know where
+            // the body is located, as this is what we need, not the location of 'import' declaration.
             // NOTE: if we ever support function overloading, then we will have to
             // register virtual functions by their fully mangled names, to match import names precisely
             // (i.e. "funcname^numparams^args...")
             if (ste.FunctionD->VirtualIndex >= 0)
             {
                 buf = ste.Name.substr(ste.Name.rfind(":") + 1);
-                uint32_t loc_id = GetLocationID(ste, seclist, modules, loc_module_offset);
+                uint32_t loc_id = ste.FunctionD->HasBody
+                    ? GetLocationID(ste, seclist, modules, loc_module_offset) : 0u;
                 rtb.AddVirtualFunction(ste.ComponentD->Parent, ste.FunctionD->VirtualIndex, buf, loc_id);
             }
         }

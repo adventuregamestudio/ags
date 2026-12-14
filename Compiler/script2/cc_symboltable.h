@@ -318,6 +318,8 @@ struct SymbolTableEntry : public SymbolTableConstant
         bool IsVariadic = false;
         bool IsFormat = false;
         bool NoLoopCheck = false;
+        // HasBody is true when the function's body was found, otherwise there's only 'import'
+        bool HasBody = false;
         int VirtualIndex = -1;
     } *FunctionD = nullptr;
 

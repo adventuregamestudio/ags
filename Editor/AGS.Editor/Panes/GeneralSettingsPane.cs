@@ -64,6 +64,17 @@ namespace AGS.Editor
             }
             else
             {
+                AGSEditor.ExternalGameFileCheckResult checkResult = Factory.AGSEditor.CheckForExternalGameFileChange();
+                if (checkResult != AGSEditor.ExternalGameFileCheckResult.Proceed)
+                {
+                    if ((checkResult == AGSEditor.ExternalGameFileCheckResult.Cancelled) ||
+                        (checkResult == AGSEditor.ExternalGameFileCheckResult.ReloadFailed))
+                    {
+                        Factory.AGSEditor.CurrentGame.Settings.GameTextEncoding = oldFormat;
+                    }
+                    return;
+                }
+
                 Factory.Events.OnGameSettingsChanged();
                 BusyDialog.Show("Please wait while we convert game files to the new text format...",
                     (IWorkProgress progress, object o) => {

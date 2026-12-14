@@ -72,11 +72,11 @@ namespace AGS.Editor.Components
             }
             catch (AGSEditorException ex)
             {
-                _guiController.ShowError("There was an error loading plugin '" + fileName + "'.", ex, MessageBoxIcon.Warning);
+                _guiController.ShowErrorWithStack("There was an error loading plugin '" + fileName + "'.", ex, MessageBoxIcon.Warning);
             }
             catch (Exception ex)
             {
-                _guiController.ShowError("There was an error loading plugin '" + fileName + "'.", ex, MessageBoxIcon.Warning);
+                _guiController.ShowErrorWithStack("There was an error loading plugin '" + fileName + "'.", ex, MessageBoxIcon.Warning);
             }
         }
 
@@ -89,11 +89,11 @@ namespace AGS.Editor.Components
 			}
 			catch (AGSEditorException ex)
 			{
-				_guiController.ShowError("There was an error loading plugin '" + fileName + "'.", ex, MessageBoxIcon.Warning);
+				_guiController.ShowErrorWithStack("There was an error loading plugin '" + fileName + "'.", ex, MessageBoxIcon.Warning);
 			}
 			catch (Exception ex)
 			{
-				_guiController.ShowError("There was an error loading plugin '" + fileName + "'.", ex, MessageBoxIcon.Warning);
+				_guiController.ShowErrorWithStack("There was an error loading plugin '" + fileName + "'.", ex, MessageBoxIcon.Warning);
 			}
 		}
 

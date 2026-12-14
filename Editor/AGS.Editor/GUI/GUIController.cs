@@ -190,7 +190,19 @@ namespace AGS.Editor
         {
             if (ex != null)
             {
-                message = string.Format($"{message}{Environment.NewLine}Error:{ex.Message}{Environment.NewLine}{Environment.NewLine}Error details:{Environment.NewLine}{ex.ToString()}");
+                message = string.Format($"{message}{Environment.NewLine}{Environment.NewLine}Error: {ex.Message}");
+            }
+            ShowMessage(message, icon);
+        }
+
+        /// <summary>
+        /// Displays a custom error message, optionally appending exception message text and stack trace.
+        /// </summary>
+        public void ShowErrorWithStack(string message, Exception ex, MessageBoxIcon icon = MessageBoxIcon.Error)
+        {
+            if (ex != null)
+            {
+                message = string.Format($"{message}{Environment.NewLine}{Environment.NewLine}Error: {ex.Message}{Environment.NewLine}{Environment.NewLine}Error details:{Environment.NewLine}{ex.ToString()}");
             }
             ShowMessage(message, icon);
         }
@@ -1358,7 +1370,7 @@ namespace AGS.Editor
             }
             catch (Exception ex)
             {
-                Factory.GUIController.ShowError("There was an error creating your game.", ex, MessageBoxIcon.Stop);
+                Factory.GUIController.ShowErrorWithStack("There was an error creating your game.", ex, MessageBoxIcon.Stop);
             }
 
             if (!createdSuccessfully)
@@ -1401,11 +1413,11 @@ namespace AGS.Editor
                 }
                 catch (AGSEditorException ex)
                 {
-                    Factory.GUIController.ShowError("There was an error creating your room template.", ex, MessageBoxIcon.Warning);
+                    Factory.GUIController.ShowErrorWithStack("There was an error creating your room template.", ex, MessageBoxIcon.Warning);
                 }
                 catch (Exception ex)
                 {
-                    Factory.GUIController.ShowError("There was an error creating your room template.", ex, MessageBoxIcon.Warning);
+                    Factory.GUIController.ShowErrorWithStack("There was an error creating your room template.", ex, MessageBoxIcon.Warning);
                 }
             }
         }
@@ -1421,12 +1433,12 @@ namespace AGS.Editor
             }
             catch (AGSEditorException ex)
             {
-                Factory.GUIController.ShowError("There was an error creating your template.", ex, MessageBoxIcon.Warning);
+                Factory.GUIController.ShowErrorWithStack("There was an error creating your template.", ex, MessageBoxIcon.Warning);
                 success = false;
             }
             catch (Exception ex)
             {
-                Factory.GUIController.ShowError("There was an error creating your template.", ex, MessageBoxIcon.Warning);
+                Factory.GUIController.ShowErrorWithStack("There was an error creating your template.", ex, MessageBoxIcon.Warning);
                 success = false;
             }
             return success;
@@ -1511,7 +1523,7 @@ namespace AGS.Editor
 				}
 				catch (Exception ex)
 				{
-					Factory.GUIController.ShowError("There was an error creating the voice acting script.", ex, MessageBoxIcon.Warning);
+					Factory.GUIController.ShowErrorWithStack("There was an error creating the voice acting script.", ex, MessageBoxIcon.Warning);
 				}
 			}
 
@@ -1550,7 +1562,7 @@ namespace AGS.Editor
                 }
                 catch (Exception ex)
                 {
-                    Factory.GUIController.ShowError("There was an error numbering your speech lines.", ex, MessageBoxIcon.Warning);
+                    Factory.GUIController.ShowErrorWithStack("There was an error numbering your speech lines.", ex, MessageBoxIcon.Warning);
                 }
             }
 

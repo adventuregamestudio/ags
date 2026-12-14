@@ -283,7 +283,7 @@ namespace AGS.Editor.Components
             }
             catch (Exception ex)
             {
-                _guiController.ShowError("Unable to check for updates. Your internet connection may be down, or server response had mistakes.\nPlease visit the AGS website to see if an updated version is available.", ex, MessageBoxIcon.Warning);
+                _guiController.ShowErrorWithStack("Unable to check for updates. Your internet connection may be down, or server response had mistakes.\nPlease visit the AGS website to see if an updated version is available.", ex, MessageBoxIcon.Warning);
             }
         }
 

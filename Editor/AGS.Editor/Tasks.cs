@@ -268,7 +268,7 @@ namespace AGS.Editor
             }
             catch (Exception e)
             {
-                Factory.GUIController.ShowError("The recreation of a sprite file was interrupted by error.\nNO CHANGES were applied to your game.", e, MessageBoxIcon.Error);
+                Factory.GUIController.ShowErrorWithStack("The recreation of a sprite file was interrupted by error.\nNO CHANGES were applied to your game.", e, MessageBoxIcon.Error);
                 return;
             }
 

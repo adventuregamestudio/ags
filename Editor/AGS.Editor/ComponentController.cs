@@ -2,6 +2,7 @@ using AGS.Types;
 using System;
 using System.Collections.Generic;
 using System.Text;
+using System.Windows.Forms;
 using System.Xml;
 
 namespace AGS.Editor
@@ -60,9 +61,9 @@ namespace AGS.Editor
                 catch(Exception e)
                 {
                     // TODO: write into the Editor's log or something?
-                    GUIController.Instance.ShowError(
-                        string.Format($"Editor component {component.ComponentID} was shut down with an exception.",
-                        e, MessageBoxIconType.Warning));
+                    GUIController.Instance.ShowErrorWithStack(
+                        string.Format($"Editor component {component.ComponentID} was shut down with an exception."),
+                        e, MessageBoxIcon.Warning);
                 }
 			}
 		}

@@ -35,6 +35,7 @@
 #include "ac/global_game.h"
 #include "ac/global_gui.h"
 #include "ac/global_region.h"
+#include "ac/global_translation.h"
 #include "ac/gui.h"
 #include "ac/hotspot.h"
 #include "ac/keycode.h"
@@ -1010,7 +1011,7 @@ static void update_gui_context(int mwasatx, int mwasaty)
 
     // It's easier to update these every game tick, this is simple data and copy is fast,
     // OTOH it may be inconvenient to have this in every place where this data changes.
-    GUI::Context.GameTitle = play.game_name;
+    GUI::Context.GameTitle = std::make_pair(play.game_name, get_translation(play.game_name.GetCStr()));
     GUI::Context.TotalScore = play.totalscore;
     GUI::Context.Score = play.score;
 
@@ -1024,13 +1025,19 @@ static void update_gui_context(int mwasatx, int mwasaty)
     // on game object positions, and game state changes, and we cannot track all of that here.
     //
     // While game is in Wait mode, or in room transition: set empty overhotspot text.
+    String overhotspot;
     if (!IsInterfaceEnabled() || in_room_transition || !play.mouse_input_enabled)
-        GUI::Context.Overhotspot = "";
+        overhotspot = "";
     // Games prior to 3.6.0 had a slightly different order of updates, so use old cursor pos for them
     else if (loaded_game_file_version < kGameVersion_360_21)
-        GUI::Context.Overhotspot = GetLocationName(game_to_data_coord(mwasatx), game_to_data_coord(mwasaty), kHit_Interactable);
+        overhotspot = GetLocationName(game_to_data_coord(mwasatx), game_to_data_coord(mwasaty), kHit_Interactable);
     else
-        GUI::Context.Overhotspot = GetLocationName(game_to_data_coord(mousex), game_to_data_coord(mousey), kHit_Interactable);
+        overhotspot = GetLocationName(game_to_data_coord(mousex), game_to_data_coord(mousey), kHit_Interactable);
+    // In backwards compatibility mode the overhotspot is already returned translated,
+    // which also means that we cannot have non-translated @overhotspot@ labels (but these were not supported before).
+    GUI::Context.Overhotspot = is_compat_prop_translated()
+        ? std::make_pair(overhotspot, overhotspot)
+        : std::make_pair(overhotspot, get_translation(overhotspot.GetCStr()));
 }
 
 // Detect mouse move over hotspot, and run respective event if necessary

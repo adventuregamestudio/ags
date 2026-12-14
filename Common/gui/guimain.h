@@ -333,6 +333,9 @@ class SpriteCache;
 // TODO: normally this should be strictly in runtime engine code, not Common lib.
 struct GuiContext
 {
+    // String pairs are used to store original and translated strings for GUI macros
+    typedef std::pair<String, String> StrPair;
+
     // Name of locale to use for the text collation (where applicable)
     String TextLocaleName;
     // Sprite cache, for GUI drawing in software mode
@@ -349,13 +352,13 @@ struct GuiContext
     int GuiControlExcludedFromDisabled = -1;
     // Resolved macro values for the label:
     // A title of the game
-    String GameTitle;
+    StrPair GameTitle;
     // Total game score
     int TotalScore = 0;
     // Current game score
     int Score = 0;
     // A label from the object under the cursor
-    String Overhotspot;
+    StrPair Overhotspot;
     // Last selected inventory item's pic (for the button)
     int InventoryPic = -1;
 };
@@ -491,7 +494,7 @@ namespace GUI
     // Parses the string and returns combination of label macro flags
     GUILabelMacro FindLabelMacros(const String &text);
     // Resolves macro tokens found in gui text, returns a new string where the macros are replaced by values
-    String ResolveMacroTokens(const String &text);
+    String ResolveMacroTokens(const String &text, bool translate);
     // Applies text transformation necessary for rendering, in accordance to the
     // current game settings, such as right-to-left render, and anything else
     String TransformTextForDrawing(const String &text, bool translate, bool apply_direction);

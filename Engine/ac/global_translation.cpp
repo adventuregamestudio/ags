@@ -57,6 +57,11 @@ const char *get_compat_prop_translation(const char *text)
         return get_translation(text);
 }
 
+bool is_compat_prop_translated()
+{
+    return !play.GetRBSwitches()[kRBO_NoTextPropertyAutoTranslate];
+}
+
 int IsTranslationAvailable () {
     if (get_translation_tree().size() > 0)
         return 1;

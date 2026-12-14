@@ -96,15 +96,19 @@ void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t>
             // regardless of whether we able to link the function or not.
             vt_claimed[vte->index] = true;
 
-            const String standard_name = String::FromFormat("%s::%s", cur_type->name, vte->name);
-            // Try globally unique function name first (prepended location name L::T::F)
+            // We must use location name when linking the virtual function,
+            // because the exact implementation may appear not publicly imported,
+            // and, in theory, Type::Function names may repeat in multiple script modules,
+            // and even rooms.
             if (vte->location->name[0])
             {
+                const String standard_name = String::FromFormat("%s::%s", cur_type->name, vte->name);
                 const String expanded_name = String::FromFormat("%s::%s::%s", vte->location->name, cur_type->name, vte->name);
+                // Try globally unique function name first (prepended location name L::T::F)
                 vt[vte->index] = simp.GetIndexOfAny(expanded_name);
 
                 // If not found, and scripts are available, then scan through them searching
-                // for an export matching globally unique function name.
+                // for an export matching standard function name (T::F).
                 // FIXME: optimize this by gathering lookup of locations as we register scripts??
                 if ((vt[vte->index] == UINT32_MAX) && scripts)
                 {
@@ -115,6 +119,8 @@ void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t>
                         {
                             if (script->GetSectionName(exp.Offset) == vte->location->name)
                             {
+                                // If found among script exports, generate a new import using
+                                // globally unique name (L::T::F).
                                 vt[vte->index] = simp.Add(expanded_name, exp.Value, script);
                                 virt_imports.insert(expanded_name);
                                 break;
@@ -124,13 +130,9 @@ void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t>
                 }
             }
 
-            // If still not found, then try simple function name (T::F) in the imports table
             if (vt[vte->index] == UINT32_MAX)
-                vt[vte->index] = simp.GetIndexOfAny(standard_name);
-
-            if (vt[vte->index] == UINT32_MAX)
-                Debug::Printf(kDbgMsg_Warn, "Script link: type '%s' failed to resolve virtual table entry (%d) '%s::%s', implementation not found",
-                    ti.name, vte->index, vte->owner->name, vte->name);
+                Debug::Printf(kDbgMsg_Warn, "Script link: type '%s' (%s) failed to resolve virtual table entry (%d) '%s::%s::%s', implementation not found",
+                    ti.name, ti.location->name, vte->index, ti.location->name, vte->owner->name, vte->name);
         }
     }
 }

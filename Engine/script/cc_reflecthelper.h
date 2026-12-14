@@ -14,6 +14,9 @@
 //
 // Helper classes for easier working with the runtime reflection (RTTI etc).
 //
+// FIXME: RTTIHelper is not a suitable name, as it makes it seem like an
+// auxiliary utility, but in reality this is an essential component,
+// no RTTI-based feature will work without it (proper GC, virtual tables).
 // TODO: frankly, we just need a proper runtime Type class, with both
 // constant type info loaded from RTTI, and any additional generated data
 // and methods for easier/faster use.
@@ -42,7 +45,7 @@ public:
         uint32_t field_index = 0u; // first field index in the fields table
     };
 
-    // Generate data based on full RTTI; this overwrite whole data
+    // Generate data based on full RTTI; this overwrites whole data
     // WARNING: assumes RTTI has sequential type ids (joint RTTI); FIXME: enforce this?
     // FIXME: allow to skip existing non-GENERATED types
     void Generate(const RTTI &rtti, SystemImports &simp, const std::vector<RuntimeScript*> *scripts);

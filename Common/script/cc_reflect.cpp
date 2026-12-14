@@ -529,7 +529,7 @@ uint32_t JointRTTI::JoinType(const Type &type, uint32_t uid, const char *name,
     // Add new type's virtual table
     if (type.vte_num > 0)
     {
-        // See comments to fields above
+        // See comments to fields above about the general algorithm here
         uint32_t joint_vte_idx = _vt.size();
         if (type_slot.vte_num >= type.vte_num)
             joint_vte_idx = type_slot.vt_index;
@@ -538,9 +538,9 @@ uint32_t JointRTTI::JoinType(const Type &type, uint32_t uid, const char *name,
 
         for (uint32_t vindex = 0; vindex < type.vte_num; ++vindex)
         {
-            VTEntry field = src_vt[type.vt_index + vindex];
-            field.name_stri = StrTableCopy(_strings, &src_strings[field.name_stri]);
-            _vt[joint_vte_idx + vindex] = field;
+            VTEntry vte = src_vt[type.vt_index + vindex];
+            vte.name_stri = StrTableCopy(_strings, &src_strings[vte.name_stri]);
+            _vt[joint_vte_idx + vindex] = vte;
         }
         new_type.vt_index = joint_vte_idx;
     }
@@ -555,9 +555,9 @@ void JointRTTI::Join(const RTTI &rtti,
 {
     struct CompareLocs : public std::unary_function<const Location&, bool>
     {
-      explicit CompareLocs(const Location &loc) : _loc(loc) {}
-      bool operator() (const Location &arg) const { return strcmp(arg.name, _loc.name) == 0; }
-      const Location &_loc;
+        explicit CompareLocs(const Location &loc) : _loc(loc) {}
+        bool operator() (const Location &arg) const { return strcmp(arg.name, _loc.name) == 0; }
+        const Location &_loc;
     };
 
     // Will gather new entries for the cross-references post-resolution
@@ -569,18 +569,21 @@ void JointRTTI::Join(const RTTI &rtti,
         // TODO: refactor adding new and replacing old entries
         auto global_it = std::find_if(_locs.begin(), _locs.end(), CompareLocs(local_loc));
         if (global_it != _locs.end())
-        { // only override if the existing loc was marked as "generated"
-            if ((global_it->flags & kLoc_Generated) == 0)
-            { // add a local2global match for existing loc, and skip the rest
-                loc_l2g.insert(std::make_pair(local_loc.id, global_it->id));
-                continue;
+        {
+            // If this item is marked as "generated", then fully replace one, while keeping existing name string
+            if (global_it->flags & kLoc_Generated)
+            {
+                JoinLocation(local_loc, global_it->id, &_strings[global_it->name_stri], loc_l2g);
             }
-            // replace existing entry; keep existing name string
-            JoinLocation(local_loc, global_it->id, &_strings[global_it->name_stri], loc_l2g);
+            else
+            {
+                // Add a local2global match for existing loc, and keep existing data
+                loc_l2g.insert(std::make_pair(local_loc.id, global_it->id));
+            }
         }
         else
         {
-            // add a new location
+            // Add a new location
             JoinLocation(local_loc, _locs.size(), &rtti._strings[local_loc.name_stri], loc_l2g);
         }
     }
@@ -595,25 +598,38 @@ void JointRTTI::Join(const RTTI &rtti,
         // TODO: refactor adding new and replacing old entries
         auto global_it = _rttiLookup.find(fullname);
         if (global_it != _rttiLookup.end())
-        { // only override if the existing loc was marked as "generated"
-            if ((_types[global_it->second].flags & kType_Generated) == 0)
-            { // add a local2global match for existing type, and skip the rest
-                type_l2g.insert(std::make_pair(local_type.this_id, global_it->second));
-                continue;
+        {
+            // If this item is marked as "generated", then fully replace one, while keeping existing name string
+            if (_types[global_it->second].flags & kType_Generated)
+            {
+                const Type &gl_type = _types[global_it->second];
+                new_types.push_back(
+                    JoinType(local_type, gl_type.this_id, &_strings[gl_type.name_stri],
+                        rtti._fields, rtti._vt, rtti._strings, type_l2g));
             }
-            // replace existing entry; keep existing name string
-            const Type &gl_type = _types[global_it->second];
-            new_types.push_back(
-                JoinType(local_type, gl_type.this_id, &_strings[gl_type.name_stri],
-                    rtti._fields, rtti._vt, rtti._strings, type_l2g));
+            else
+            {
+                // Possibly override location ids in virtual table:
+                // whenever existing item's location is 0 and new item's location is not 0
+                const Type &gl_type = _types[global_it->second];
+                for (uint32_t i = 0; i < gl_type.vte_num && i < local_type.vte_num; ++i)
+                {
+                    auto &gl_vte = _vt[gl_type.vt_index + i];
+                    auto &local_vte = rtti._vt[local_type.vt_index + i];
+                    if (gl_vte.loc_id == 0 && local_vte.loc_id > 0)
+                        gl_vte.loc_id = loc_l2g[local_vte.loc_id]; // remap location id from local to global
+                }
+                // Add a local2global match for existing type
+                type_l2g.insert(std::make_pair(local_type.this_id, global_it->second));
+            }
         }
         else
         {
-            // add a new type
+            // Add a new type
             new_types.push_back(
                 JoinType(local_type, _types.size(), &rtti._strings[local_type.name_stri],
                     rtti._fields, rtti._vt, rtti._strings, type_l2g));
-            // add new type to a global lookup
+            // Add new type to a global lookup
             _rttiLookup.insert(std::make_pair(fullname, new_types.back()));
         }
     }

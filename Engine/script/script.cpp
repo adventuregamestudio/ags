@@ -287,30 +287,17 @@ HError LinkGlobalScripts()
 {
     ccSetOption(SCOPT_AUTOIMPORT, 1);
 
-    // NOTE: this function assumes that the module lists have their elements preallocated!
-
-    std::vector<RuntimeScript*> all_insts; // gather all to resolve exports below
-    for (size_t i = 0; i < numScriptModules; ++i)
-    {
-        all_insts.push_back(scriptModules[i].get());
-    }
-
-    all_insts.push_back(gamescript.get());
-
-    if (dialogScriptsScript)
-    {
-        all_insts.push_back(dialogScriptsScript.get());
-    }
+    std::vector<RuntimeScript*> scripts = GetAllRuntimeScripts();
 
     //
     // Script linking stage
     // Register all the script exports
-    for (auto &inst : all_insts)
+    for (auto &inst : scripts)
     {
         inst->RegisterExports(simp);
     }
     // Resolve all the script imports (these include both engine API and script exports)
-    for (auto &inst : all_insts)
+    for (auto &inst : scripts)
     {
         if (!inst->ResolveImports(simp))
             return new Error(String::FromFormat("Failed to resolve script imports:\n%s",
@@ -329,11 +316,13 @@ HError LinkGlobalScripts()
     // Register built-in types under simple aliases for dynamic cast feature
     // TODO: maybe find a better place to do this? should be done after JointRTTI is created though
     SetupBuiltinTypeAliases();
+    // Generate RTTI helper, a runtime-only RTTI data
+    RuntimeScript::GenerateRTTIHelper(&scripts);
 
     // Optionally dump script's TOC into the log
     if (logScriptTOC)
     {
-        for (const auto &inst : all_insts)
+        for (const auto &inst : scripts)
         {
             if (inst->GetTOC())
                 Debug::Printf(PrintScriptTOC(*inst->GetTOC(), inst->GetScriptName().GetCStr()));
@@ -341,6 +330,19 @@ HError LinkGlobalScripts()
     }
 
     return HError::None();
+}
+
+std::vector<AGS::Engine::RuntimeScript*> GetAllRuntimeScripts()
+{
+    std::vector<AGS::Engine::RuntimeScript*> scripts;
+    for (size_t i = 0; i < numScriptModules; ++i)
+        scripts.push_back(scriptModules[i].get());
+    scripts.push_back(gamescript.get());
+    if (dialogScriptsScript)
+        scripts.push_back(dialogScriptsScript.get());
+    if (roomscript)
+        scripts.push_back(roomscript.get());
+    return scripts;
 }
 
 void AbortAllScripts()

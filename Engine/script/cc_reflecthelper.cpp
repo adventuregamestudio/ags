@@ -12,6 +12,9 @@
 //
 //=============================================================================
 #include "script/cc_reflecthelper.h"
+#include "script/runtimescript.h"
+
+using namespace AGS::Common;
 
 namespace AGS
 {
@@ -67,17 +70,91 @@ static void ResolvePtrsInStruct(const RTTI::Type &ti, const std::vector<RTTI::Ty
     }
 }
 
+void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t> &vt, SystemImports &simp,
+    const std::vector<RuntimeScript*> *scripts, std::set<AGS::Common::String> &virt_imports)
+{
+    vt.clear();
+    // We fill the virtual table with the entries from all the types in a hierarchy,
+    // starting from the bottom and going up to the topmost parent.
+    // Only assign an entry at the given index if it was not owned by the child types.
+    std::vector<bool> vt_claimed;
+    const RTTI::Type *cur_type = &ti;
+    for (; cur_type; cur_type = cur_type->parent)
+    {
+        for (const auto *vte = cur_type->first_vte; vte; vte = vte->next_vte)
+        {
+            if (vte->index >= vt.size())
+            {
+                vt.resize(vte->index + 1, UINT32_MAX);
+                vt_claimed.resize(vt.size());
+            }
+
+            if (vt_claimed[vte->index])
+                continue;
+
+            // The type claims the slot if it has this slot in its vt entries,
+            // regardless of whether we able to link the function or not.
+            vt_claimed[vte->index] = true;
+
+            // We must use location name when linking the virtual function,
+            // because the exact implementation may appear not publicly imported,
+            // and, in theory, Type::Function names may repeat in multiple script modules,
+            // and even rooms.
+            if (vte->location->name[0])
+            {
+                const String standard_name = String::FromFormat("%s::%s", cur_type->name, vte->name);
+                const String expanded_name = String::FromFormat("%s::%s::%s", vte->location->name, cur_type->name, vte->name);
+                // Try globally unique function name first (prepended location name L::T::F)
+                vt[vte->index] = simp.GetIndexOfAny(expanded_name);
+
+                // If not found, and scripts are available, then scan through them searching
+                // for an export matching standard function name (T::F).
+                // FIXME: optimize this by gathering lookup of locations as we register scripts??
+                if ((vt[vte->index] == UINT32_MAX) && scripts)
+                {
+                    for (const auto *script : *scripts)
+                    {
+                        auto exp = script->GetResolvedExport(standard_name);
+                        if (exp.IsValid())
+                        {
+                            if (script->GetSectionName(exp.Offset) == vte->location->name)
+                            {
+                                // If found among script exports, generate a new import using
+                                // globally unique name (L::T::F).
+                                vt[vte->index] = simp.Add(expanded_name, exp.Value, script);
+                                virt_imports.insert(expanded_name);
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if (vt[vte->index] == UINT32_MAX)
+                Debug::Printf(kDbgMsg_Warn, "Script link: type '%s' (%s) failed to resolve virtual table entry (%d) '%s::%s::%s', implementation not found",
+                    ti.name, ti.location->name, vte->index, ti.location->name, vte->owner->name, vte->name);
+        }
+    }
+}
+
 // TODO: optimize this by (optionally?) keeping previously generated data
 // of the known types, and only generating for new types
 // FIXME: allow to skip existing non-GENERATED types
-void RTTIHelper::Generate(const RTTI &rtti)
+void RTTIHelper::Generate(const RTTI &rtti, SystemImports &simp, const std::vector<RuntimeScript*> *scripts)
 {
     const auto &types = rtti.GetTypes();
 
+    // Clear existing tables, delete generated system imports
     _managedFieldsRef.clear();
     _managedOffsets.clear();
+    _virtualTables.clear();
+    for (const auto &vi : _virtImports)
+        simp.Remove(vi);
+    _virtImports.clear();
+
     for (const auto &ti : types)
     {
+        // Managed pointer fields
         // TODO: need to somehow NOT rely on field type having less IDs than its owner:
         // script compiler might support random declaration order at some point?!
         uint32_t man_findex = _managedOffsets.size();
@@ -86,6 +163,12 @@ void RTTIHelper::Generate(const RTTI &rtti)
         ref.field_index = man_findex;
         ref.field_num = _managedOffsets.size() - man_findex;
         _managedFieldsRef.push_back(ref);
+
+        // Virtual tables: managed structs only, either with a parent or own overrides
+        if (((ti.flags & RTTI::kType_Managed) != 0) && ((ti.first_vte != nullptr) || (ti.parent != nullptr)))
+        {
+            ResolveVirtualTable(ti, _virtualTables[ti.this_id], simp, scripts, _virtImports);
+        }
     }
 }
 
@@ -99,6 +182,13 @@ std::pair<std::vector<uint32_t>::const_iterator, std::vector<uint32_t>::const_it
     const auto &fref = _managedFieldsRef[type_id];
     return std::make_pair(_managedOffsets.begin() + fref.field_index,
         _managedOffsets.begin() + fref.field_index + fref.field_num);
+}
+
+const std::vector<uint32_t> &
+    RTTIHelper::GetVirtualTableForType(uint32_t type_id) const
+{
+    auto it_found = _virtualTables.find(type_id);
+    return (it_found != _virtualTables.end()) ? it_found->second : _dummyVT;
 }
 
 } // namespace Engine

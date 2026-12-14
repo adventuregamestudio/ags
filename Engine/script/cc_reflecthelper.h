@@ -14,6 +14,9 @@
 //
 // Helper classes for easier working with the runtime reflection (RTTI etc).
 //
+// FIXME: RTTIHelper is not a suitable name, as it makes it seem like an
+// auxiliary utility, but in reality this is an essential component,
+// no RTTI-based feature will work without it (proper GC, virtual tables).
 // TODO: frankly, we just need a proper runtime Type class, with both
 // constant type info loaded from RTTI, and any additional generated data
 // and methods for easier/faster use.
@@ -22,7 +25,10 @@
 #ifndef __AGS_EE_SCRIPT__REFLECTHELPER_H
 #define __AGS_EE_SCRIPT__REFLECTHELPER_H
 
+#include <set>
 #include "script/cc_reflect.h"
+#include "script/runtimescriptvalue.h"
+#include "script/systemimports.h"
 
 namespace AGS
 {
@@ -39,20 +45,32 @@ public:
         uint32_t field_index = 0u; // first field index in the fields table
     };
 
-    // Generate data based on full RTTI; this overwrite whole data
+    // Generate data based on full RTTI; this overwrites whole data
     // WARNING: assumes RTTI has sequential type ids (joint RTTI); FIXME: enforce this?
     // FIXME: allow to skip existing non-GENERATED types
-    void Generate(const RTTI &rtti);
+    void Generate(const RTTI &rtti, SystemImports &simp, const std::vector<RuntimeScript*> *scripts);
 
     // Returns a range of managed offsets (as a pair of [begin;end) iterators),
     // containing a list of managed fields offsets for the given type
     std::pair<std::vector<uint32_t>::const_iterator, std::vector<uint32_t>::const_iterator>
         GetManagedOffsetsForType(uint32_t type_id) const;
+    // Returns a virtual table containing script import indexes for the given global type
+    const std::vector<uint32_t> &
+        GetVirtualTableForType(uint32_t type_id) const;
 
 private:
+    void ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t> &vt, SystemImports &simp,
+        const std::vector<RuntimeScript*> *scripts, std::set<AGS::Common::String> &virt_imports);
+
     // Quick-reference for the managed pointer fields in types
     std::vector<TypeFieldsRef> _managedFieldsRef;
     std::vector<uint32_t> _managedOffsets; // includes nested regular structs!
+
+    // Virtual function tables contain script import indexes, per global type
+    std::unordered_map<uint32_t, std::vector<uint32_t>> _virtualTables;
+    // Record script imports generated when resolving virtual tables
+    std::set<AGS::Common::String> _virtImports;
+    std::vector<uint32_t> _dummyVT; // something to return if asked for a wrong one
 };
 
 }

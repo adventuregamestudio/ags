@@ -39,6 +39,7 @@ namespace AGS.Editor
         private const string CONTEXT_MENU_COPY = "CtxCopy";
         private const string CONTEXT_MENU_PASTE = "CtxPaste";
 
+        private const string BASE_STRUCT = "base";
         private const string THIS_STRUCT = "this";
         private const int INVALID_POSITION = -1;
         private const int AUTOCOMPLETE_MINIMUM_WORD_LENGTH = 3;
@@ -1691,7 +1692,17 @@ namespace AGS.Editor
             string thisWord = ReadNextWord(ref pathedExpression, out indexedAccess, out dimAccess);
             ScriptStruct foundType = null;
 
-            if (thisWord == THIS_STRUCT)
+            if (thisWord == BASE_STRUCT)
+            {
+                thisWord = FindTypeForThis(startAtPos);
+                foundType = FindGlobalVariableOrType(thisWord, out staticAccess);
+                if (foundType != null)
+                    foundType = FindGlobalType(foundType.ParentType);
+                isThis = true;
+                // force this to false for the "base" variable
+                staticAccess = false;
+            }
+            else if (thisWord == THIS_STRUCT)
             {
                 thisWord = FindTypeForThis(startAtPos);
                 foundType = FindGlobalVariableOrType(thisWord, out staticAccess);

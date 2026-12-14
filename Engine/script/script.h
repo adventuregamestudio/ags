@@ -171,6 +171,8 @@ HError  CreateRuntimeScripts(const ccScript *glscript, const std::vector<ccScrip
 // Link all script modules into a single program,
 // registers script exports in a global symbol table
 HError  LinkGlobalScripts();
+// Gets a collection of non-owning references to all loaded runtime script (for temporary use only)
+std::vector<AGS::Engine::RuntimeScript*> GetAllRuntimeScripts();
 // Cancel any running scripts
 void    AbortAllScripts();
 // Unlinks scripts, unregister script exports

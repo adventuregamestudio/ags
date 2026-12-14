@@ -3478,7 +3478,7 @@ void AGS::Parser::AccessData_FunctionCall(Symbol name_of_func, SrcList &expressi
     eres.Vartype = _sym.FuncReturnVartype(name_of_func);
     eres.SideEffects = true; // A function call is a side effect
     eres.Modifiable = false;
-    eres.DirectCall = false; // Direct call is one-clause event
+    eres.DirectCall = false; // Direct call is one-time event
 
     if (mar_pushed)
     {
@@ -3613,7 +3613,7 @@ void AGS::Parser::AccessData_StructMember(Symbol component, VariableAccess acces
         eres.Modifiable &&
         !compo_tqs[TQ::kReadonly] &&
         (access_via_this || (!compo_tqs[TQ::kWriteprotected] && !compo_tqs[TQ::kProtected]));
-    eres.DirectCall = false; // Direct call is one-clause event
+    eres.DirectCall = false; // Direct call is one-time event
 }
 
 Symbol  AGS::Parser::ConstructAttributeFuncName(Symbol attribsym, bool is_setter, bool is_indexed)
@@ -3629,7 +3629,7 @@ Symbol  AGS::Parser::ConstructAttributeFuncName(Symbol attribsym, bool is_setter
     return _sym.FindOrAdd(func_str);
 }
 
-void AGS::Parser::AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype, const EvaluationResult &eres)
+void AGS::Parser::AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype, EvaluationResult &eres)
 {
     // Search for the attribute: It might be in an ancestor of 'vartype' instead of in 'vartype'.
     Symbol const unqualified_component = expression.GetNext();
@@ -3709,6 +3709,7 @@ void AGS::Parser::AccessData_CallAttributeFunc(bool is_setter, SrcList &expressi
         WriteCmd(SCMD_CALLOBJ, SREG_MAR); // make MAR the new this ptr
 
     AccessData_FunctionCall_EmitCall(qualified_func_name, args_count, func_is_import, eres.DirectCall);
+    eres.DirectCall = false; // Direct call is one-time event
 
     if (attrib_uses_this)
         PopReg(SREG_OP); // restore old this ptr after the func call
@@ -4115,7 +4116,7 @@ void AGS::Parser::AccessData_SubsequentClause(VariableAccess access_type, bool a
             eres.Location = eres.kLOC_SymbolTable;
             eres.Symbol = qualified_component;
             eres.Vartype = _sym[qualified_component].AttributeD->Vartype;
-            eres.DirectCall = false; // Direct call is one-clause event
+            // NOTE: do not clear DirectCall here, because the attribute call will be done later
             if (kKW_NoSymbol == _sym[qualified_component].AttributeD->Setter)
                 UserError(
                     ReferenceMsgSym("Attribute '%s' is readonly", qualified_component).c_str(),
@@ -4129,7 +4130,7 @@ void AGS::Parser::AccessData_SubsequentClause(VariableAccess access_type, bool a
         eres.Symbol = kKW_NoSymbol;
         eres.Vartype = _sym[qualified_component].AttributeD->Vartype;
         eres.SideEffects = true; // Calling an attribute is a side-effect
-        eres.DirectCall = false; // Direct call is one-clause event
+        eres.DirectCall = false; // Direct call is one-time event
         return;
     }
 
@@ -4142,7 +4143,7 @@ void AGS::Parser::AccessData_SubsequentClause(VariableAccess access_type, bool a
         eres.Symbol = _sym[qualified_component].ConstantD->ValueSym;
         eres.Vartype = _sym[eres.Symbol].LiteralD->Vartype;
         eres.Modifiable = false;
-        eres.DirectCall = false; // Direct call is one-clause event
+        eres.DirectCall = false; // Direct call is one-time event
         return;
     }
 
@@ -4193,7 +4194,7 @@ void AGS::Parser::AccessData_SubsequentClause(VariableAccess access_type, bool a
             eres.Symbol = qualified_component;
             eres.Vartype = kKW_NoSymbol;
             eres.Modifiable = false;
-            eres.DirectCall = false; // Direct call is one-clause event
+            eres.DirectCall = false; // Direct call is one-time event
             return;
         }
 
@@ -4331,7 +4332,6 @@ void AGS::Parser::AccessData(VariableAccess access_type, SrcList &expression, Ev
 
         // Next component access, if there is any, is dependent on the current access, no longer on "this".
         inside_access = false;
-        eres.DirectCall = false; // Direct call is one-clause event
     }
 }
 

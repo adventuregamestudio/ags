@@ -696,7 +696,7 @@ private:
     Symbol ConstructAttributeFuncName(Symbol attribsym, bool is_setter, bool is_indexed);
 
     // We call the getter or setter of an attribute
-    void AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype, const EvaluationResult &eres);
+    void AccessData_CallAttributeFunc(bool is_setter, SrcList &expression, Vartype vartype, EvaluationResult &eres);
 
     // Memory location contains a pointer to another address. Get that address.
     void AccessData_Dereference(EvaluationResult &eres);

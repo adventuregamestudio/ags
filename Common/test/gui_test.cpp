@@ -20,8 +20,8 @@ using namespace AGS::Common;
 TEST(GUI, LabelMacros) {
     GUI::DataVersion = kGameVersion_Current;
     GUI::GameGuiVersion = kGuiVersion_Current;
-    GUI::Context.GameTitle = "My Game";
-    GUI::Context.Overhotspot = "Location Name";
+    GUI::Context.GameTitle = std::make_pair("My Game", "My Game");
+    GUI::Context.Overhotspot = std::make_pair("Location Name", "Location Name");
     GUI::Context.Score = 100;
     GUI::Context.TotalScore = 200;
 
@@ -68,7 +68,7 @@ TEST(GUI, LabelMacros) {
     for (const auto &test : findmacrotest)
     {
         const GUILabelMacro res = GUI::FindLabelMacros(test.Input);
-        const String res2 = GUI::ResolveMacroTokens(test.Input);
+        const String res2 = GUI::ResolveMacroTokens(test.Input, false);
         ASSERT_TRUE(res == test.LabelMacroType) << "input text: " << test.Input.GetCStr();
         ASSERT_TRUE(res2 == test.Output) << "input text: " << test.Input.GetCStr();
     }

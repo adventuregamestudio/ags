@@ -2,8 +2,6 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text;
-using System.Text.RegularExpressions;
 using AGS.Types;
 
 namespace AGS.Editor
@@ -470,6 +468,15 @@ namespace AGS.Editor
                 dummy.ID = 0;
                 dummy.ScriptName = AGSEditor.Instance.GetFirstAvailableScriptName(game, "iDummy");
                 game.InventoryItems.Insert(0, dummy);
+            }
+
+            if (xmlVersionIndex < 4000035)
+            {
+                foreach (AudioClipType type in game.AudioClipTypes)
+                {
+                    type.ReservedChannels = type.MaxChannels;
+                    type.ReserveExclusiveChannels = true;
+                }
             }
 
             if (string.IsNullOrEmpty(game.Settings.ScriptCompiler))

@@ -2643,10 +2643,12 @@ builtin managed struct AudioType {
   import readonly attribute AudioTypeID ID;
   /// Gets/sets crossfade speed which is applied to this audio type's clips.
   import attribute int CrossfadeSpeed;
-  /// Gets number of channels reserved by this audio type.
-  import readonly attribute int ChannelCount;
+  /// Gets number of channels reserved exclusively by this audio type.
+  import readonly attribute int ReservedChannelCount;
   /// Accesses the collection of the audio channels which are reserved by this audio type.
   import readonly attribute AudioChannel* Channels[];
+  /// Gets max number of simultaneous playbacks allowed for this audio type.
+  import readonly attribute int MaxPlaybackCount;
   /// Gets number of active playbacks of this audio type.
   import readonly attribute int PlaybackCount;
   /// Accesses the collection of the active playbacks of this audio type.

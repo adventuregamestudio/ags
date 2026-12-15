@@ -411,11 +411,14 @@ void UpgradeFonts(GameSetupStruct &game, GameDataVersion data_ver)
 // Convert audio data to the current version
 void UpgradeAudio(GameSetupStruct &game, LoadedGameEntities &ents, GameDataVersion data_ver)
 {
-    if (data_ver < kGameVersion_400_34)
+    if (data_ver < kGameVersion_400_35)
     {
         // Speech volume drop => speech volume factor
         for (auto type : game.audioClipTypes)
+        {
+            type.MaxPlaybacks = type.ReservedChannels;
             type.SpeechVolumeFactor = 100 - type.SpeechVolumeFactor;
+        }
     }
 }
 

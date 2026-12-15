@@ -175,7 +175,7 @@ sync with 3.6.3.8
 sync with 3.6.3.10
 4.0.0.33:
 sync with 3.6.3.14
-4.0.0.34:
+4.0.0.35:
 expanded audio api, audio type's volume is a percentage modifier to clip's volume
 */
 
@@ -220,9 +220,9 @@ enum GameDataVersion
     kGameVersion_400_27         = 4000027,
     kGameVersion_400_29         = 4000029,
     kGameVersion_400_33         = 4000033,
-    kGameVersion_400_34         = 4000034,
+    kGameVersion_400_35         = 4000035,
     kGameVersion_LowSupported   = kGameVersion_360_21,
-    kGameVersion_Current        = kGameVersion_400_34,
+    kGameVersion_Current        = kGameVersion_400_35,
 
     //-------------------------------------------------------------------------
     // Following version numbers were not saved in data, but are generated

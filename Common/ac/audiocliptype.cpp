@@ -23,7 +23,7 @@ void AudioClipType::ReadFromFile(Stream *in)
     ReservedChannels = in->ReadInt32();
     SpeechVolumeFactor = in->ReadInt32();
     CrossfadeSpeed = in->ReadInt32();
-    in->ReadInt32(); // reserved
+    MaxPlaybacks = in->ReadInt32();
 }
 
 void AudioClipType::WriteToFile(Stream *out) const
@@ -32,7 +32,7 @@ void AudioClipType::WriteToFile(Stream *out) const
     out->WriteInt32(ReservedChannels);
     out->WriteInt32(SpeechVolumeFactor);
     out->WriteInt32(CrossfadeSpeed);
-    out->WriteInt32(0); // reserved
+    out->WriteInt32(MaxPlaybacks);
 }
 
 void AudioClipType::ReadFromSavegame(Common::Stream *in)

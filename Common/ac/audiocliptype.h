@@ -23,7 +23,10 @@ using namespace AGS; // FIXME later
 struct AudioClipType
 {
     int ID = 0;
+    // How many channels are exclusively reserved for this type
     int ReservedChannels = 0;
+    // How many playbacks of this type are allowed to play simultaneously
+    int MaxPlaybacks = 0;
     // Extra factor, in percents, auto-applied when there's a speech voice-over playing
     int SpeechVolumeFactor = 100;
     int CrossfadeSpeed = 0;

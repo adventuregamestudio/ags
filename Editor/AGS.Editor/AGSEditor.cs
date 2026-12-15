@@ -21,6 +21,14 @@ namespace AGS.Editor
 
     public class AGSEditor
     {
+        public enum ExternalGameFileCheckResult
+        {
+            Proceed,
+            Reloaded,
+            ReloadFailed,
+            Cancelled
+        }
+
         public event GetScriptHeaderListHandler GetScriptHeaderList;
         public event GetScriptModuleListHandler GetScriptModuleList;
         public delegate void PreCompileGameHandler(PreCompileGameEventArgs evArgs);
@@ -180,6 +188,14 @@ namespace AGS.Editor
 		private bool _applicationStarted = false;
         private FileSystemWatcher _fileWatcher = null;
         private FileStream _lockFile = null;
+        private const string EXTERNAL_GAME_FILE_MODIFIED_MESSAGE =
+            "The project file Game.agf has been modified outside the editor.";
+        // Last known write time and path of the Game.agf loaded or saved by this editor.
+        private bool _hasGameFileSnapshot;
+        private bool _gameFileExists;
+        private DateTime? _gameFileLastWriteUtc;
+        private DateTime? _gameFileSnapshotTakenUtc;
+        private string _gameFilePath;
 
         private static readonly IDictionary<ScriptAPIVersion, string> _scriptAPIVersionMacros =
             new SortedDictionary<ScriptAPIVersion, string>();
@@ -733,6 +749,7 @@ namespace AGS.Editor
 
             XmlDocument doc = new XmlDocument();
             doc.Load(fileName);
+            DateTime loadedGameFileLastWriteUtc = File.GetLastWriteTimeUtc(fileName);
             if (doc.DocumentElement.Name != XML_ROOT_NODE_NAME)
             {
                 throw new AGSEditorException("Invalid game data file. This is not a valid AGS game.");
@@ -790,6 +807,7 @@ namespace AGS.Editor
 
 			_game.FromXml(doc.DocumentElement);
 
+            RememberGameFileTimestamp(fileName, loadedGameFileLastWriteUtc, true);
             Factory.Events.OnGameLoad(doc.DocumentElement);
         }
 
@@ -1720,7 +1738,114 @@ namespace AGS.Editor
                 return false;
             }
 
+            RememberGameFileTimestamp(gameFile);
             return true;
+        }
+
+        private void RememberGameFileTimestamp(string gameFile, DateTime? lastWriteUtc = null, bool? fileExists = null)
+        {
+            _gameFilePath = Path.GetFullPath(gameFile);
+            _gameFileExists = fileExists ?? File.Exists(_gameFilePath);
+            _gameFileLastWriteUtc = _gameFileExists
+                ? (lastWriteUtc ?? File.GetLastWriteTimeUtc(_gameFilePath))
+                : (DateTime?)null;
+            _gameFileSnapshotTakenUtc = DateTime.UtcNow;
+            _hasGameFileSnapshot = true;
+        }
+
+        public void ForgetGameFileTimestamp()
+        {
+            _hasGameFileSnapshot = false;
+            _gameFileExists = false;
+            _gameFilePath = null;
+            _gameFileLastWriteUtc = null;
+            _gameFileSnapshotTakenUtc = null;
+        }
+
+        /// <summary>
+        /// If Game.agf changed on disk since it was loaded or saved, ask whether to
+        /// reload, overwrite, or cancel. Call before starting an operation that may save.
+        /// </summary>
+        public ExternalGameFileCheckResult CheckForExternalGameFileChange()
+        {
+            if (!TestIfCanSaveNow())
+            {
+                return ExternalGameFileCheckResult.Cancelled;
+            }
+
+            string gameFile = Path.GetFullPath(Utilities.ResolveSourcePath(GAME_FILE_NAME));
+            bool sameFile = String.Equals(_gameFilePath, gameFile, StringComparison.OrdinalIgnoreCase);
+            bool fileExists = File.Exists(gameFile);
+            DateTime? onDiskLastWriteUtc = fileExists ? File.GetLastWriteTimeUtc(gameFile) : (DateTime?)null;
+            bool fileChanged = _hasGameFileSnapshot &&
+                (sameFile
+                    ? (fileExists != _gameFileExists || (fileExists && (onDiskLastWriteUtc != _gameFileLastWriteUtc)))
+                    : fileExists);
+
+            if (!fileChanged)
+            {
+                RememberGameFileTimestamp(gameFile, onDiskLastWriteUtc, fileExists);
+                return ExternalGameFileCheckResult.Proceed;
+            }
+
+            string changeDetails = String.Empty;
+            if (sameFile && _gameFileSnapshotTakenUtc.HasValue && _gameFileExists && fileExists &&
+                _gameFileLastWriteUtc.HasValue && onDiskLastWriteUtc.HasValue)
+            {
+                DateTime lastChecked = _gameFileSnapshotTakenUtc.Value.ToLocalTime();
+                DateTime modifiedOnDisk = onDiskLastWriteUtc.Value.ToLocalTime();
+                if (lastChecked.Date == modifiedOnDisk.Date)
+                {
+                    changeDetails = String.Format(
+                        "The editor last checked this project at {0}. Game.agf was changed outside the editor at {1} the same day.",
+                        lastChecked.ToString("t"), modifiedOnDisk.ToString("t"));
+                }
+                else
+                {
+                    changeDetails = String.Format(
+                        "The editor last checked this project on {0} at {1}. Game.agf was changed outside the editor on {2} at {3}.",
+                        lastChecked.ToString("D"), lastChecked.ToString("t"),
+                        modifiedOnDisk.ToString("D"), modifiedOnDisk.ToString("t"));
+                }
+            }
+
+            string prompt = EXTERNAL_GAME_FILE_MODIFIED_MESSAGE + Environment.NewLine;
+            if (!String.IsNullOrEmpty(changeDetails))
+            {
+                prompt += changeDetails + Environment.NewLine;
+            }
+            prompt += Environment.NewLine +
+                "Do you want to reload the project from disk?" + Environment.NewLine + Environment.NewLine +
+                "Yes - stop this action and reload the project. Unsaved changes in the editor will be lost." + Environment.NewLine +
+                "No - overwrite the disk copy with the project open in the editor, then continue." + Environment.NewLine +
+                "Cancel - stop this action without saving.";
+
+            DialogResult result = MessageBox.Show(
+                prompt,
+                "Adventure Game Studio",
+                MessageBoxButtons.YesNoCancel,
+                MessageBoxIcon.Warning);
+
+            if (result == DialogResult.Cancel)
+            {
+                return ExternalGameFileCheckResult.Cancelled;
+            }
+
+            if (result == DialogResult.Yes)
+            {
+                return Factory.GUIController.InteractiveTasks.LoadGameFromDisk(gameFile)
+                    ? ExternalGameFileCheckResult.Reloaded
+                    : ExternalGameFileCheckResult.ReloadFailed;
+            }
+
+            // DialogResult.No: keep the editor's version and overwrite the file on disk.
+            RememberGameFileTimestamp(gameFile, onDiskLastWriteUtc, fileExists);
+            return ExternalGameFileCheckResult.Proceed;
+        }
+
+        public bool CheckAndSaveGameFiles()
+        {
+            return (CheckForExternalGameFileChange() == ExternalGameFileCheckResult.Proceed) && SaveGameFiles();
         }
 
         private void DeleteObsoleteFilesFrom272()

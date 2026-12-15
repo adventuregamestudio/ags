@@ -1128,7 +1128,10 @@ namespace AGS.Editor
                 // un-upgraded rooms (they may be upgraded later), but not vice-versa!
                 // This probably does not have to be done in AGS 4.x, where room sources
                 // are separate from compilation output.
-                _agsEditor.SaveGameFiles();
+                if (!_agsEditor.CheckAndSaveGameFiles())
+                {
+                    return false;
+                }
 
                 var messages = _agsEditor.CompileGame(false, false);
                 if (!messages.HasErrors)
@@ -1326,6 +1329,7 @@ namespace AGS.Editor
         private bool CreateNewGame(string newGamePath, string newFileName, string newGameName, GameTemplate createFromTemplate)
         {
             bool createdSuccessfully = false;
+            bool keepNewGameDirectory = false;
             try
             {
                 string templateFileName = Path.Combine(_agsEditor.EditorDirectory, createFromTemplate.FileName);
@@ -1337,35 +1341,39 @@ namespace AGS.Editor
                 }
                 if (_agsEditor.Tasks.LoadGameFromDisk(newGameFileName, false))
                 {
-                    _agsEditor.CurrentGame.Settings.GameFileName = newFileName;
-                    _agsEditor.CurrentGame.Settings.GameName = newGameName;
-                    _agsEditor.CurrentGame.Settings.SaveGameFolderName = newGameName;
-                    _agsEditor.CurrentGame.Settings.GenerateNewGameID();
-                    _agsEditor.CurrentGame.DefaultSetup.TitleText = _agsEditor.CurrentGame.Settings.GameName + " Setup";
-                    Factory.GUIController.GameNameUpdated();
-                    _agsEditor.CurrentGame.WorkspaceState.LastBuildConfiguration = _agsEditor.CurrentGame.Settings.DebugMode ? BuildConfiguration.Debug : BuildConfiguration.Release;
-                    if (_agsEditor.SaveGameFiles())
+                    keepNewGameDirectory = true;
+                    if (_agsEditor.CheckForExternalGameFileChange() == AGSEditor.ExternalGameFileCheckResult.Proceed)
                     {
-                        // TODO: seriously, running whole game compilation is
-                        // not a good solution for updating room files......
-                        // change this to do exactly what's necessary and not
-                        // building all default build targets!
+                        _agsEditor.CurrentGame.Settings.GameFileName = newFileName;
+                        _agsEditor.CurrentGame.Settings.GameName = newGameName;
+                        _agsEditor.CurrentGame.Settings.SaveGameFolderName = newGameName;
+                        _agsEditor.CurrentGame.Settings.GenerateNewGameID();
+                        _agsEditor.CurrentGame.DefaultSetup.TitleText = _agsEditor.CurrentGame.Settings.GameName + " Setup";
+                        Factory.GUIController.GameNameUpdated();
+                        _agsEditor.CurrentGame.WorkspaceState.LastBuildConfiguration = _agsEditor.CurrentGame.Settings.DebugMode ? BuildConfiguration.Debug : BuildConfiguration.Release;
+                        if (_agsEditor.SaveGameFiles())
+                        {
+                            // TODO: seriously, running whole game compilation is
+                            // not a good solution for updating room files......
+                            // change this to do exactly what's necessary and not
+                            // building all default build targets!
 
-                        // Force a rebuild to remove the key in the room
-                        // files that links them to the old game ID
-                        // Force no message to be displayed if the build fails
-                        // (which it will for the Empty Game template)
-                        MessageBoxOnCompile oldMessageBoxSetting = Factory.AGSEditor.Settings.MessageBoxOnCompile;
-                        Factory.AGSEditor.Settings.MessageBoxOnCompile = MessageBoxOnCompile.Never;
+                            // Force a rebuild to remove the key in the room
+                            // files that links them to the old game ID
+                            // Force no message to be displayed if the build fails
+                            // (which it will for the Empty Game template)
+                            MessageBoxOnCompile oldMessageBoxSetting = Factory.AGSEditor.Settings.MessageBoxOnCompile;
+                            Factory.AGSEditor.Settings.MessageBoxOnCompile = MessageBoxOnCompile.Never;
 
-                        var messages = _agsEditor.CompileGame(true, false);
-                        // The user data may have been amended by the building process
-                        if (!messages.HasErrors)
-                            _agsEditor.SaveUserDataFile();
+                            var messages = _agsEditor.CompileGame(true, false);
+                            // The user data may have been amended by the building process
+                            if (!messages.HasErrors)
+                                _agsEditor.SaveUserDataFile();
 
-                        Factory.AGSEditor.Settings.MessageBoxOnCompile = oldMessageBoxSetting;
+                            Factory.AGSEditor.Settings.MessageBoxOnCompile = oldMessageBoxSetting;
+                            createdSuccessfully = true;
+                        }
                     }
-                    createdSuccessfully = true;
                 }
             }
             catch (Exception ex)
@@ -1373,7 +1381,7 @@ namespace AGS.Editor
                 Factory.GUIController.ShowErrorWithStack("There was an error creating your game.", ex, MessageBoxIcon.Stop);
             }
 
-            if (!createdSuccessfully)
+            if (!createdSuccessfully && !keepNewGameDirectory)
             {
                 Directory.SetCurrentDirectory(_agsEditor.EditorDirectory);
                 if (Directory.Exists(newGamePath))
@@ -1427,7 +1435,10 @@ namespace AGS.Editor
             bool success = false;
             try
             {
-                _agsEditor.SaveGameFiles();
+                if (!_agsEditor.CheckAndSaveGameFiles())
+                {
+                    return false;
+                }
                 InteractiveTasks.CreateTemplateFromCurrentGame(filename);
                 success = true;
             }
@@ -1509,16 +1520,18 @@ namespace AGS.Editor
 			{
 				try
 				{
-					_agsEditor.SaveGameFiles();
-					CompileMessages results = (CompileMessages)BusyDialog.Show("Please wait while your script is created...", new BusyDialog.ProcessingHandler(CreateVoiceActingScriptProcess), mainPage.SelectedFilePath);
-					Factory.GUIController.ShowOutputPanel(results);
-					if (results.HasErrors)
+					if (_agsEditor.CheckAndSaveGameFiles())
 					{
-						Factory.GUIController.ShowMessage("There were errors creating the voice acting script. See the output window for details.", MessageBoxIcon.Warning);
-					}
-					else
-					{
-						Factory.GUIController.ShowMessage("Voice acting script created successfully.", MessageBoxIcon.Information);
+						CompileMessages results = (CompileMessages)BusyDialog.Show("Please wait while your script is created...", new BusyDialog.ProcessingHandler(CreateVoiceActingScriptProcess), mainPage.SelectedFilePath);
+						Factory.GUIController.ShowOutputPanel(results);
+						if (results.HasErrors)
+						{
+							Factory.GUIController.ShowMessage("There were errors creating the voice acting script. See the output window for details.", MessageBoxIcon.Warning);
+						}
+						else
+						{
+							Factory.GUIController.ShowMessage("Voice acting script created successfully.", MessageBoxIcon.Information);
+						}
 					}
 				}
 				catch (Exception ex)
@@ -1553,12 +1566,16 @@ namespace AGS.Editor
                 
                 try
                 {
-                    _agsEditor.SaveGameFiles();
-                    CompileMessages results = (CompileMessages)BusyDialog.Show("Please wait while your speech lines are numbered...", new BusyDialog.ProcessingHandler(AutoNumberSpeechLinesProcess), data);
-                    Factory.GUIController.ShowOutputPanel(results);
-                    Factory.Events.OnRefreshAllComponentsFromGame();
-                    _agsEditor.SaveGameFiles(); 
-                    Factory.GUIController.ShowMessage("Speech lines numbered successfully.", MessageBoxIcon.Information);
+                    if (_agsEditor.CheckAndSaveGameFiles())
+                    {
+                        CompileMessages results = (CompileMessages)BusyDialog.Show("Please wait while your speech lines are numbered...", new BusyDialog.ProcessingHandler(AutoNumberSpeechLinesProcess), data);
+                        Factory.GUIController.ShowOutputPanel(results);
+                        Factory.Events.OnRefreshAllComponentsFromGame();
+                        if (_agsEditor.SaveGameFiles())
+                        {
+                            Factory.GUIController.ShowMessage("Speech lines numbered successfully.", MessageBoxIcon.Information);
+                        }
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -1912,7 +1929,10 @@ namespace AGS.Editor
 
 				if (result == DialogResult.Yes)
 				{
-					_agsEditor.SaveGameFiles();
+					if (!_agsEditor.CheckAndSaveGameFiles())
+					{
+						proceed = false;
+					}
 				}
 
                 if ((Factory.AGSEditor.Settings.BackupWarningInterval > 0) &&

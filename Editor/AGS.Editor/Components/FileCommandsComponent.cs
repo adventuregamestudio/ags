@@ -211,7 +211,7 @@ namespace AGS.Editor.Components
             }
             else if (controlID == SAVE_GAME_COMMAND)
             {
-                _agsEditor.SaveGameFiles();
+                _agsEditor.CheckAndSaveGameFiles();
             }
             else if (controlID == GAME_STATS_COMMAND)
             {

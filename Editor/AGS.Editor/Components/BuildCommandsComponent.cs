@@ -168,7 +168,7 @@ namespace AGS.Editor.Components
 
         private void TestGame(bool withDebugger)
         {
-            if (_agsEditor.SaveGameFiles())
+            if (_agsEditor.CheckAndSaveGameFiles())
             {
                 var messages = _agsEditor.CompileGame(false, true);
                 if (!messages.HasErrors)
@@ -247,6 +247,11 @@ namespace AGS.Editor.Components
 
 		private void CompileGame(bool forceRebuild)
 		{
+            if (_agsEditor.CheckForExternalGameFileChange() != AGSEditor.ExternalGameFileCheckResult.Proceed)
+            {
+                return;
+            }
+
             _agsEditor.CurrentGame.WorkspaceState.RequiredRebuildTime = DateTime.Now;
             if (_agsEditor.SaveGameFiles())
 			{

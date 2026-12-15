@@ -53,7 +53,7 @@ void AudioType_SetCrossfadeSpeed(ScriptAudioType *sc_audio_type, int speed)
 
 int AudioType_GetChannelCount(ScriptAudioType *sc_audio_type)
 {
-    if (AssertAudioType(sc_audio_type, "AudioType.ChannelCount"))
+    if (AssertAudioType(sc_audio_type, "AudioType.ReservedChannelCount"))
         return game.audioClipTypes[sc_audio_type->id].ReservedChannels;
     return 0;
 }
@@ -68,6 +68,13 @@ ScriptAudioChannel *AudioType_GetChannel(ScriptAudioType *sc_audio_type, int cha
         }
     }
     return nullptr;
+}
+
+int AudioType_GetMaxPlaybackCount(ScriptAudioType *sc_audio_type)
+{
+    if (AssertAudioType(sc_audio_type, "AudioType.MaxPlaybackCount"))
+        return game.audioClipTypes[sc_audio_type->id].MaxPlaybacks;
+    return 0;
 }
 
 int AudioType_GetPlaybackCount(ScriptAudioType *sc_audio_type)
@@ -155,6 +162,11 @@ RuntimeScriptValue Sc_AudioType_GetChannel(void *self, const RuntimeScriptValue 
     API_OBJCALL_OBJ_PINT(ScriptAudioType, ScriptAudioChannel, ccDynamicAudioChannel, AudioType_GetChannel);
 }
 
+RuntimeScriptValue Sc_AudioType_GetMaxPlaybackCount(void *self, const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_OBJCALL_INT(ScriptAudioType, AudioType_GetMaxPlaybackCount);
+}
+
 RuntimeScriptValue Sc_AudioType_GetPlaybackCount(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
     API_OBJCALL_INT(ScriptAudioType, AudioType_GetPlaybackCount);
@@ -191,8 +203,9 @@ void RegisterAudioTypeAPI()
         { "AudioType::get_ID",             API_FN_PAIR(AudioType_GetID) },
         { "AudioType::get_CrossfadeSpeed", API_FN_PAIR(AudioType_GetCrossfadeSpeed) },
         { "AudioType::set_CrossfadeSpeed", API_FN_PAIR(AudioType_SetCrossfadeSpeed) },
-        { "AudioType::get_ChannelCount",   API_FN_PAIR(AudioType_GetChannelCount) },
+        { "AudioType::get_ReservedChannelCount", API_FN_PAIR(AudioType_GetChannelCount) },
         { "AudioType::geti_Channels",      API_FN_PAIR(AudioType_GetChannel) },
+        { "AudioType::get_MaxPlaybackCount", API_FN_PAIR(AudioType_GetMaxPlaybackCount) },
         { "AudioType::get_PlaybackCount",  API_FN_PAIR(AudioType_GetPlaybackCount) },
         { "AudioType::geti_Playbacks",     API_FN_PAIR(AudioType_GetPlayback) },
         { "AudioType::get_Volume",         API_FN_PAIR(AudioType_GetVolume) },

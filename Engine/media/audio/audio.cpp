@@ -303,17 +303,21 @@ void stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel, const Audio
 }
 
 static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bool interruptEqualPriority,
-    bool for_queue = true)
+    bool for_queue)
 {
-    int lowestPrioritySoFar = 9999999;
-    int lowestPriorityID = -1;
-    int channelToUse = -1;
-
     if (!interruptEqualPriority)
         priority--;
 
     int startAtChannel = game.GetFirstGenericAudioChannel();
     int endBeforeChannel = game.GetAudioChannelCount();
+    int lowestPrioritySoFar = INT32_MAX;
+    int lowestPriorityID = -1;
+    int channelToUse = -1;
+
+    // If this type have reached the limit of its max playbacks,
+    // then we must replace at least one of its own playbacks
+    const bool replace_same_type = ((game.audioClipTypes[aplay.AudioType].MaxPlaybacks > 0) &&
+        static_cast<uint32_t>(game.audioClipTypes[aplay.AudioType].MaxPlaybacks) <= AudioPlays::GetActivePlaysForType(aplay.AudioType).size());
 
     if (game.audioClipTypes[aplay.AudioType].ReservedChannels > 0)
     {
@@ -322,8 +326,6 @@ static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bo
         {
             startAtChannel += game.audioClipTypes[i].ReservedChannels;
         }
-        // NOTE: we allow to place sound on a crossfade channel for backward compatibility,
-        // but ONLY for the case of audio type with reserved channels (weird quirk).
         endBeforeChannel = std::min(game.GetAudioChannelCount(),
             startAtChannel + game.audioClipTypes[aplay.AudioType].ReservedChannels);
     }
@@ -331,25 +333,26 @@ static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bo
     for (int i = startAtChannel; i < endBeforeChannel; i++)
     {
         auto ch = AudioChans::GetAtChannelIfPlaying(i);
-        if (ch == nullptr)
+        if (!ch && !replace_same_type)
         {
             channelToUse = i;
             stop_and_destroy_channel(i);
             break;
         }
-        if ((ch->GetPriority() < lowestPrioritySoFar) &&
-            (ch->GetSourceAudioType() == aplay.AudioType))
+        const bool can_replace = !replace_same_type || (ch->GetSourceAudioType() == aplay.AudioType);
+        if (can_replace && (ch->GetPriority() < lowestPrioritySoFar))
         {
             lowestPrioritySoFar = ch->GetPriority();
             lowestPriorityID = i;
         }
-        // NOTE: This is a "hack" for starting queued clips;
-        // since having a new audio system (3.6.0 onwards), the audio timing
-        // changed a little, and queued sounds have to start bit earlier
-        // if we want them to sound seamless with the previous clips.
-        // TODO: investigate better solutions? may require reimplementation of the sound queue.
-        if (for_queue && (ch->GetSourceAudioType() == aplay.AudioType))
-        { // try to start queued sounds 1 frame earlier
+        if (can_replace && for_queue)
+        {
+            // Try to start queued sounds 1 frame earlier
+            // This is a "hack" for starting queued clips;
+            // since having a new audio system (3.6.0 onwards), the audio timing
+            // changed a little, and queued sounds have to start bit earlier
+            // if we want them to sound seamless with the previous clips.
+            // TODO: investigate better solutions? may require reimplementation of the sound queue.
             const float trigger_pos = (1000.f / frames_per_second) * 1.f;
             if (ch->GetPosMs() >= (ch->GetLengthMs() - trigger_pos))
             {

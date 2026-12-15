@@ -1024,37 +1024,6 @@ namespace AGS.Editor
             }
         }
 
-        private string GetAssociatedProgramForFileExtension(string extension)
-        {
-            RegistryKey key = Registry.ClassesRoot.OpenSubKey(extension);
-            if (key != null)
-            {
-                string fileHandlerType = key.GetValue(null).ToString();
-                key.Close();
-                key = Registry.ClassesRoot.OpenSubKey(fileHandlerType + @"\shell\open\command");
-                if (key != null)
-                {
-                    string launchPath = key.GetValue(null).ToString();
-                    key.Close();
-                    if (launchPath.StartsWith("\""))
-                    {
-                        launchPath = launchPath.Substring(1);
-                        int endIndex = launchPath.IndexOf("\"");
-                        if (endIndex > 0)
-                        {
-                            launchPath = launchPath.Substring(0, endIndex);
-                        }
-                    }
-                    else if (launchPath.Contains(" "))
-                    {
-                        launchPath = launchPath.Substring(0, launchPath.IndexOf(' '));
-                    }
-                    return launchPath;
-                }
-            }
-            throw new AGSEditorException("No default application registered to handle file type " + extension);
-        }
-
         private object LaunchImageEditorThread(IWorkProgress progress, object parameter)
         {
             string fileName = (string)parameter;
@@ -1064,8 +1033,9 @@ namespace AGS.Editor
             string paintProgramPath = Factory.AGSEditor.Settings.PaintProgramPath;
             if (string.IsNullOrEmpty(paintProgramPath))
             {
-                imageEditor.StartInfo.FileName = GetAssociatedProgramForFileExtension(System.IO.Path.GetExtension(fileName));
-                imageEditor.StartInfo.Arguments = string.Format("\"{0}\"", fileName);
+                imageEditor.StartInfo.FileName = fileName;
+                imageEditor.StartInfo.Arguments = fileName;
+                imageEditor.StartInfo.UseShellExecute = true;
             }
             else
             {

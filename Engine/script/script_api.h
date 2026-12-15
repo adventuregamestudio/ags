@@ -758,6 +758,11 @@ inline const char *ScriptVSprintf(std::vector<char> &buf, const char *format, va
     RET_CLASS* ret_obj = METHOD((CLASS*)self); \
     return RuntimeScriptValue().SetScriptObject(ret_obj, ret_obj)
 
+#define API_OBJCALL_OBJAUTO_PINT(CLASS, RET_CLASS, METHOD) \
+    ASSERT_OBJ_PARAM_COUNT(METHOD, 1); \
+    RET_CLASS* ret_obj = METHOD((CLASS*)self, params[0].IValue); \
+    return RuntimeScriptValue().SetScriptObject(ret_obj, ret_obj)
+
 #define API_OBJCALL_OBJAUTO_PINT2(CLASS, RET_CLASS, METHOD) \
     ASSERT_OBJ_PARAM_COUNT(METHOD, 2); \
     RET_CLASS* ret_obj = METHOD((CLASS*)self, params[0].IValue, params[1].IValue); \

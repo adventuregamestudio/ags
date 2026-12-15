@@ -2636,6 +2636,7 @@ builtin managed struct DialogOptionsRenderingInfo {
 #ifdef SCRIPT_API_v400_35
 
 builtin managed struct AudioChannel;
+builtin managed struct AudioPlayback;
 
 builtin managed struct AudioType {
   /// Gets this audio type's ID.
@@ -2646,6 +2647,10 @@ builtin managed struct AudioType {
   import readonly attribute int ChannelCount;
   /// Accesses the collection of the audio channels which are reserved by this audio type.
   import readonly attribute AudioChannel* Channels[];
+  /// Gets number of active playbacks of this audio type.
+  import readonly attribute int PlaybackCount;
+  /// Accesses the collection of the active playbacks of this audio type.
+  import readonly attribute AudioPlayback* Playbacks[];
   /// Gets/sets this audio type's current volume, which will be applied to each new playback of this type.
   import attribute int Volume;
   /// Gets/sets the volume level factor, in percents from current volume, applied to this audio type's clips when speech's voice-over is playing.

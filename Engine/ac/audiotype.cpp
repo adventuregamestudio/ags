@@ -60,11 +60,31 @@ int AudioType_GetChannelCount(ScriptAudioType *sc_audio_type)
 
 ScriptAudioChannel *AudioType_GetChannel(ScriptAudioType *sc_audio_type, int chan_index)
 {
-    if (AssertAudioType(sc_audio_type, "AudioType.ChannelCount"))
+    if (AssertAudioType(sc_audio_type, "AudioType.Channels"))
     {
         if (chan_index >= 0 && chan_index < game.audioClipTypes[sc_audio_type->id].ReservedChannels)
         {
             return &scrAudioChannel[game.GetFirstAudioChannelForType(sc_audio_type->id) + chan_index];
+        }
+    }
+    return nullptr;
+}
+
+int AudioType_GetPlaybackCount(ScriptAudioType *sc_audio_type)
+{
+    if (AssertAudioType(sc_audio_type, "AudioType.PlaybackCount"))
+        return AudioPlays::GetActivePlaysForType(sc_audio_type->id).size();
+    return 0;
+}
+
+ScriptAudioPlayback *AudioType_GetPlayback(ScriptAudioType *sc_audio_type, int playback_index)
+{
+    if (AssertAudioType(sc_audio_type, "AudioType.Playbacks"))
+    {
+        const auto &playbacks = AudioPlays::GetActivePlaysForType(sc_audio_type->id);
+        if (playback_index >= 0 && static_cast<uint32_t>(playback_index) < playbacks.size())
+        {
+            return playbacks[playback_index]->GetScriptPlayback();
         }
     }
     return nullptr;
@@ -135,6 +155,16 @@ RuntimeScriptValue Sc_AudioType_GetChannel(void *self, const RuntimeScriptValue 
     API_OBJCALL_OBJ_PINT(ScriptAudioType, ScriptAudioChannel, ccDynamicAudioChannel, AudioType_GetChannel);
 }
 
+RuntimeScriptValue Sc_AudioType_GetPlaybackCount(void *self, const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_OBJCALL_INT(ScriptAudioType, AudioType_GetPlaybackCount);
+}
+
+RuntimeScriptValue Sc_AudioType_GetPlayback(void *self, const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_OBJCALL_OBJAUTO_PINT(ScriptAudioType, ScriptAudioPlayback, AudioType_GetPlayback);
+}
+
 RuntimeScriptValue Sc_AudioType_GetVolume(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
     API_OBJCALL_INT(ScriptAudioType, AudioType_GetVolume);
@@ -163,6 +193,8 @@ void RegisterAudioTypeAPI()
         { "AudioType::set_CrossfadeSpeed", API_FN_PAIR(AudioType_SetCrossfadeSpeed) },
         { "AudioType::get_ChannelCount",   API_FN_PAIR(AudioType_GetChannelCount) },
         { "AudioType::geti_Channels",      API_FN_PAIR(AudioType_GetChannel) },
+        { "AudioType::get_PlaybackCount",  API_FN_PAIR(AudioType_GetPlaybackCount) },
+        { "AudioType::geti_Playbacks",     API_FN_PAIR(AudioType_GetPlayback) },
         { "AudioType::get_Volume",         API_FN_PAIR(AudioType_GetVolume) },
         { "AudioType::set_Volume",         API_FN_PAIR(AudioType_SetVolume) },
         { "AudioType::get_SpeechVolumeFactor", API_FN_PAIR(AudioType_GetSpeechVolumeFactor) },

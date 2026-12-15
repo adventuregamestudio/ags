@@ -58,6 +58,7 @@ static std::unordered_map<int, int> _playbackIDToChanID;
 // Active playbacks are the ones that are started on channels.
 // They are stored in the order they started, and used for exporting this list to script.
 static std::vector<std::shared_ptr<SoundClip>> _activePlays;
+static std::vector<std::vector<std::shared_ptr<SoundClip>>> _activePlaysPerType;
 // Queued playbacks (use vector, because they may be started or removed from the middle too).
 static std::vector<std::shared_ptr<SoundClip>> _audioQueue;
 
@@ -72,11 +73,20 @@ std::shared_ptr<SoundClip> AudioPlays::AddPlayback(std::unique_ptr<SoundClip> &&
     return clip_shptr;
 }
 
+// Make playback active and place it on a channel
+static void SetPlaybackToChannel(std::shared_ptr<SoundClip> &clip, int chan_id)
+{
+    _activePlays.push_back(clip);
+    int type_id = clip->GetSourceAudioType();
+    if (type_id >= 0 && static_cast<uint32_t>(type_id) < _activePlaysPerType.size())
+        _activePlaysPerType[type_id].push_back(clip);
+    AudioChans::SetToChannel(chan_id, clip);
+}
+
 std::shared_ptr<SoundClip> AudioPlays::AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id, int playback_id)
 {
     auto clip_shptr = AddPlayback(std::move(clip), playback_id);
-    _activePlays.push_back(clip_shptr);
-    AudioChans::SetToChannel(chan_id, clip_shptr);
+    SetPlaybackToChannel(clip_shptr, chan_id);
     return clip_shptr;
 }
 
@@ -97,6 +107,13 @@ const std::vector<std::shared_ptr<SoundClip>> &AudioPlays::GetActivePlays()
     return _activePlays;
 }
 
+const std::vector<std::shared_ptr<SoundClip>> &AudioPlays::GetActivePlaysForType(int type_id)
+{
+    if (type_id >= 0 && static_cast<uint32_t>(type_id) < _activePlaysPerType.size())
+        return _activePlaysPerType[type_id];
+    return _activePlays;
+}
+
 const std::vector<std::shared_ptr<SoundClip>> &AudioPlays::GetQueue()
 {
     return _audioQueue;
@@ -110,8 +127,7 @@ void AudioPlays::MoveQueuedPlaybackToChannel(size_t queue_index, int chan_id)
         _audioQueue.erase(_audioQueue.begin() + queue_index);
         if (clip->Play())
         {
-            _activePlays.push_back(clip);
-            AudioChans::SetToChannel(chan_id, clip);
+            SetPlaybackToChannel(clip, chan_id);
         }
     }
 }
@@ -125,9 +141,18 @@ void AudioPlays::RemovePlayback(int playback_id)
         {
             _channels[chan_id] = nullptr;
             _chanIDToPlaybackID[chan_id] = -1;
-            auto it_queue = std::find(_activePlays.begin(), _activePlays.end(), _playbacks[playback_id]);
+            auto clip = _playbacks[playback_id];
+            auto it_queue = std::find(_activePlays.begin(), _activePlays.end(), clip);
             if (it_queue != _activePlays.end())
                 _activePlays.erase(it_queue);
+            int type_id = clip->GetSourceAudioType();
+            if (type_id >= 0 && static_cast<uint32_t>(type_id) < _activePlaysPerType.size())
+            {
+                auto &playbacks = _activePlaysPerType[type_id];
+                it_queue = std::find(playbacks.begin(), playbacks.end(), clip);
+                if (it_queue != playbacks.end())
+                    playbacks.erase(it_queue);
+            }
         }
         else
         {
@@ -149,6 +174,7 @@ void AudioPlays::RemoveAllPlaybacks()
         id = -1;
     _playbackIDToChanID.clear();
     _activePlays.clear();
+    _activePlaysPerType.clear();
     _audioQueue.clear();
 }
 
@@ -225,9 +251,10 @@ extern int frames_per_second; // for queue "hack"
 std::vector<ScriptAudioType> scrAudioTypes;
 ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
 
-void init_game_audio()
+void init_game_audio(const GameSetupStruct &game)
 {
     _chanIDToPlaybackID.fill(-1);
+    _activePlaysPerType.resize(game.audioClipTypes.size());
 }
 
 void start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &newSound)

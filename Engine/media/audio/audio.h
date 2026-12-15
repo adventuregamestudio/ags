@@ -54,6 +54,8 @@ namespace AudioPlays
     std::shared_ptr<SoundClip> GetPlayback(int playback_id);
     // Provides a list of active playbacks, which are placed on channels
     const std::vector<std::shared_ptr<SoundClip>> &GetActivePlays();
+    // Provides a list of active playbacks for the given type
+    const std::vector<std::shared_ptr<SoundClip>> &GetActivePlaysForType(int type_id);
     // Provides a list of scheduled playbacks, which wait till be started on a channel
     const std::vector<std::shared_ptr<SoundClip>> &GetQueue();
     // Moves the queued playback item to the respective channel
@@ -91,7 +93,9 @@ namespace AudioChans
     inline bool ChannelIsPlaying(int index) { return GetAtChannelIfPlaying(index) != nullptr; }
 };
 
-void        init_game_audio();
+struct GameSetupStruct;
+
+void        init_game_audio(const GameSetupStruct &game);
 void        start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &aplay);
 void        stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel = -1, const AudioPlaySetup &aplay = {});
 // Loads sound data, specified by the script's AudioClip object, returns initialized SoundClip playback instance

@@ -54,7 +54,17 @@ typedef IndexedObjectPool<std::shared_ptr<SoundClip>, int32_t, -1> AudioPlayback
 static AudioPlaybackPool _playbacks;
 static std::array<std::shared_ptr<SoundClip>, TOTAL_AUDIO_CHANNELS> _channels;
 static std::array<int, TOTAL_AUDIO_CHANNELS> _chanIDToPlaybackID;
-static std::unordered_map<int, int> _playbackIDToChanID;
+struct PlaybackRef
+{
+    int ChannelID = -1; // index in channels
+    int ActiveOrder = -1; // index in active plays
+    int ActiveOrderPerType = -1; // index in active plays per their type
+
+    PlaybackRef() = default;
+    PlaybackRef(int chan_id, int active_order, int active_type_order)
+        : ChannelID(chan_id), ActiveOrder(active_order), ActiveOrderPerType(active_type_order) {}
+};
+static std::unordered_map<int, PlaybackRef> _playbackIDToRef;
 // Active playbacks are the ones that are started on channels.
 // They are stored in the order they started, and used for exporting this list to script.
 static std::vector<std::shared_ptr<SoundClip>> _activePlays;
@@ -76,10 +86,16 @@ std::shared_ptr<SoundClip> AudioPlays::AddPlayback(std::unique_ptr<SoundClip> &&
 // Make playback active and place it on a channel
 static void SetPlaybackToChannel(std::shared_ptr<SoundClip> &clip, int chan_id)
 {
+    int active_play_order = _activePlays.size();
+    int active_type_order = -1;
     _activePlays.push_back(clip);
     int type_id = clip->GetSourceAudioType();
     if (type_id >= 0 && static_cast<uint32_t>(type_id) < _activePlaysPerType.size())
+    {
+        active_type_order = _activePlaysPerType[type_id].size();
         _activePlaysPerType[type_id].push_back(clip);
+    }
+    _playbackIDToRef[clip->GetAudioPlaybackID()] = PlaybackRef(chan_id, active_play_order, active_type_order);
     AudioChans::SetToChannel(chan_id, clip);
 }
 
@@ -136,22 +152,25 @@ void AudioPlays::RemovePlayback(int playback_id)
 {
     if (_playbacks.IsInUse(playback_id))
     {
-        int chan_id = _playbackIDToChanID.count(playback_id) > 0 ? _playbackIDToChanID[playback_id] : -1;
-        if (chan_id >= 0 && static_cast<uint32_t>(chan_id) < _channels.size())
+        const auto play_ref = _playbackIDToRef.count(playback_id) > 0 ? _playbackIDToRef[playback_id] : PlaybackRef();
+        if (play_ref.ChannelID >= 0 && static_cast<uint32_t>(play_ref.ChannelID) < _channels.size())
         {
-            _channels[chan_id] = nullptr;
-            _chanIDToPlaybackID[chan_id] = -1;
+            _channels[play_ref.ChannelID] = nullptr;
+            _chanIDToPlaybackID[play_ref.ChannelID] = -1;
             auto clip = _playbacks[playback_id];
-            auto it_queue = std::find(_activePlays.begin(), _activePlays.end(), clip);
-            if (it_queue != _activePlays.end())
-                _activePlays.erase(it_queue);
+            _activePlays.erase(_activePlays.begin() + play_ref.ActiveOrder);
             int type_id = clip->GetSourceAudioType();
             if (type_id >= 0 && static_cast<uint32_t>(type_id) < _activePlaysPerType.size())
             {
                 auto &playbacks = _activePlaysPerType[type_id];
-                it_queue = std::find(playbacks.begin(), playbacks.end(), clip);
-                if (it_queue != playbacks.end())
-                    playbacks.erase(it_queue);
+                playbacks.erase(playbacks.begin() + play_ref.ActiveOrderPerType);
+            }
+            for (auto &ref : _playbackIDToRef)
+            {
+                if (ref.second.ActiveOrder > play_ref.ActiveOrder)
+                    ref.second.ActiveOrder--;
+                if (ref.second.ActiveOrderPerType > play_ref.ActiveOrderPerType)
+                    ref.second.ActiveOrderPerType--;
             }
         }
         else
@@ -160,7 +179,7 @@ void AudioPlays::RemovePlayback(int playback_id)
             if (it_queue != _audioQueue.end())
                 _audioQueue.erase(it_queue);
         }
-        _playbackIDToChanID.erase(playback_id);
+        _playbackIDToRef.erase(playback_id);
         _playbacks.Free(playback_id);
     }
 }
@@ -172,7 +191,7 @@ void AudioPlays::RemoveAllPlaybacks()
         chan = {};
     for (auto &id : _chanIDToPlaybackID)
         id = -1;
-    _playbackIDToChanID.clear();
+    _playbackIDToRef.clear();
     _activePlays.clear();
     _activePlaysPerType.clear();
     _audioQueue.clear();
@@ -204,8 +223,8 @@ int AudioChans::GetPlaybackIDFromChan(int index)
 
 int AudioChans::GetChannelIDFromPlayback(int index)
 {
-    return (_playbackIDToChanID.count(index) > 0) ?
-        _playbackIDToChanID[index] : -1;
+    return (_playbackIDToRef.count(index) > 0) ?
+        _playbackIDToRef[index].ChannelID : -1;
 }
 
 static void SetClipOnChannel(int index, std::shared_ptr<SoundClip> &clip)
@@ -214,7 +233,7 @@ static void SetClipOnChannel(int index, std::shared_ptr<SoundClip> &clip)
         Debug::Printf(kDbgMsg_Warn, "WARNING: channel %d - clip overwritten", index);
 
     _channels[index] = clip;
-    _playbackIDToChanID[clip->GetAudioPlaybackID()] = index;
+    _playbackIDToRef[clip->GetAudioPlaybackID()].ChannelID = index;
     _chanIDToPlaybackID[index] = clip->GetAudioPlaybackID();
 }
 
@@ -308,11 +327,12 @@ static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bo
     if (!interruptEqualPriority)
         priority--;
 
-    int startAtChannel = game.GetFirstGenericAudioChannel();
-    int endBeforeChannel = game.GetAudioChannelCount();
-    int lowestPrioritySoFar = INT32_MAX;
-    int lowestPriorityID = -1;
-    int channelToUse = -1;
+    int start_chan = game.GetFirstGenericAudioChannel();
+    int end_chan = game.GetAudioChannelCount();
+    int min_priority = INT32_MAX;
+    int min_play_order = INT32_MAX;
+    int priority_chan = -1;
+    int chan_to_use = -1;
 
     // If this type have reached the limit of its max playbacks,
     // then we must replace at least one of its own playbacks
@@ -321,58 +341,66 @@ static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bo
 
     if (game.audioClipTypes[aplay.AudioType].ReservedChannels > 0)
     {
-        startAtChannel = 0;
+        start_chan = 0;
         for (int i = 0; i < aplay.AudioType; i++)
         {
-            startAtChannel += game.audioClipTypes[i].ReservedChannels;
+            start_chan += game.audioClipTypes[i].ReservedChannels;
         }
-        endBeforeChannel = std::min(game.GetAudioChannelCount(),
-            startAtChannel + game.audioClipTypes[aplay.AudioType].ReservedChannels);
+        end_chan = std::min(game.GetAudioChannelCount(),
+            start_chan + game.audioClipTypes[aplay.AudioType].ReservedChannels);
     }
 
-    for (int i = startAtChannel; i < endBeforeChannel; i++)
+    for (int i = start_chan; i < end_chan; i++)
     {
         auto ch = AudioChans::GetAtChannelIfPlaying(i);
+        // Found empty channel and not required to replace one of the previous clips
         if (!ch && !replace_same_type)
         {
-            channelToUse = i;
+            chan_to_use = i;
             stop_and_destroy_channel(i);
             break;
         }
+
         const bool can_replace = !replace_same_type || (ch->GetSourceAudioType() == aplay.AudioType);
-        if (can_replace && (ch->GetPriority() < lowestPrioritySoFar))
+        const auto &play_ref = _playbackIDToRef[ch->GetAudioPlaybackID()];
+        // Choose this channel if either it has lowest priority, or if it has same priority and lower play order
+        if (can_replace && ((ch->GetPriority() < min_priority) ||
+            (ch->GetPriority() == min_priority) && (play_ref.ActiveOrder < min_play_order)))
         {
-            lowestPrioritySoFar = ch->GetPriority();
-            lowestPriorityID = i;
+            min_priority = ch->GetPriority();
+            min_play_order = play_ref.ActiveOrder;
+            priority_chan = i;
         }
-        if (can_replace && for_queue)
+        else if (can_replace && for_queue)
         {
-            // Try to start queued sounds 1 frame earlier
-            // This is a "hack" for starting queued clips;
-            // since having a new audio system (3.6.0 onwards), the audio timing
-            // changed a little, and queued sounds have to start bit earlier
+            // When looking to place a queued clip, also check if any clip have *almost* finished.
+            // In this case do replace this clip regardless of priority.
+            // Try to start queued sounds 1 frame earlier, since having a new audio core (3.6.0 onwards),
+            // the audio timing changed a little, and queued sounds have to start bit earlier
             // if we want them to sound seamless with the previous clips.
             // TODO: investigate better solutions? may require reimplementation of the sound queue.
             const float trigger_pos = (1000.f / frames_per_second) * 1.f;
-            if (ch->GetPosMs() >= (ch->GetLengthMs() - trigger_pos))
+            if ((ch->GetPosMs() >= (ch->GetLengthMs() - trigger_pos))
+                && ((min_play_order == INT32_MAX) || (play_ref.ActiveOrder < min_play_order)))
             {
-                lowestPrioritySoFar = priority;
-                lowestPriorityID = i;
+                min_priority = priority;
+                min_play_order = play_ref.ActiveOrder;
+                priority_chan = i;
             }
         }
     }
 
-    if ((channelToUse < 0) && (lowestPriorityID >= 0) &&
-        (lowestPrioritySoFar <= priority))
+    if ((chan_to_use < 0) && (priority_chan >= 0) &&
+        (min_priority <= priority))
     {
-        stop_or_fade_out_channel(lowestPriorityID, lowestPriorityID, aplay);
-        channelToUse = lowestPriorityID;
+        stop_or_fade_out_channel(priority_chan, priority_chan, aplay);
+        chan_to_use = priority_chan;
     }
-    else if ((channelToUse >= 0) && (play.crossfading_in_channel < 1))
+    else if ((chan_to_use >= 0) && (play.crossfading_in_channel < 1))
     {
-        start_fading_in_new_track_if_applicable(channelToUse, aplay);
+        start_fading_in_new_track_if_applicable(chan_to_use, aplay);
     }
-    return channelToUse;
+    return chan_to_use;
 }
 
 bool is_audiotype_allowed_to_play(AudioFileType /*type*/)

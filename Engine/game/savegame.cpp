@@ -543,35 +543,34 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
     play.crossfading_in_channel = 0;
     play.crossfading_out_channel = 0;
     
-    for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
+    for (const auto &info : r_data.AudioPlays)
     {
-        const RestoredData::PlaybackInfo &chan_info = r_data.AudioChans[i];
-        if (chan_info.ClipID < 0 && chan_info.FileName.IsEmpty())
+        if (info.ClipID < 0 && info.FileName.IsEmpty())
             continue;
 
-        if (chan_info.ClipID >= 0)
+        if (info.ClipID >= 0)
         {
-            if ((size_t)chan_info.ClipID >= game.audioClips.size())
+            if ((size_t)info.ClipID >= game.audioClips.size())
             {
                 return new SavegameError(kSvgErr_GameObjectInitFailed,
-                                         "Invalid audio clip index: %d (clip count: %zu).", chan_info.ClipID, game.audioClips.size());
+                                         "Invalid audio clip index: %d (clip count: %zu).", info.ClipID, game.audioClips.size());
             }
 
-            int audio_type = chan_info.AudioType != AUDIOTYPE_UNDEFINED ? chan_info.AudioType : game.audioClips[chan_info.ClipID].type;
-            play_audio_clip_direct(AudioPlaySetup(&game.audioClips[chan_info.ClipID], audio_type, i, chan_info.PlaybackID),
-                chan_info.Priority, chan_info.Repeat, chan_info.Pos);
+            int audio_type = info.AudioType != AUDIOTYPE_UNDEFINED ? info.AudioType : game.audioClips[info.ClipID].type;
+            play_audio_clip_direct(AudioPlaySetup(&game.audioClips[info.ClipID], audio_type, info.ChanID, info.PlaybackID),
+                info.Priority, info.Repeat, info.Pos);
         }
         else
         {
-            auto sound = load_sound_clip(chan_info.FileName, chan_info.BundlingType, chan_info.Repeat);
+            auto sound = load_sound_clip(info.FileName, info.BundlingType, info.Repeat);
             if (sound)
-                play_audio_clip_direct(AudioPlaySetup(nullptr, AUDIOTYPE_UNDEFINED, i, chan_info.PlaybackID), chan_info.Priority, chan_info.Repeat, chan_info.Pos, std::move(sound));
+                play_audio_clip_direct(AudioPlaySetup(nullptr, AUDIOTYPE_UNDEFINED, info.ChanID, info.PlaybackID), info.Priority, info.Repeat, info.Pos, std::move(sound));
         }
 
-        auto ch = AudioChans::GetAtChannel(i);
+        auto ch = AudioChans::GetAtChannel(info.ChanID);
         if (ch != nullptr)
         {
-            ApplyAudioPlaybackInfo(ch.get(), chan_info);
+            ApplyAudioPlaybackInfo(ch.get(), info);
         }
     }
 

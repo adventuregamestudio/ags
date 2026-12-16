@@ -194,6 +194,7 @@ struct RestoredData
         int ClipID = -1;
         String FileName;
         AudioClipBundle BundlingType = kAudioBundle_Undefined;
+        int ChanID = -1; // Note that channel ID is not part of SoundClip itself
         int AudioType = AUDIOTYPE_UNDEFINED;
         int PlaybackID = -1;
         int ScriptHandle = 0;
@@ -209,7 +210,7 @@ struct RestoredData
         int YSource = -1;
         int MaxDist = 0;
     };
-    PlaybackInfo            AudioChans[TOTAL_AUDIO_CHANNELS];
+    std::vector<PlaybackInfo> AudioPlays;
     std::vector<PlaybackInfo> AudioQueue;
     // Viewport and camera data, has to be preserved and applied only after
     // room gets loaded, because we must clamp these to room parameters.

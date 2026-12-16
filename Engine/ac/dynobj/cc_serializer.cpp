@@ -38,6 +38,7 @@ using namespace AGS::Common;
 
 extern CCAudioChannel ccDynamicAudioChannel;
 extern CCAudioClip ccDynamicAudioClip;
+extern CCAudioType ccDynamicAudioType;
 extern CCGUIControl ccDynamicGUIControl;
 extern CCGUIButton ccDynamicGUIButton;
 extern CCGUIInvWindow ccDynamicGUIInvWindow;
@@ -207,6 +208,10 @@ void AGSDeSerializer::Unserialize(int index, const char *objectType, const char 
     {
         ScriptAudioPlayback *scaplay = new ScriptAudioPlayback();
         scaplay->Unserialize(index, &mems, data_sz);
+    }
+    else if (strcmp(objectType, "AudioType") == 0)
+    {
+        ccDynamicAudioType.Unserialize(index, &mems, data_sz);
     }
     else if (strcmp(objectType, "Joystick") == 0)
     {

@@ -476,7 +476,7 @@ enum AudioSvgVersion
     kAudioSvgVersion_Current  = kAudioSvgVersion_40035
 };
 
-void WritePlaybackInfo(const SoundClip *clip, Stream *out)
+void WritePlaybackInfo(const SoundClip *clip, int chan_id, Stream *out)
 {
     if (clip)
     {
@@ -493,11 +493,11 @@ void WritePlaybackInfo(const SoundClip *clip, Stream *out)
         out->WriteInt32(clip->GetVolume100());
         out->WriteInt32(clip->GetPanning());
         out->WriteInt32(clip->GetSpeed());
-        // since version kAudioSvgVersion_35026
+        // kAudioSvgVersion_35026
         out->WriteInt32(clip->GetEmitterPosition().X);
         out->WriteInt32(clip->GetEmitterPosition().Y);
         out->WriteInt32(clip->GetEmitterMaxDistance());
-        // since version kAudioSvgVersion_36130
+        // kAudioSvgVersion_36130
         int playback_flags = 0;
         if (clip->IsPaused())
             playback_flags |= kSvgAudioPaused;
@@ -505,6 +505,11 @@ void WritePlaybackInfo(const SoundClip *clip, Stream *out)
         out->WriteInt32(clip->GetSourceAudioType());
         out->WriteInt32(clip->GetAudioPlaybackID()); // valid since kAudioSvgVersion_40035
         out->WriteInt32(clip->GetScriptHandle());
+        // kAudioSvgVersion_40035
+        out->WriteInt8(chan_id);
+        out->WriteInt32(0); // reserved
+        out->WriteInt32(0);
+        out->WriteInt32(0);
     }
     else
     {
@@ -520,27 +525,30 @@ HSaveError WriteAudio(Stream *out)
     out->WriteInt32(game.audioClipTypes.size());
     out->WriteInt8(TOTAL_AUDIO_CHANNELS);
     out->WriteInt8(game.GetAudioChannelCount());
-    out->WriteInt16(0); // reserved 2 bytes (remains of int32)
+    out->WriteInt8(0);
+    out->WriteInt8(0); // reserved
     // Audio types
     for (size_t i = 0; i < game.audioClipTypes.size(); ++i)
     {
         game.audioClipTypes[i].WriteToSavegame(out);
     }
 
-    // Audio playbacks (from channels)
-    for (int i = 0; i < TOTAL_AUDIO_CHANNELS; i++)
+    // Active playbacks: in the order of their start
+    const auto &playbacks = AudioPlays::GetActivePlays();
+    out->WriteInt32(playbacks.size()); // kAudioSvgVersion_40035
+    for (const auto &playback : playbacks)
     {
-        auto ch = AudioChans::GetAtChannelIfPlaying(i);
-        WritePlaybackInfo(ch.get(), out);
+        int chan_id = AudioChans::GetChannelIDFromPlayback(playback->GetAudioPlaybackID());
+        WritePlaybackInfo(playback.get(), chan_id, out);
     }
 
     // since version kAudioSvgVersion_40035
-    // Audio queue
+    // Audio queue: in the order of being queued
     const auto &audio_queue = AudioPlays::GetQueue();
     out->WriteInt32(audio_queue.size());
     for (const auto &queue_item : audio_queue)
     {
-        WritePlaybackInfo(queue_item.get(), out);
+        WritePlaybackInfo(queue_item.get(), -1, out);
     }
 
     return HSaveError::None();
@@ -587,6 +595,13 @@ void ReadPlaybackInfo(RestoredData::PlaybackInfo &info, Stream *in, AudioSvgVers
             // Because 0 is also a valid audiotype index, check the save version explicitly
             info.AudioType = (cmp_ver >= kAudioSvgVersion_36303) ? audio_type : AUDIOTYPE_UNDEFINED;
         }
+        if (cmp_ver >= kAudioSvgVersion_40035)
+        {
+            info.ChanID = in->ReadInt8();
+            in->ReadInt32(); // reserved
+            in->ReadInt32();
+            in->ReadInt32();
+        }
     }
 }
 
@@ -627,9 +642,15 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
     }
 
     // Active playbacks (on channels)
-    for (int i = 0; i < total_channels; ++i)
+    uint32_t playback_count = total_channels;
+    if (cmp_ver >= kAudioSvgVersion_40035)
+        playback_count = in->ReadInt32();
+    r_data.AudioPlays.resize(playback_count);
+    for (uint32_t i = 0; i < playback_count; ++i)
     {
-        ReadPlaybackInfo(r_data.AudioChans[i], in, static_cast<AudioSvgVersion>(cmp_ver));
+        ReadPlaybackInfo(r_data.AudioPlays[i], in, static_cast<AudioSvgVersion>(cmp_ver));
+        if (cmp_ver < kAudioSvgVersion_40035)
+            r_data.AudioPlays[i].ChanID = i; // old saves: playbacks in the order of channels
     }
 
     if (cmp_ver >= kAudioSvgVersion_40035)

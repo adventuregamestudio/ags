@@ -41,6 +41,18 @@ struct AudioPlaySetup
         : Clip(clip), AudioType(audio_type), AudioChannel(audio_chan), AudioPlaybackID(audio_playid) {}
 };
 
+// Defines a single crossfade state of a single active playback
+struct CrossfadeState
+{
+    std::shared_ptr<SoundClip> Playback;
+    int TargetVolume = 0;
+    int VolumeStep = 0;
+
+    CrossfadeState() = default;
+    CrossfadeState(std::shared_ptr<SoundClip> &playback, int target_volume, int step)
+        : Playback(playback), TargetVolume(target_volume), VolumeStep(step) {}
+};
+
 namespace AudioPlays
 {
     // Adds a clip to the list of active playbacks; optionally specifies exact playback slot
@@ -58,8 +70,15 @@ namespace AudioPlays
     const std::vector<std::shared_ptr<SoundClip>> &GetActivePlaysForType(int type_id);
     // Provides a list of scheduled playbacks, which wait till be started on a channel
     const std::vector<std::shared_ptr<SoundClip>> &GetQueue();
+    // Provides a map of crossfade states, where keys are playback ids
+    const std::unordered_map<int, CrossfadeState> &GetCrossfades();
     // Moves the queued playback item to the respective channel
     void MoveQueuedPlaybackToChannel(size_t queue_index, int chan_id);
+    // Begins fade-in of the given active playback from start volume to target volume
+    void StartCrossfadeIn(int playback_id, int target_volume, int step);
+    // Begins fade-out of the given active playback from current volume to zero;
+    // after the target volume is reached, the playback will be stopped and removed automatically
+    void StartCrossfadeOut(int playback_id, int step, bool remove_if_inactive);
     // Removes a clip from the list of active playbacks.
     // This also invalidates the connected AudioPlayback script object, if one was created.
     void RemovePlayback(int playback_id);
@@ -96,8 +115,7 @@ namespace AudioChans
 struct GameSetupStruct;
 
 void        init_game_audio(const GameSetupStruct &game);
-void        start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &aplay);
-void        stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel = -1, const AudioPlaySetup &aplay = {});
+void        stop_or_fade_out_channel(int chan_id);
 // Loads sound data, specified by the script's AudioClip object, returns initialized SoundClip playback instance
 std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, bool repeat);
 // Loads sound data, specified by the AudioPlaySetup config, returns initialized SoundClip playback instance

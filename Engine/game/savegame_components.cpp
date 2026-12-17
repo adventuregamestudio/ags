@@ -534,8 +534,10 @@ HSaveError WriteAudio(Stream *out)
     }
 
     // Active playbacks: in the order of their start
+    // Append crossfading-out playbacks to the end of the list (their channel id is invalid)
     const auto &playbacks = AudioPlays::GetActivePlays();
-    out->WriteInt32(playbacks.size()); // kAudioSvgVersion_40035
+    const auto &crossfades = AudioPlays::GetCrossfades();
+    out->WriteInt32(playbacks.size() + crossfades.size()); // kAudioSvgVersion_40035
     for (const auto &playback : playbacks)
     {
         int chan_id = AudioChans::GetChannelIDFromPlayback(playback->GetAudioPlaybackID());
@@ -549,6 +551,15 @@ HSaveError WriteAudio(Stream *out)
     for (const auto &queue_item : audio_queue)
     {
         WritePlaybackInfo(queue_item.get(), -1, out);
+    }
+
+    // Crossfade states
+    out->WriteInt32(crossfades.size());
+    for (const auto &cf_item : crossfades)
+    {
+        out->WriteInt32(cf_item.first);
+        out->WriteInt32(cf_item.second.TargetVolume);
+        out->WriteInt32(cf_item.second.VolumeStep);
     }
 
     return HSaveError::None();
@@ -641,7 +652,7 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
             type.SpeechVolumeFactor = 100 - type.SpeechVolumeFactor;
     }
 
-    // Active playbacks (on channels)
+    // Active playbacks (on channels) + crossfade-outs
     uint32_t playback_count = total_channels;
     if (cmp_ver >= kAudioSvgVersion_40035)
         playback_count = in->ReadInt32();
@@ -661,6 +672,16 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
         for (uint32_t i = 0; i < queue_size; ++i)
         {
             ReadPlaybackInfo(r_data.AudioQueue[i], in, static_cast<AudioSvgVersion>(cmp_ver));
+        }
+
+        // Crossfade states
+        uint32_t crossfade_count = static_cast<uint32_t>(in->ReadInt32());
+        r_data.Crossfades.resize(crossfade_count);
+        for (uint32_t i = 0; i < crossfade_count; ++i)
+        {
+            r_data.Crossfades[i].PlaybackIndex = in->ReadInt32();
+            r_data.Crossfades[i].TargetVolume = in->ReadInt32();
+            r_data.Crossfades[i].VolumeStep = in->ReadInt32();
         }
     }
     else

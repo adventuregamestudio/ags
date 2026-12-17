@@ -536,13 +536,7 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
         System_SetVolume(temp_vol);
     }
 
-    // Run audio clips on channels
-    // these two crossfading parameters have to be temporarily reset
-    const int cf_in_chan = play.crossfading_in_channel;
-    const int cf_out_chan = play.crossfading_out_channel;
-    play.crossfading_in_channel = 0;
-    play.crossfading_out_channel = 0;
-    
+    // Restore active playbacks
     for (const auto &info : r_data.AudioPlays)
     {
         if (info.ClipID < 0 && info.FileName.IsEmpty())
@@ -574,6 +568,16 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
         }
     }
 
+    // Restore crossfades
+    for (const auto &cf : r_data.Crossfades)
+    {
+        if (cf.TargetVolume > 0)
+            AudioPlays::StartCrossfadeIn(cf.PlaybackIndex, cf.TargetVolume, cf.VolumeStep);
+        else
+            AudioPlays::StartCrossfadeOut(cf.PlaybackIndex, cf.VolumeStep, false);
+    }
+
+    // Restore audio queue
     for (const auto &info : r_data.AudioQueue)
     {
         auto soundfx = (info.ClipID >= 0)
@@ -583,11 +587,7 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
         AudioPlays::AddPlaybackToQueue(std::move(soundfx), info.PlaybackID);
     }
 
-    if ((cf_in_chan > 0) && (AudioChans::GetAtChannel(cf_in_chan) != nullptr))
-        play.crossfading_in_channel = cf_in_chan;
-    if ((cf_out_chan > 0) && (AudioChans::GetAtChannel(cf_out_chan) != nullptr))
-        play.crossfading_out_channel = cf_out_chan;
- 
+    // Restore auxiliary states
     update_directional_sound_vol();
     return HSaveError::None();
 }

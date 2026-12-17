@@ -751,17 +751,21 @@ void GamePlayState::ReadFromSavegame(Stream *in, GameDataVersion data_ver, GameS
         }
     }
 
-    crossfading_out_channel = in->ReadInt16();
-    crossfade_step = in->ReadInt16();
-    crossfade_out_volume_per_step = in->ReadInt16();
-    crossfade_initial_volume_out = in->ReadInt16();
-    crossfading_in_channel = in->ReadInt16();
-    crossfade_in_volume_per_step = in->ReadInt16();
-    crossfade_final_volume_in = in->ReadInt16();
+    if (svg_ver < kGSSvgVersion_400_35)
+    {
+        int crossfading_out_channel = in->ReadInt16();
+        int crossfade_step = in->ReadInt16();
+        int crossfade_out_volume_per_step = in->ReadInt16();
+        int crossfade_initial_volume_out = in->ReadInt16();
+        int crossfading_in_channel = in->ReadInt16();
+        int crossfade_in_volume_per_step = in->ReadInt16();
+        int crossfade_final_volume_in = in->ReadInt16();
 
-    in->Seek(50);// [DEPRECATED]
-    in->Seek(50);// [DEPRECATED]
-    in->Seek(LEGACY_MAXGLOBALSTRINGS * MAX_MAXSTRLEN);
+        in->Seek(50);// [DEPRECATED]
+        in->Seek(50);// [DEPRECATED]
+        in->Seek(LEGACY_MAXGLOBALSTRINGS * MAX_MAXSTRLEN);
+    }
+
     in->Read(lastParserEntry, MAX_MAXSTRLEN);
     if ((svg_ver < kGSSvgVersion_361_14) || (svg_ver >= kGSSvgVersion_400 && svg_ver < kGSSvgVersion_400_03))
         game_name.ReadCount(in, LEGACY_GAMENAMELENGTH);
@@ -1009,17 +1013,6 @@ void GamePlayState::WriteForSavegame(Stream *out) const
     out->WriteInt32( restore_cursor_mode_to);
     out->WriteInt32( restore_cursor_image_to);
 
-    out->WriteInt16( crossfading_out_channel);
-    out->WriteInt16( crossfade_step);
-    out->WriteInt16( crossfade_out_volume_per_step);
-    out->WriteInt16( crossfade_initial_volume_out);
-    out->WriteInt16( crossfading_in_channel);
-    out->WriteInt16( crossfade_in_volume_per_step);
-    out->WriteInt16( crossfade_final_volume_in);
-
-    out->WriteByteCount(0, 50);// [DEPRECATED]
-    out->WriteByteCount(0, 50);// [DEPRECATED]
-    out->WriteByteCount(0, LEGACY_MAXGLOBALSTRINGS * MAX_MAXSTRLEN);
     out->Write(lastParserEntry, MAX_MAXSTRLEN);
     StrUtil::WriteString(game_name, out);
     out->WriteInt32( ground_level_areas_disabled);

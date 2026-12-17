@@ -42,9 +42,8 @@ inline bool IsPlaybackDone(PlaybackState state)
         state == PlayStateFinished || state == PlayStateError;
 }
 
-#define SPECIAL_CROSSFADE_CHANNEL (MAX_GAME_CHANNELS)
 // Total number of channels: game chans + utility chans
-#define TOTAL_AUDIO_CHANNELS      (MAX_GAME_CHANNELS + 1)
+#define TOTAL_AUDIO_CHANNELS      MAX_GAME_CHANNELS
 // Number of game channels reserved for speech voice-over
 #define NUM_SPEECH_CHANS          1
 // Fixed audio channel ID used for speech

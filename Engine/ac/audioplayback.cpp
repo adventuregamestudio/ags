@@ -168,7 +168,7 @@ void AudioPlayback_Stop(ScriptAudioPlayback *sc_playback)
                 if (chan_id == SCHAN_SPEECH && play.IsNonBlockingVoiceSpeech())
                     stop_voice_nonblocking();
                 else 
-                    stop_or_fade_out_channel(chan_id, -1);
+                    stop_or_fade_out_channel(chan_id);
             }
         }
         AudioPlays::RemovePlayback(sc_playback->GetID());

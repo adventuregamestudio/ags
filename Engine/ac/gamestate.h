@@ -227,13 +227,6 @@ struct GamePlayState
     SceneLocationRef get_loc_name_save_cursor;
     int   restore_cursor_mode_to = 0;
     int   restore_cursor_image_to = 0;
-    short crossfading_out_channel = 0;
-    short crossfade_step = 0;
-    short crossfade_out_volume_per_step = 0;
-    short crossfade_initial_volume_out = 0;
-    short crossfading_in_channel = 0;
-    short crossfade_in_volume_per_step = 0;
-    short crossfade_final_volume_in = 0;
     char  lastParserEntry[MAX_MAXSTRLEN]{};
     String game_name;
     int   ground_level_areas_disabled = 0;

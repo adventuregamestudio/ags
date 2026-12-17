@@ -212,6 +212,13 @@ struct RestoredData
     };
     std::vector<PlaybackInfo> AudioPlays;
     std::vector<PlaybackInfo> AudioQueue;
+    struct CrossfadeInfo
+    {
+        int PlaybackIndex = -1; // Playback info index
+        int TargetVolume = 0;
+        int VolumeStep = 0;
+    };
+    std::vector<CrossfadeInfo> Crossfades;
     // Viewport and camera data, has to be preserved and applied only after
     // room gets loaded, because we must clamp these to room parameters.
     struct ViewportData

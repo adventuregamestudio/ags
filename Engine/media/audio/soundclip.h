@@ -119,9 +119,7 @@ public:
     inline AudioFileType GetSoundType() const { return _soundType; }
     // Gets clip's volume property, as percentage (0 - 100);
     // note this may not be the real volume of playback (which could e.g. be muted)
-    inline int GetVolume100() const { return _vol100; }
-    // Gets clip's volume measured in 255 units
-    inline int GetVolume255() const { return _vol255; }
+    inline int GetVolume() const { return _vol100; }
     // Gets clip's panning (-100 - +100)
     inline int GetPanning() const { return _panning; }
     // Gets clip's playback speed in clip ms per real second
@@ -137,27 +135,9 @@ public:
     int GetLengthMs() const { return _lengthMs; }
 
     // Sets the current volume property, as percentage (0 - 100).
-    inline void SetVolume100(int volume)
+    inline void SetVolume(int volume)
     {
-        volume = Math::Clamp(volume, 0, 100);
-        _vol100 = volume;
-        _vol255 = (volume * 255) / 100;
-        _paramsChanged = true;
-    }
-    // Sets the current volume property in units of 255
-    inline void SetVolume255(int volume)
-    {
-        volume = Math::Clamp(volume, 0, 255);
-        _vol255 = volume;
-        _vol100 = (_vol255 * 100) / 255;
-        _paramsChanged = true;
-    }
-    // Explicitly defines both percentage and 255-based volume values,
-    // without calculating it from given percentage.
-    inline void SetVolumeDirect(int vol_percent, int vol_absolute)
-    {
-        _vol255 = Math::Clamp(vol_absolute, 0, 255);
-        _vol100 = Math::Clamp(vol_percent, 0, 100);
+        _vol100 = Math::Clamp(volume, 0, 100);
         _paramsChanged = true;
     }
     // Mutes sound clip, while preserving current volume property
@@ -213,7 +193,7 @@ private:
     inline int GetFinalVolume() const
     {
         if (_muted) return 0;
-        int final_vol = _vol255 * _volFactor / 255 + _directionalVolModifier;
+        int final_vol = _vol100 * _volFactor / 100 + _directionalVolModifier;
         return final_vol >= 0 ? final_vol : 0;
     }
 
@@ -254,12 +234,10 @@ private:
     int _posMs = 0;
     // Whether playback parameters changed and have to be reapplied
     bool _paramsChanged = false;
-    // current volume, in legacy units of 255
-    int _vol255 = 255;
     // current volume, in percents
     int _vol100 = 100;
     // volume factor is a optional percentage factor to the clip's volume
-    int _volFactor = 255;
+    int _volFactor = 100;
     // directional modifier is used to simulate positional sound origin
     int _directionalVolModifier = 0;
     // sound panning, in offset percents, from -100 to +100

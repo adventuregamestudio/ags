@@ -123,7 +123,7 @@ bool AudioPlayback_GetValid(ScriptAudioPlayback *sc_playback)
 int AudioPlayback_GetVolume(ScriptAudioPlayback *sc_playback)
 {
     auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Volume");
-    return clip ? clip->GetVolume100() : 0;
+    return clip ? clip->GetVolume() : 0;
 }
 
 void AudioPlayback_SetVolume(ScriptAudioPlayback *sc_playback, int volume)
@@ -138,7 +138,7 @@ void AudioPlayback_SetVolume(ScriptAudioPlayback *sc_playback, int volume)
         volume = Math::Clamp(volume, 0, 100);
     }
 
-    clip->SetVolume100(volume);
+    clip->SetVolume(volume);
 }
 
 int AudioPlayback_GetSpeed(ScriptAudioPlayback *sc_playback)

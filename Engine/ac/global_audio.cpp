@@ -39,14 +39,16 @@ extern std::vector<SpeechLipSyncLine> splipsync;
 extern int numLipLines, curLipLine, curLipLinePhoneme;
 
 
-void SetSpeechVolume(int newvol) {
+void SetSpeechVolume(int newvol)
+{
     if ((newvol<0) || (newvol>255))
         quit("!SetSpeechVolume: invalid volume - must be from 0-255");
 
+    newvol = newvol * 100 / 255; // speech volume was in 255-based units
     auto ch = AudioChans::GetAtChannel(SCHAN_SPEECH);
     if (ch)
-        ch->SetVolume255(newvol);
-    play.speech_volume = newvol;
+        ch->SetVolume(newvol);
+    play.dynamic_audio_type_volumes[AUDIOTYPE_SPEECH] = newvol;
 }
 
 int IsSpeechVoxAvailable() {
@@ -121,7 +123,7 @@ static bool play_voice_clip_on_channel(const String &voice_name)
         return false;
     }
 
-    voice_clip->SetVolumeFactor(play.speech_volume); // play.speech_volume is in 255-based units
+    voice_clip->SetVolume(play.dynamic_audio_type_volumes[AUDIOTYPE_SPEECH]);
     AudioPlays::AddPlaybackToChannel(std::move(voice_clip), SCHAN_SPEECH);
     return true;
 }

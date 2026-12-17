@@ -488,9 +488,9 @@ void WritePlaybackInfo(const SoundClip *clip, int chan_id, Stream *out)
         out->WriteInt32(clip->GetPos());
         out->WriteInt32(clip->GetPriority());
         out->WriteInt32(clip->IsRepeat() ? 1 : 0);
-        out->WriteInt32(clip->GetVolume255());
+        out->WriteInt32(0); // vol255
         out->WriteInt32(0); // was redundant data
-        out->WriteInt32(clip->GetVolume100());
+        out->WriteInt32(clip->GetVolume());
         out->WriteInt32(clip->GetPanning());
         out->WriteInt32(clip->GetSpeed());
         // kAudioSvgVersion_35026
@@ -583,9 +583,9 @@ void ReadPlaybackInfo(RestoredData::PlaybackInfo &info, Stream *in, AudioSvgVers
             info.Pos = 0;
         info.Priority = in->ReadInt32();
         info.Repeat = in->ReadInt32();
-        info.Vol = in->ReadInt32();
+        in->ReadInt32(); // vol255
         in->ReadInt32(); // was redundant data
-        info.VolAsPercent = in->ReadInt32();
+        info.Vol100 = in->ReadInt32();
         info.Pan = in->ReadInt32();
         info.Speed = 1000;
         info.Speed = in->ReadInt32();

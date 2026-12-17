@@ -561,7 +561,7 @@ void IAGSEngine::PlaySoundChannel (int32 channel, int32 soundType, int32 volume,
         return;
     }
 
-    clip->SetVolume255(volume);
+    clip->SetVolume(volume);
     AudioPlays::AddPlaybackToChannel(std::move(clip), channel);
 }
 // Engine interface 12 and above are below

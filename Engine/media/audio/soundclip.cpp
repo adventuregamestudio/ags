@@ -166,7 +166,7 @@ bool SoundClip::Update()
     auto player = audio_core_get_player(_slot);
     if (_paramsChanged)
     {
-        auto vol_f = static_cast<float>(GetFinalVolume()) / 255.0f;
+        auto vol_f = static_cast<float>(GetFinalVolume()) / 100.0f;
         if (vol_f < 0.0f) { vol_f = 0.0f; }
         if (vol_f > 1.0f) { vol_f = 1.0f; }
 

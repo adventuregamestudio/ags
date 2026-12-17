@@ -99,14 +99,14 @@ ScriptAudioPlayback *AudioType_GetPlayback(ScriptAudioType *sc_audio_type, int p
 
 int AudioType_GetVolume(ScriptAudioType *sc_audio_type)
 {
-    if (AssertAudioType(sc_audio_type, "AudioType.VolumeReductionDuringSpeech"))
+    if (AssertAudioType(sc_audio_type, "AudioType.Volume"))
         return game.audioClipTypes[sc_audio_type->id].Volume;
     return -1;
 }
 
 void AudioType_SetVolume(ScriptAudioType *sc_audio_type, int volume)
 {
-    if (AssertAudioType(sc_audio_type, "AudioType.VolumeReductionDuringSpeech"))
+    if (AssertAudioType(sc_audio_type, "AudioType.Volume"))
         Game_SetAudioTypeVolume(sc_audio_type->id, volume, VOL_BOTH);
 }
 

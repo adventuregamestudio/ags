@@ -210,7 +210,7 @@ void AudioPlays::StartCrossfadeIn(int playback_id, int target_volume, int step)
     if (IsPlaybackActive(playback_id))
     {
         auto aplay = _playbacks[playback_id];
-        aplay->SetVolume100(0); // always begin with zero volume
+        aplay->SetVolume(0); // always begin with zero volume
         _crossfades[playback_id] = CrossfadeState(aplay, target_volume, step);
     }
 }
@@ -343,7 +343,7 @@ void start_or_fade_in_clip(int chan_id)
         {
             int cf_step = game.audioClipTypes[atype].CrossfadeSpeed;
             if (cf_step > 0)
-                AudioPlays::StartCrossfadeIn(soundfx->GetAudioPlaybackID(), soundfx->GetVolume100(), cf_step);
+                AudioPlays::StartCrossfadeIn(soundfx->GetAudioPlaybackID(), soundfx->GetVolume(), cf_step);
         }
     }
 }
@@ -461,7 +461,7 @@ std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool rep
     if (soundClip != nullptr)
     {
         soundClip->SetClipInfo(audioClip->id, aplay.AudioType, asset_name.Name, audioClip->bundlingType);
-        soundClip->SetVolume100(audioClip->defaultVolume);
+        soundClip->SetVolume(audioClip->defaultVolume);
     }
     return soundClip;
 }
@@ -473,7 +473,7 @@ std::unique_ptr<SoundClip> load_sound_clip(const String &filename, AudioClipBund
     if (soundClip != nullptr)
     {
         soundClip->SetClipInfo(-1, AUDIOTYPE_UNDEFINED, asset_name.Name, bundleType);
-        soundClip->SetVolume100(100);
+        soundClip->SetVolume(100);
     }
     return soundClip;
 }
@@ -517,7 +517,7 @@ static void adjust_volume_before_play(SoundClip *soundfx)
         if ((soundfx->GetSourceAudioType() != AUDIOTYPE_UNDEFINED)
             && (game.audioClipTypes[soundfx->GetSourceAudioType()].ReservedChannels != 1))
         {
-            soundfx->SetVolume100(0);
+            soundfx->SetVolume(0);
         }
     }
 
@@ -541,16 +541,16 @@ static void audio_update_polled_stuff()
         auto &cf = cf_item.second;
         if (cf.VolumeStep > 0)
         {
-            int new_vol = std::min(cf.TargetVolume, cf.Playback->GetVolume100() + cf.VolumeStep);
-            cf.Playback->SetVolume100(new_vol);
+            int new_vol = std::min(cf.TargetVolume, cf.Playback->GetVolume() + cf.VolumeStep);
+            cf.Playback->SetVolume(new_vol);
             if (new_vol == cf.TargetVolume)
                 rem_crossfades.push_back(cf_item.first);
         }
         else if (cf.VolumeStep < 0)
         {
-            int new_vol = cf.Playback->GetVolume100() - cf.VolumeStep;
+            int new_vol = cf.Playback->GetVolume() - cf.VolumeStep;
             if (new_vol > 0)
-                cf.Playback->SetVolume100(new_vol);
+                cf.Playback->SetVolume(new_vol);
             else
                 rem_crossfades.push_back(cf_item.first);
         }
@@ -740,11 +740,11 @@ void update_directional_sound_vol()
         if ((ch != nullptr) && (ch->GetEmitterPosition().X >= 0)) 
         {
             ch->ApplyDirectionalModifier(
-                get_volume_adjusted_for_distance(ch->GetVolume255(), 
+                get_volume_adjusted_for_distance(ch->GetVolume(), 
                     ch->GetEmitterPosition().X,
                     ch->GetEmitterPosition().Y,
-                    ch->GetEmitterMaxDistance()) -
-                ch->GetVolume255());
+                    ch->GetEmitterMaxDistance())
+                - ch->GetVolume());
         }
     }
 }

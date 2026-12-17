@@ -202,8 +202,7 @@ struct RestoredData
         int Pos = 0;
         int Priority = 0;
         int Repeat = 0;
-        int Vol = 0;
-        int VolAsPercent = 0;
+        int Vol100 = 0;
         int Pan = 0;
         int Speed = 0;
         int XSource = -1;
@@ -219,6 +218,7 @@ struct RestoredData
         int VolumeStep = 0;
     };
     std::vector<CrossfadeInfo> Crossfades;
+    int OldSpeechVolume255 = -1;
     // Viewport and camera data, has to be preserved and applied only after
     // room gets loaded, because we must clamp these to room parameters.
     struct ViewportData

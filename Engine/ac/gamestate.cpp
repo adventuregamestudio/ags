@@ -692,8 +692,10 @@ void GamePlayState::ReadFromSavegame(Stream *in, GameDataVersion data_ver, GameS
                 _scriptTimers[timer_id] = old_script_timers[timer_id];
         }
     }
-    in->ReadInt32();// [DEPRECATED]
-    speech_volume = in->ReadInt32();
+    in->ReadInt32(); // [DEPRECATED]
+    int speech_volume = in->ReadInt32();
+    if (svg_ver < kGSSvgVersion_400_35)
+        r_data.OldSpeechVolume255 = speech_volume;
     normal_font = in->ReadInt32();
     speech_font = in->ReadInt32();
     key_skip_wait = in->ReadInt8();
@@ -974,8 +976,8 @@ void GamePlayState::WriteForSavegame(Stream *out) const
     out->WriteInt32( entered_edge);
     out->WriteInt32( speech_mode);
     out->WriteInt32( speech_skip_style);
-    out->WriteInt32( 0);// [DEPRECATED]
-    out->WriteInt32( speech_volume);
+    out->WriteInt32( 0); // [DEPRECATED]
+    out->WriteInt32( 0); // [DEPRECATED]
     out->WriteInt32( normal_font);
     out->WriteInt32( speech_font);
     out->WriteInt8( key_skip_wait);

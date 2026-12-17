@@ -515,7 +515,7 @@ void FillPreservedParams(PreservedParams &pp)
 static void ApplyAudioPlaybackInfo(SoundClip *clip, const RestoredData::PlaybackInfo &info)
 {
     clip->SetScriptHandle(info.ScriptHandle);
-    clip->SetVolumeDirect(info.VolAsPercent, info.Vol);
+    clip->SetVolume(info.Vol100);
     clip->SetSpeed(info.Speed);
     clip->SetPanning(info.Pan);
     clip->SetEmitterPosition(info.XSource, info.YSource, info.MaxDist);
@@ -535,6 +535,9 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
         play.audio_master_volume = -1; // reset to invalid state before re-applying
         System_SetVolume(temp_vol);
     }
+
+    if (r_data.OldSpeechVolume255 >= 0)
+        game.audioClipTypes[AUDIOTYPE_SPEECH].Volume = r_data.OldSpeechVolume255 * 100 / 255;
 
     // Restore active playbacks
     for (const auto &info : r_data.AudioPlays)

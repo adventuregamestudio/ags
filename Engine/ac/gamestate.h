@@ -192,7 +192,6 @@ struct GamePlayState
     int   speech_skip_style = 0; // stores SKIP_* flags
     bool  speech_always_wait_for_text = false;
     int   speech_zorder = INT32_MAX; // z-order for the blocking speech overlays (text & portrait)
-    int   speech_volume = 0; // in 0-255 !!
     int   normal_font = 0;
     int   speech_font = 0;
     int   std_gui_textheight = 0; // text height for built-in gui dialogs (TODO: use font setting instead)

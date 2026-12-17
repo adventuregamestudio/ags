@@ -1133,24 +1133,15 @@ namespace AGS.Editor
         private void AppendAudioClipTypesToHeader(StringBuilder sb, IList<AGS.Types.AudioClipType> clipTypes)
         {
             sb.AppendLine("enum AudioTypeID {");
-            bool firstType = true;
+            sb.Append("eAudioTypeSpeech = 0");
             foreach (AGS.Types.AudioClipType clipType in clipTypes)
             {
                 string scriptName = clipType.ScriptID;
                 if (scriptName.Length > 0)
                 {
-                    if (!firstType)
-                    {
-                        sb.AppendLine(",");
-                    }
+                    sb.AppendLine(",");
                     sb.Append("  " + scriptName + " = " + clipType.TypeID);
-                    firstType = false;
                 }
-            }
-            if (firstType)
-            {
-                // no clip types, make sure the enum has something in it
-                sb.Append("eDummyAudioType__ = 99  // $AUTOCOMPLETEIGNORE$ ");
             }
             sb.AppendLine();
             sb.AppendLine("};");

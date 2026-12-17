@@ -1688,8 +1688,10 @@ import void SetWalkBehindBase(int area, int baseline);
 
 /// Checks whether a SPEECH.VOX file was found.
 import int  IsSpeechVoxAvailable();
+#ifdef SCRIPT_COMPAT_v400
 /// Changes the voice speech volume.
 import void SetSpeechVolume(int volume);
+#endif // SCRIPT_COMPAT_v400
 /// Checks whether a AUDIO.VOX file was found.
 import int  IsMusicVoxAvailable();
 #ifdef SCRIPT_API_v362

@@ -770,7 +770,6 @@ void engine_init_game_settings()
     play.screen_flipped=0;
     play.speech_mode = kSpeech_VoiceText;
     play.speech_skip_style = user_to_internal_skip_speech((SkipSpeechStyle)game.options[OPT_NOSKIPTEXT]);
-    play.speech_volume = 255;
     play.normal_font = 0;
     play.speech_font = 1;
     play.speech_text_shadow = GUI::GetStandardColor(16);
@@ -832,7 +831,6 @@ void engine_init_game_settings()
     play.complete_overlay_on = 0;
     play.text_overlay_on = 0;
     play.narrator_speech = game.playercharacter;
-    play.crossfading_out_channel = 0;
     play.speech_textwindow_gui = game.options[OPT_TWCUSTOM];
     if (play.speech_textwindow_gui == 0)
         play.speech_textwindow_gui = -1;
@@ -852,7 +850,7 @@ void engine_init_game_settings()
     GUIE::MarkForFontUpdate(-1);
 
     memset(&play.walkable_areas_on[0],1,MAX_WALK_AREAS);
-    play.default_audio_type_volumes.resize(game.audioClipTypes.size(), -1);
+    play.dynamic_audio_type_volumes.resize(game.audioClipTypes.size(), 100);
 
     if (!usetup.Translation.IsEmpty())
         Game_ChangeTranslation(usetup.Translation.GetCStr());

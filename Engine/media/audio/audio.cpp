@@ -17,212 +17,428 @@
 #include "media/audio/audio.h"
 #include "ac/audiocliptype.h"
 #include "ac/gamesetupstruct.h"
-#include "ac/dynobj/cc_audioclip.h"
-#include "ac/dynobj/cc_audiochannel.h"
 #include "ac/gamestate.h"
-#include "script/script_runtime.h"
 #include "ac/audiochannel.h"
 #include "ac/audioclip.h"
 #include "ac/game.h"
 #include "ac/gamesetup.h"
 #include "ac/path_helper.h"
 #include "ac/view.h"
+#include "ac/dynobj/cc_dynamicobjectref.h"
+#include "ac/dynobj/dynobj_manager.h"
+#include "ac/dynobj/scriptaudioplayback.h"
 #include "media/audio/sound.h"
 #include "debug/debug_log.h"
 #include "debug/debugger.h"
 #include "ac/common.h"
 #include "ac/file.h"
 #include "ac/global_audio.h"
-#include <math.h>
 #include "util/stream.h"
 #include "data/assetmanager.h"
 #include "ac/timer.h"
 #include "main/game_run.h"
 #include "media/audio/audio_core.h"
 #include "platform/base/sys_main.h"
-#include "ac/dynobj/dynobj_manager.h"
+#include "script/script_runtime.h"
+#include "util/indexedobjectpool.h"
 
 using namespace AGS::Common;
 using namespace AGS::Engine;
 
-//-----------------------
-//sound channel management
-
-static std::array<std::unique_ptr<SoundClip>, TOTAL_AUDIO_CHANNELS> _channels;
-
-SoundClip *AudioChans::GetChannel(int index)
+//
+// Sound playbacks and channels management.
+//
+// AudioPlaybackPool is used to store all playbacks, both active and queued.
+// Their order is arbitrary and does not matter for the game logic nor script.
+typedef IndexedObjectPool<std::shared_ptr<SoundClip>, int32_t, -1> AudioPlaybackPool;
+static AudioPlaybackPool _playbacks;
+static std::array<std::shared_ptr<SoundClip>, TOTAL_AUDIO_CHANNELS> _channels;
+static std::array<int, TOTAL_AUDIO_CHANNELS> _chanIDToPlaybackID;
+// PlaybackRef helper struct maps the playback to the channel id and indexes in active lists;
+// not created for playbacks saved in queue
+struct PlaybackRef
 {
-    return _channels[index].get();
+    int ChannelID = -1; // index in channels
+    int ActiveOrder = -1; // index in active plays
+    int ActiveOrderPerType = -1; // index in active plays per their type
+
+    PlaybackRef() = default;
+    PlaybackRef(int chan_id, int active_order, int active_type_order)
+        : ChannelID(chan_id), ActiveOrder(active_order), ActiveOrderPerType(active_type_order) {}
+};
+static std::unordered_map<int, PlaybackRef> _playbackIDToRef;
+// Active playbacks are the ones that are started on channels.
+// They are stored in the order they started, and used for exporting this list to script.
+static std::vector<std::shared_ptr<SoundClip>> _activePlays;
+static std::vector<std::vector<std::shared_ptr<SoundClip>>> _activePlaysPerType;
+// Queued playbacks (use vector, because they may be started or removed from the middle too).
+static std::vector<std::shared_ptr<SoundClip>> _audioQueue;
+std::unordered_map<int, CrossfadeState> _crossfades;
+
+
+std::shared_ptr<SoundClip> AudioPlays::AddPlayback(std::unique_ptr<SoundClip> &&clip, int playback_id)
+{
+    std::shared_ptr<SoundClip> clip_shptr(clip.release());
+    if (playback_id < 0)
+        playback_id = _playbacks.Add(clip_shptr);
+    else
+        _playbacks.Set(clip_shptr, playback_id);
+    clip_shptr->SetPlaybackID(playback_id);
+    return clip_shptr;
 }
 
-SoundClip *AudioChans::GetChannelIfPlaying(int index)
+static bool IsPlaybackActive(int playback_id)
 {
-    auto *ch = _channels[index].get();
-    return (ch != nullptr && ch->is_ready()) ? ch : nullptr;
+    return _playbackIDToRef.count(playback_id) > 0;
 }
 
-SoundClip *AudioChans::SetChannel(int index, std::unique_ptr<SoundClip> &&ch)
+// Make playback active and place it on a channel
+static void SetPlaybackToChannel(std::shared_ptr<SoundClip> &clip, int chan_id)
 {
-    if ((ch != nullptr) && (_channels[index] != nullptr))
+    int active_play_order = _activePlays.size();
+    int active_type_order = -1;
+    _activePlays.push_back(clip);
+    int type_id = clip->GetSourceAudioType();
+    if (type_id >= 0 && static_cast<uint32_t>(type_id) < _activePlaysPerType.size())
+    {
+        active_type_order = _activePlaysPerType[type_id].size();
+        _activePlaysPerType[type_id].push_back(clip);
+    }
+    _playbackIDToRef[clip->GetAudioPlaybackID()] = PlaybackRef(chan_id, active_play_order, active_type_order);
+    AudioChans::SetToChannel(chan_id, clip);
+}
+
+// Remove playback from active playbacks or queue; still keeps it in the playbacks pool
+static void RemovePlaybackActivesAndQueue(int playback_id)
+{
+    if (IsPlaybackActive(playback_id))
+    {
+        auto &play_ref = _playbackIDToRef[playback_id];
+        if (play_ref.ChannelID >= 0 && static_cast<uint32_t>(play_ref.ChannelID) < _channels.size())
+        {
+            _channels[play_ref.ChannelID] = nullptr;
+            _chanIDToPlaybackID[play_ref.ChannelID] = -1;
+            _activePlays.erase(_activePlays.begin() + play_ref.ActiveOrder);
+            int type_id = _playbacks[playback_id]->GetSourceAudioType();
+            if (type_id >= 0 && static_cast<uint32_t>(type_id) < _activePlaysPerType.size())
+            {
+                auto &playbacks = _activePlaysPerType[type_id];
+                playbacks.erase(playbacks.begin() + play_ref.ActiveOrderPerType);
+            }
+
+            for (auto &ref : _playbackIDToRef)
+            {
+                if (ref.second.ActiveOrder > play_ref.ActiveOrder)
+                    ref.second.ActiveOrder--;
+                if (ref.second.ActiveOrderPerType > play_ref.ActiveOrderPerType)
+                    ref.second.ActiveOrderPerType--;
+            }
+
+            play_ref = {};
+        }
+    }
+    else
+    {
+        auto it_queue = std::find(_audioQueue.begin(), _audioQueue.end(), _playbacks[playback_id]);
+        if (it_queue != _audioQueue.end())
+            _audioQueue.erase(it_queue);
+    }
+
+    // Detach and invalidate the script object, if one exists.
+    // This is done because the playback is no longer in the active or scheduled state,
+    // and we do not want user script to have an access to it anymore.
+    _playbacks[playback_id]->SetScriptHandle(0);
+}
+
+std::shared_ptr<SoundClip> AudioPlays::AddPlaybackToChannel(std::unique_ptr<SoundClip> &&clip, int chan_id, int playback_id)
+{
+    auto clip_shptr = AddPlayback(std::move(clip), playback_id);
+    SetPlaybackToChannel(clip_shptr, chan_id);
+    return clip_shptr;
+}
+
+std::shared_ptr<SoundClip> AudioPlays::AddPlaybackToQueue(std::unique_ptr<SoundClip> &&clip, int playback_id)
+{
+    auto clip_shptr = AddPlayback(std::move(clip), playback_id);
+    _audioQueue.push_back(clip_shptr);
+    return clip_shptr;
+}
+
+std::shared_ptr<SoundClip> AudioPlays::GetPlayback(int playback_id)
+{
+    return _playbacks.IsInUse(playback_id) ? _playbacks[playback_id] : nullptr;
+}
+
+const std::vector<std::shared_ptr<SoundClip>> &AudioPlays::GetActivePlays()
+{
+    return _activePlays;
+}
+
+const std::vector<std::shared_ptr<SoundClip>> &AudioPlays::GetActivePlaysForType(int type_id)
+{
+    if (type_id >= 0 && static_cast<uint32_t>(type_id) < _activePlaysPerType.size())
+        return _activePlaysPerType[type_id];
+    return _activePlays;
+}
+
+const std::vector<std::shared_ptr<SoundClip>> &AudioPlays::GetQueue()
+{
+    return _audioQueue;
+}
+
+const std::unordered_map<int, CrossfadeState> &AudioPlays::GetCrossfades()
+{
+    return _crossfades;
+}
+
+void AudioPlays::MoveQueuedPlaybackToChannel(size_t queue_index, int chan_id)
+{
+    if (queue_index >= 0 && queue_index < _audioQueue.size())
+    {
+        auto clip = _audioQueue[queue_index];
+        _audioQueue.erase(_audioQueue.begin() + queue_index);
+        if (clip->Play())
+        {
+            SetPlaybackToChannel(clip, chan_id);
+        }
+    }
+}
+
+void AudioPlays::StartCrossfadeIn(int playback_id, int target_volume, int step)
+{
+    // Only start crossfade-in if it is already active and on channel
+    if (IsPlaybackActive(playback_id))
+    {
+        auto aplay = _playbacks[playback_id];
+        aplay->SetVolume(0); // always begin with zero volume
+        _crossfades[playback_id] = CrossfadeState(aplay, target_volume, step);
+    }
+}
+
+void AudioPlays::StartCrossfadeOut(int playback_id, int step, bool remove_if_inactive)
+{
+    if (!remove_if_inactive || IsPlaybackActive(playback_id))
+    {
+        RemovePlaybackActivesAndQueue(playback_id);
+        _crossfades[playback_id] = CrossfadeState(_playbacks[playback_id], 0, step);
+    }
+    else
+    {
+        // If it turned out that the clip was not active, then simply remove it at once
+        RemovePlayback(playback_id);
+    }
+}
+
+void AudioPlays::RemovePlayback(int playback_id)
+{
+    if (_playbacks.IsInUse(playback_id))
+    {
+        RemovePlaybackActivesAndQueue(playback_id);
+        _crossfades.erase(playback_id);
+        _playbackIDToRef.erase(playback_id);
+        _playbacks.Free(playback_id);
+    }
+}
+
+void AudioPlays::RemoveAllPlaybacks()
+{
+    _playbacks.Clear();
+    for (auto &chan : _channels)
+        chan = {};
+    for (auto &id : _chanIDToPlaybackID)
+        id = -1;
+    _playbackIDToRef.clear();
+    _activePlays.clear();
+    _activePlaysPerType.clear();
+    _audioQueue.clear();
+    _crossfades.clear();
+}
+
+ScriptAudioPlayback *AudioPlays::CreateEmptyScriptPlayback()
+{
+    ScriptAudioPlayback *sc_aplay = new ScriptAudioPlayback();
+    ccRegisterManagedObject(sc_aplay, sc_aplay);
+    return sc_aplay;
+}
+
+std::shared_ptr<SoundClip> AudioChans::GetAtChannel(int index)
+{
+    return (index >= 0 && static_cast<uint32_t>(index) < _channels.size()) ? _channels[index] : nullptr;
+}
+
+std::shared_ptr<SoundClip> AudioChans::GetAtChannelIfPlaying(int index)
+{
+    auto clip = GetAtChannel(index);
+    return (clip != nullptr && clip->IsReady()) ? clip : nullptr;
+}
+
+int AudioChans::GetPlaybackIDFromChan(int index)
+{
+    return (index >= 0 && static_cast<uint32_t>(index) < _channels.size()) ?
+        _chanIDToPlaybackID[index] : -1;
+}
+
+int AudioChans::GetChannelIDFromPlayback(int index)
+{
+    return (_playbackIDToRef.count(index) > 0) ?
+        _playbackIDToRef[index].ChannelID : -1;
+}
+
+static void SetClipOnChannel(int index, std::shared_ptr<SoundClip> &clip)
+{
+    if ((clip != nullptr) && (_channels[index]))
         Debug::Printf(kDbgMsg_Warn, "WARNING: channel %d - clip overwritten", index);
-    _channels[index] = std::move(ch);
-    return _channels[index].get();
+
+    _channels[index] = clip;
+    _playbackIDToRef[clip->GetAudioPlaybackID()].ChannelID = index;
+    _chanIDToPlaybackID[index] = clip->GetAudioPlaybackID();
 }
 
-SoundClip *AudioChans::MoveChannel(int to, int from)
+void AudioChans::SetToChannel(int index, std::shared_ptr<SoundClip> &clip)
 {
-    return SetChannel(to, std::move(_channels[from]));
+    SetClipOnChannel(index, clip);
+}
+
+std::shared_ptr<SoundClip> AudioChans::MoveChannel(int from, int to)
+{
+    auto clip = _channels[from];
+    _channels[from].reset();
+    SetClipOnChannel(to, clip);
+    return clip;
 }
 
 void AudioChans::DeleteClipOnChannel(int index)
 {
-    _channels[index].reset();
+    if (_channels[index])
+    {
+        AudioPlays::RemovePlayback(_channels[index]->GetAudioPlaybackID());
+        _channels[index].reset();
+    }
 }
 
 extern GameSetupStruct game;
 extern RoomStruct thisroom;
 extern CharacterInfo*playerchar;
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 
 extern volatile int switching_away_from_game;
 extern int frames_per_second; // for queue "hack"
 
+std::vector<ScriptAudioType> scrAudioTypes;
 ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
-int reserved_channel_count = 0;
 
-void calculate_reserved_channel_count()
+void init_game_audio(const GameSetupStruct &game)
 {
-    int reservedChannels = 0;
-    for (size_t i = 0; i < game.audioClipTypes.size(); i++)
-    {
-        reservedChannels += game.audioClipTypes[i].reservedChannels;
-    }
-    reserved_channel_count = reservedChannels;
+    _chanIDToPlaybackID.fill(-1);
+    _activePlaysPerType.resize(game.audioClipTypes.size());
 }
 
-int get_playback_start_volume(const AudioPlaySetup &aplay)
+void start_or_fade_in_clip(int chan_id)
 {
-    // Accoring to the existing rules, audio type's volume, if set at runtime,
-    // will override the clip's own default volume.
-    if (play.default_audio_type_volumes[aplay.AudioType] >= 0)
-        return play.default_audio_type_volumes[aplay.AudioType];
-
-    return aplay.Clip->defaultVolume;
-}
-
-void start_fading_in_new_track_if_applicable(int fadeInChannel, const AudioPlaySetup &newSound)
-{
-    int crossfadeSpeed = game.audioClipTypes[newSound.AudioType].crossfadeSpeed;
-    if (crossfadeSpeed > 0)
+    if (AudioChans::ChannelHasClip(chan_id))
     {
-        play.crossfade_in_volume_per_step = crossfadeSpeed;
-        play.crossfade_final_volume_in = get_playback_start_volume(newSound);
-        play.crossfading_in_channel = fadeInChannel;
+        auto soundfx = AudioChans::GetAtChannel(chan_id);
+        int atype = soundfx->GetSourceAudioType();
+        if (atype > 0 && static_cast<uint32_t>(atype) < game.audioClipTypes.size())
+        {
+            int cf_step = game.audioClipTypes[atype].CrossfadeSpeed;
+            if (cf_step > 0)
+                AudioPlays::StartCrossfadeIn(soundfx->GetAudioPlaybackID(), soundfx->GetVolume(), cf_step);
+        }
     }
 }
 
-static void move_track_to_crossfade_channel(int currentChannel, int crossfadeSpeed, int fadeInChannel, const AudioPlaySetup &newSound)
+void stop_or_fade_out_channel(int chan_id)
 {
-    stop_and_destroy_channel(SPECIAL_CROSSFADE_CHANNEL);
-    auto *cfade_clip = AudioChans::MoveChannel(SPECIAL_CROSSFADE_CHANNEL, currentChannel);
-    if (!cfade_clip)
-        return;
-
-    play.crossfading_out_channel = SPECIAL_CROSSFADE_CHANNEL;
-    play.crossfade_step = 0;
-    play.crossfade_initial_volume_out = cfade_clip->get_volume100();
-    play.crossfade_out_volume_per_step = crossfadeSpeed;
-
-    play.crossfading_in_channel = fadeInChannel;
-    if (newSound.Clip)
+    if (AudioChans::ChannelHasClip(chan_id))
     {
-        start_fading_in_new_track_if_applicable(fadeInChannel, newSound);
+        auto old_soundfx = AudioChans::GetAtChannel(chan_id);
+        int atype = old_soundfx->GetSourceAudioType();
+        if (atype > 0 && static_cast<uint32_t>(atype) < game.audioClipTypes.size())
+        {
+            int cf_step = game.audioClipTypes[old_soundfx->GetSourceAudioType()].CrossfadeSpeed;
+            // Don't crossfade if skipping a cutscene
+            if ((play.fast_forward == 0) && (cf_step > 0))
+            {
+                AudioPlays::StartCrossfadeOut(old_soundfx->GetAudioPlaybackID(), cf_step, true);
+                return;
+            }
+        }
+
+        // If crossfade was not started, then simply remove this playback and free the channel
+        AudioPlays::RemovePlayback(old_soundfx->GetAudioPlaybackID());
     }
 }
 
-// NOTE: this function assumes one of the user channels
-void stop_or_fade_out_channel(int fadeOutChannel, int fadeInChannel, const AudioPlaySetup &newSound)
+// Finds a suitable audio channel to play on. This might be a free channel,
+// or an occupied channel which playback could be replaced
+static int find_audio_channel_for_play(const AudioPlaySetup &aplay, int priority, bool interruptEqualPriority,
+    bool for_queue)
 {
-    int play_atype = AudioChannel_GetPlayingType(&scrAudioChannel[fadeOutChannel]);
-    if ((play.fast_forward == 0) && // don't crossfade if skipping a cutscene
-        (play_atype >= 0) && (game.audioClipTypes[play_atype].crossfadeSpeed > 0))
-    {
-        move_track_to_crossfade_channel(fadeOutChannel, game.audioClipTypes[play_atype].crossfadeSpeed, fadeInChannel, newSound);
-    }
-    else
-    {
-        stop_and_destroy_channel(fadeOutChannel);
-    }
-}
-
-static int find_free_audio_channel(const AudioPlaySetup &aplay, int priority, bool interruptEqualPriority,
-    bool for_queue = true)
-{
-    int lowestPrioritySoFar = 9999999;
-    int lowestPriorityID = -1;
-    int channelToUse = -1;
-
     if (!interruptEqualPriority)
         priority--;
 
-    int startAtChannel = reserved_channel_count;
-    int endBeforeChannel = game.numGameChannels;
+    int start_chan = game.GetFirstGenericAudioChannel();
+    int end_chan = game.GetAudioChannelCount();
+    int min_priority = INT32_MAX;
+    int min_play_order = INT32_MAX;
+    int priority_chan = -1;
 
-    if (game.audioClipTypes[aplay.AudioType].reservedChannels > 0)
+    // If this type have reached the limit of its max playbacks,
+    // then we must replace at least one of its own playbacks
+    const bool replace_same_type = ((game.audioClipTypes[aplay.AudioType].MaxPlaybacks > 0) &&
+        static_cast<uint32_t>(game.audioClipTypes[aplay.AudioType].MaxPlaybacks) <= AudioPlays::GetActivePlaysForType(aplay.AudioType).size());
+
+    if (game.audioClipTypes[aplay.AudioType].ReservedChannels > 0)
     {
-        startAtChannel = 0;
+        start_chan = 0;
         for (int i = 0; i < aplay.AudioType; i++)
         {
-            startAtChannel += game.audioClipTypes[i].reservedChannels;
+            start_chan += game.audioClipTypes[i].ReservedChannels;
         }
-        // NOTE: we allow to place sound on a crossfade channel for backward compatibility,
-        // but ONLY for the case of audio type with reserved channels (weird quirk).
-        endBeforeChannel = std::min(game.numCompatGameChannels,
-            startAtChannel + game.audioClipTypes[aplay.AudioType].reservedChannels);
+        end_chan = std::min(game.GetAudioChannelCount(),
+            start_chan + game.audioClipTypes[aplay.AudioType].ReservedChannels);
     }
 
-    for (int i = startAtChannel; i < endBeforeChannel; i++)
+    for (int i = start_chan; i < end_chan; i++)
     {
-        auto* ch = AudioChans::GetChannelIfPlaying(i);
-        if (ch == nullptr)
+        auto ch = AudioChans::GetAtChannelIfPlaying(i);
+        // Found empty channel and not required to replace one of the previous clips
+        if (!ch && !replace_same_type)
         {
-            channelToUse = i;
-            stop_and_destroy_channel(i);
-            break;
+            return i;
         }
-        if ((ch->priority < lowestPrioritySoFar) &&
-            (ch->sourceClipType == aplay.AudioType))
+
+        const bool can_replace = !replace_same_type || (ch->GetSourceAudioType() == aplay.AudioType);
+        const auto &play_ref = _playbackIDToRef[ch->GetAudioPlaybackID()];
+        // Choose this channel if either it has lowest priority, or if it has same priority and lower play order
+        if (can_replace && ((ch->GetPriority() < min_priority) ||
+            (ch->GetPriority() == min_priority) && (play_ref.ActiveOrder < min_play_order)))
         {
-            lowestPrioritySoFar = ch->priority;
-            lowestPriorityID = i;
+            min_priority = ch->GetPriority();
+            min_play_order = play_ref.ActiveOrder;
+            priority_chan = i;
         }
-        // NOTE: This is a "hack" for starting queued clips;
-        // since having a new audio system (3.6.0 onwards), the audio timing
-        // changed a little, and queued sounds have to start bit earlier
-        // if we want them to sound seamless with the previous clips.
-        // TODO: investigate better solutions? may require reimplementation of the sound queue.
-        if (for_queue && (ch->sourceClipType == aplay.AudioType))
-        { // try to start queued sounds 1 frame earlier
+        else if (can_replace && for_queue)
+        {
+            // When looking to place a queued clip, also check if any clip have *almost* finished.
+            // In this case do replace this clip regardless of priority.
+            // Try to start queued sounds 1 frame earlier, since having a new audio core (3.6.0 onwards),
+            // the audio timing changed a little, and queued sounds have to start bit earlier
+            // if we want them to sound seamless with the previous clips.
+            // TODO: investigate better solutions? may require reimplementation of the sound queue.
             const float trigger_pos = (1000.f / frames_per_second) * 1.f;
-            if (ch->get_pos_ms() >= (ch->get_length_ms() - trigger_pos))
+            if ((ch->GetPosMs() >= (ch->GetLengthMs() - trigger_pos))
+                && ((min_play_order == INT32_MAX) || (play_ref.ActiveOrder < min_play_order)))
             {
-                lowestPrioritySoFar = priority;
-                lowestPriorityID = i;
+                min_priority = priority;
+                min_play_order = play_ref.ActiveOrder;
+                priority_chan = i;
             }
         }
     }
 
-    if ((channelToUse < 0) && (lowestPriorityID >= 0) &&
-        (lowestPrioritySoFar <= priority))
-    {
-        stop_or_fade_out_channel(lowestPriorityID, lowestPriorityID, aplay);
-        channelToUse = lowestPriorityID;
-    }
-    else if ((channelToUse >= 0) && (play.crossfading_in_channel < 1))
-    {
-        start_fading_in_new_track_if_applicable(channelToUse, aplay);
-    }
-    return channelToUse;
+    return priority_chan;
 }
 
 bool is_audiotype_allowed_to_play(AudioFileType /*type*/)
@@ -241,27 +457,23 @@ std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool rep
     AssetPath asset_name = get_audio_clip_assetpath(audioClip->bundlingType, audioClip->fileName);
     const char *ext = ScriptAudioClip::GetExtFromAudioFileType(audioClip->fileType);
 
-    std::unique_ptr<SoundClip> soundClip = load_sound_clip(asset_name, ext, repeat);
+    auto soundClip = load_sound_clip(asset_name, ext, repeat);
     if (soundClip != nullptr)
     {
-        soundClip->set_volume100(get_playback_start_volume(aplay));
-        soundClip->sourceClipID = audioClip->id;
-        soundClip->sourceClipType = aplay.AudioType;
-        soundClip->fileName = asset_name.Name;
-        soundClip->bundlingType = audioClip->bundlingType;
+        soundClip->SetClipInfo(audioClip->id, aplay.AudioType, asset_name.Name, audioClip->bundlingType);
+        soundClip->SetVolume(audioClip->defaultVolume);
     }
     return soundClip;
 }
 
-std::unique_ptr<SoundClip> load_sound_clip(const String &filename, uint8_t bundleType, bool repeat)
+std::unique_ptr<SoundClip> load_sound_clip(const String &filename, AudioClipBundle bundleType, bool repeat)
 {
     AssetPath asset_name = get_audio_clip_assetpath(bundleType, filename);
-    std::unique_ptr<SoundClip> soundClip = load_sound_clip(asset_name, nullptr, repeat);
+    auto soundClip = load_sound_clip(asset_name, nullptr, repeat);
     if (soundClip != nullptr)
     {
-        soundClip->set_volume100(100);
-        soundClip->fileName = asset_name.Name;
-        soundClip->bundlingType = bundleType;
+        soundClip->SetClipInfo(-1, AUDIOTYPE_UNDEFINED, asset_name.Name, bundleType);
+        soundClip->SetVolume(100);
     }
     return soundClip;
 }
@@ -271,70 +483,104 @@ std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, boo
     return load_sound_clip(AudioPlaySetup(audioClip), repeat);
 }
 
-static void audio_update_polled_stuff()
+static std::shared_ptr<SoundClip> queue_audio_clip_to_play(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset)
 {
-    ///////////////////////////////////////////////////////////////////////////
-    // Do crossfade
-    play.crossfade_step++;
-
-    if (play.crossfading_out_channel > 0 && !AudioChans::GetChannelIfPlaying(play.crossfading_out_channel))
-        play.crossfading_out_channel = 0;
-
-    if (play.crossfading_out_channel > 0)
+    auto soundfx = load_sound_clip(aplay, (repeat != 0));
+    if (soundfx)
     {
-        SoundClip* ch = AudioChans::GetChannel(play.crossfading_out_channel);
-        int newVolume = ch ? ch->get_volume100() - play.crossfade_out_volume_per_step : 0;
-        if (newVolume > 0)
+        soundfx->SetPriority(priority);
+        soundfx->Seek(fromOffset);
+        return AudioPlays::AddPlaybackToQueue(std::move(soundfx));
+    }
+    else
+    {
+        debug_script_warn("Can't queue playback: failed to load clip %s", aplay.Clip->scriptName.GetCStr());
+        return nullptr;
+    }
+}
+
+// Various volume adjustments done right before SoundClip is set onto the channel
+static void adjust_volume_before_play(SoundClip *soundfx)
+{
+    // Mute the audio clip if fast-forwarding the cutscene
+    if (play.fast_forward) 
+    {
+        soundfx->SetMute(true);
+
+        // FIXME!!
+        // [IKM] According to the 3.2.1 logic the clip will restore
+        // its value after cutscene, but only if originalVolAsPercentage
+        // is not zeroed. Something I am not sure about: why does it
+        // disable the clip under condition that there's more than one
+        // channel for this audio type? It does not even check if
+        // anything of this type is currently playing.
+        if ((soundfx->GetSourceAudioType() != AUDIOTYPE_UNDEFINED)
+            && (game.audioClipTypes[soundfx->GetSourceAudioType()].ReservedChannels != 1))
         {
-            ch->set_volume100(newVolume);
-        }
-        else
-        {
-            stop_and_destroy_channel(play.crossfading_out_channel);
-            play.crossfading_out_channel = 0;
+            soundfx->SetVolume(0);
         }
     }
 
-    if (play.crossfading_in_channel > 0 && !AudioChans::GetChannelIfPlaying(play.crossfading_in_channel))
-        play.crossfading_in_channel = 0;
+    // Apply dynamic audio type's volume
+    // CHECKME: there is a confusing logic in sound clip classes, that they do not use
+    // any modifiers when begin playing, therefore we must apply this only after
+    // playback was started.
+    if (!play.fast_forward)
+        soundfx->SetVolumeFactor(play.dynamic_audio_type_volumes[soundfx->GetSourceAudioType()] * 255 / 100);
+}
 
-    if (play.crossfading_in_channel > 0)
+static void audio_update_polled_stuff()
+{
+    ///////////////////////////////////////////////////////////////////////////
+    // Do crossfades
+    std::vector<int> rem_crossfades;
+    for (auto &cf_item : _crossfades)
     {
-        SoundClip* ch = AudioChans::GetChannel(play.crossfading_in_channel);
-        int newVolume = ch ? ch->get_volume100() + play.crossfade_in_volume_per_step : 0;
-        if (newVolume > play.crossfade_final_volume_in)
+        // There are two kinds of crossfade elements:
+        // one that increases volume from 0 to target, and one that reduces it to 0
+        auto &cf = cf_item.second;
+        if (cf.VolumeStep > 0)
         {
-            newVolume = play.crossfade_final_volume_in;
+            int new_vol = std::min(cf.TargetVolume, cf.Playback->GetVolume() + cf.VolumeStep);
+            cf.Playback->SetVolume(new_vol);
+            if (new_vol == cf.TargetVolume)
+                rem_crossfades.push_back(cf_item.first);
         }
-
-        ch->set_volume100(newVolume);
-
-        if (newVolume >= play.crossfade_final_volume_in)
+        else if (cf.VolumeStep < 0)
         {
-            play.crossfading_in_channel = 0;
+            int new_vol = cf.Playback->GetVolume() - cf.VolumeStep;
+            if (new_vol > 0)
+                cf.Playback->SetVolume(new_vol);
+            else
+                rem_crossfades.push_back(cf_item.first);
         }
+    }
+    for (auto playback_id : rem_crossfades)
+    {
+        if (_crossfades[playback_id].TargetVolume == 0)
+            AudioPlays::RemovePlayback(playback_id);
+        else
+            _crossfades.erase(playback_id);
     }
 
     ///////////////////////////////////////////////////////////////////////////
     // Do audio queue
-    if (play.new_music_queue_size > 0)
+    const auto &audio_queue = AudioPlays::GetQueue();
+    if (!audio_queue.empty())
     {
-        for (int i = 0; i < play.new_music_queue_size; i++)
+        for (size_t i = 0; i < audio_queue.size(); ++i)
         {
-            const ScriptAudioClip *clip = &game.audioClips[play.new_music_queue[i].audioClipIndex];
-            int channel = find_free_audio_channel(clip, clip->defaultPriority, false, true);
+            const ScriptAudioClip *clip = &game.audioClips[audio_queue[i]->GetSourceClipID()];
+            int channel = find_audio_channel_for_play(AudioPlaySetup(clip), clip->defaultPriority, false, true);
             if (channel >= 0)
             {
-                QueuedAudioItem itemToPlay = std::move(play.new_music_queue[i]);
-
-                play.new_music_queue_size--;
-                for (int j = i; j < play.new_music_queue_size; j++)
-                {
-                    play.new_music_queue[j] = std::move(play.new_music_queue[j + 1]);
-                }
-
-                play_audio_clip_direct(clip, channel, itemToPlay.priority, itemToPlay.repeat, 0, std::move(itemToPlay.cachedClip));
-                i--;
+                // In case of starting a queued playback we dont crossfade-out the previous clip;
+                // currently the queue logic replaces the clip only after the previous one ends.
+                AudioChans::DeleteClipOnChannel(channel);
+                adjust_volume_before_play(audio_queue[i].get());
+                AudioPlays::MoveQueuedPlaybackToChannel(i, channel);
+                // Optionally start crossfade for new clip
+                start_or_fade_in_clip(channel);
             }
         }
     }
@@ -353,38 +599,14 @@ static void audio_update_polled_stuff()
     }
 }
 
-// Applies a volume drop modifier to the clip, in accordance to its audio type
-static void apply_volume_drop_to_clip(SoundClip *clip)
+std::shared_ptr<SoundClip> play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, bool repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
 {
-    if (clip->sourceClipType != AUDIOTYPE_UNDEFINED)
-        clip->apply_volume_modifier(-(game.audioClipTypes[clip->sourceClipType].volume_reduction_while_speech_playing * 255 / 100));
+    return play_audio_clip_direct(AudioPlaySetup(clip, clip ? clip->type : AUDIOTYPE_UNDEFINED, channel), priority, repeat, fromOffset, std::move(soundfx));
 }
 
-static void queue_audio_clip_to_play(const ScriptAudioClip *clip, int priority, int repeat)
+std::shared_ptr<SoundClip> play_audio_clip_direct(const AudioPlaySetup &aplay, int priority, bool repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
 {
-    if (play.new_music_queue_size >= MAX_QUEUED_MUSIC) {
-        debug_script_log("Too many queued music, cannot add %s", clip->scriptName.GetCStr());
-        return;
-    }
-
-    std::unique_ptr<SoundClip> cachedClip = load_sound_clip(clip, (repeat != 0));
-    if (cachedClip != nullptr) 
-    {
-        play.new_music_queue[play.new_music_queue_size].audioClipIndex = clip->id;
-        play.new_music_queue[play.new_music_queue_size].priority = priority;
-        play.new_music_queue[play.new_music_queue_size].repeat = (repeat != 0);
-        play.new_music_queue[play.new_music_queue_size].cachedClip = std::move(cachedClip);
-        play.new_music_queue_size++;
-    }
-}
-
-ScriptAudioChannel *play_audio_clip_direct(const ScriptAudioClip *clip, int channel, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
-{
-    return play_audio_clip_direct(AudioPlaySetup(clip, clip ? clip->type : AUDIOTYPE_UNDEFINED), channel, priority, repeat, fromOffset, std::move(soundfx));
-}
-
-ScriptAudioChannel *play_audio_clip_direct(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset, std::unique_ptr<SoundClip> &&soundfx)
-{
+    // This is either a AudioClip, or externally loaded sound
     assert(aplay.Clip || soundfx);
     assert((aplay.AudioType != AUDIOTYPE_UNDEFINED) || soundfx);
 
@@ -395,98 +617,42 @@ ScriptAudioChannel *play_audio_clip_direct(const AudioPlaySetup &aplay, int chan
     if (soundfx == nullptr)
     {
         debug_script_log("AudioClip.Play: unable to load sound file");
-        if (play.crossfading_in_channel == channel)
-        {
-            play.crossfading_in_channel = 0;
-        }
         return nullptr;
     }
-    soundfx->priority = priority;
 
-    if (play.crossfading_in_channel == channel)
-    {
-        soundfx->set_volume100(0);
-    }
-
-    // Mute the audio clip if fast-forwarding the cutscene
-    if (play.fast_forward) 
-    {
-        soundfx->set_mute(true);
-
-        // CHECKME!!
-        // [IKM] According to the 3.2.1 logic the clip will restore
-        // its value after cutscene, but only if originalVolAsPercentage
-        // is not zeroed. Something I am not sure about: why does it
-        // disable the clip under condition that there's more than one
-        // channel for this audio type? It does not even check if
-        // anything of this type is currently playing.
-        if ((aplay.AudioType != AUDIOTYPE_UNDEFINED) && (game.audioClipTypes[aplay.AudioType].reservedChannels != 1))
-            soundfx->set_volume100(0);
-    }
-
-    if (!soundfx->play_from(fromOffset))
+    if (!soundfx->PlayFrom(fromOffset))
     {
         debug_script_log("AudioClip.Play: failed to play sound file");
         return nullptr;
     }
 
-    // Apply volume drop if any speech voice-over is currently playing
-    // NOTE: there is a confusing logic in sound clip classes, that they do not use
-    // any modifiers when begin playing, therefore we must apply this only after
-    // playback was started.
-    if (!play.fast_forward && play.speech_has_voice)
-        apply_volume_drop_to_clip(soundfx.get());
-
-    AudioChans::SetChannel(channel, std::move(soundfx));
-    return &scrAudioChannel[channel];
-}
-
-ScriptAudioChannel *play_sound_on_channel(std::unique_ptr<SoundClip> &&sound, int channel, int priority, int repeat, int fromOffset)
-{
-    if (sound->play_from(fromOffset) == 0)
-    {
-        debug_script_log("Failed to play sound file %s", sound->fileName.GetCStr());
-        return nullptr;
-    }
-
-    sound->repeat = repeat;
-    sound->priority = priority;
-    AudioChans::SetChannel(channel, std::move(sound));
-    return &scrAudioChannel[channel];
+    soundfx->SetPriority(priority);
+    adjust_volume_before_play(soundfx.get());
+    // There's a special case in this function, where we do not have a specified channel.
+    // In practice this is currently used when restoring a fading-out playback.
+    if (aplay.AudioChannel >= 0)
+        return AudioPlays::AddPlaybackToChannel(std::move(soundfx), aplay.AudioChannel, aplay.AudioPlaybackID);
+    else
+        return AudioPlays::AddPlayback(std::move(soundfx), aplay.AudioPlaybackID);
 }
 
 void remove_clips_of_type_from_queue(int audioType) 
 {
-    int aa;
-    for (aa = 0; aa < play.new_music_queue_size; aa++)
+    for (size_t i = 0; i < _audioQueue.size();)
     {
-        const ScriptAudioClip *clip = &game.audioClips[play.new_music_queue[aa].audioClipIndex];
-        if ((audioType == SCR_NO_VALUE) || (clip->type == audioType))
+        auto soundfx = _audioQueue[i];
+        if ((audioType == SCR_NO_VALUE) || (soundfx->GetSourceAudioType() == audioType))
         {
-            play.new_music_queue_size--;
-            for (int bb = aa; bb < play.new_music_queue_size; bb++)
-                play.new_music_queue[bb] = std::move(play.new_music_queue[bb + 1]);
-            aa--;
+            AudioPlays::RemovePlayback(soundfx->GetAudioPlaybackID());
+        }
+        else
+        {
+            i++;
         }
     }
 }
 
-void update_queued_clips_volume(int audioType, int new_vol)
-{
-    for (int i = 0; i < play.new_music_queue_size; ++i)
-    {
-        // NOTE: if clip is uncached, the volume will be set from defaults when it is loaded
-        SoundClip *sndclip = play.new_music_queue[i].cachedClip.get();
-        if (sndclip)
-        {
-            const ScriptAudioClip *clip = &game.audioClips[play.new_music_queue[i].audioClipIndex];
-            if (clip->type == audioType)
-                sndclip->set_volume100(new_vol);
-        }
-    }
-}
-
-ScriptAudioChannel *play_audio_clip_as_type(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
+std::shared_ptr<SoundClip> play_audio_clip(const AudioPlaySetup &aplay, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
     assert(aplay.Clip);
     assert(aplay.AudioType != AUDIOTYPE_UNDEFINED);
@@ -501,32 +667,34 @@ ScriptAudioChannel *play_audio_clip_as_type(const AudioPlaySetup &aplay, int cha
     if (repeat == SCR_NO_VALUE)
         repeat = clip->defaultRepeat;
 
+    int channel = aplay.AudioChannel;
     if (channel < 0)
-        channel = find_free_audio_channel(aplay, priority, !queueIfNoChannel, queueIfNoChannel);
+        channel = find_audio_channel_for_play(aplay, priority, !queueIfNoChannel, queueIfNoChannel);
     if (channel < 0)
     {
         if (queueIfNoChannel)
-            queue_audio_clip_to_play(clip, priority, repeat);
-        else
-            debug_script_log("AudioClip.Play: no channels available to interrupt PRI:%d TYPE:%d", priority, aplay.AudioType);
-
+            return queue_audio_clip_to_play(aplay, priority, repeat, fromOffset);
+        
+        debug_script_log("AudioClip.Play: no channels available to interrupt PRI:%d TYPE:%d", priority, aplay.AudioType);
         return nullptr;
     }
 
-    return play_audio_clip_direct(aplay, channel, priority, repeat, fromOffset);
+    // Remove old clip (if there's one on this channel), or crossfade it out
+    stop_or_fade_out_channel(channel);
+    // Start the new sound
+    auto soundfx = play_audio_clip_direct(AudioPlaySetup(aplay.Clip, aplay.AudioType, channel, aplay.AudioPlaybackID), priority, repeat != 0, fromOffset);
+    // Optionally do crossfade-in for the new clip (if it's run)
+    if (soundfx)
+        start_or_fade_in_clip(channel);
+    return soundfx;
 }
 
-ScriptAudioChannel *play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
+std::shared_ptr<SoundClip> play_audio_clip(const ScriptAudioClip *clip, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
 {
-    return play_audio_clip_as_type(AudioPlaySetup(clip, clip->type), -1, priority, repeat, fromOffset, queueIfNoChannel);
+    return play_audio_clip(AudioPlaySetup(clip, clip->type), priority, repeat, fromOffset, queueIfNoChannel);
 }
 
-ScriptAudioChannel *play_audio_clip(const AudioPlaySetup &aplay, int channel, int priority, int repeat, int fromOffset, bool queueIfNoChannel)
-{
-    return play_audio_clip_as_type(aplay, channel, priority, repeat, fromOffset, queueIfNoChannel);
-}
-
-ScriptAudioChannel* play_audio_clip_by_index(int audioClipIndex)
+std::shared_ptr<SoundClip> play_audio_clip_by_index(int audioClipIndex)
 {
     if ((audioClipIndex >= 0) && ((size_t)audioClipIndex < game.audioClips.size()))
         return play_audio_clip(&game.audioClips[audioClipIndex], SCR_NO_VALUE, SCR_NO_VALUE);
@@ -540,12 +708,6 @@ void stop_and_destroy_channel(int chid)
         quit("!StopChannel: invalid channel ID");
 
     AudioChans::DeleteClipOnChannel(chid);
-
-    if (play.crossfading_in_channel == chid)
-        play.crossfading_in_channel = 0;
-    if (play.crossfading_out_channel == chid)
-        play.crossfading_out_channel = 0;
-    // don't update 'crossFading' here as it is updated in all the cross-fading functions.
 }
 
 
@@ -572,33 +734,19 @@ int get_volume_adjusted_for_distance(int volume, int sndX, int sndY, int sndMaxD
 
 void update_directional_sound_vol()
 {
-    for (int chnum = NUM_SPEECH_CHANS; chnum < game.numGameChannels; chnum++)
+    for (int chnum = NUM_SPEECH_CHANS; chnum < game.GetAudioChannelCount(); chnum++)
     {
-        auto* ch = AudioChans::GetChannelIfPlaying(chnum);
-        if ((ch != nullptr) && (ch->xSource >= 0)) 
+        auto ch = AudioChans::GetAtChannelIfPlaying(chnum);
+        if ((ch != nullptr) && (ch->GetEmitterPosition().X >= 0)) 
         {
-            ch->apply_directional_modifier(
-                get_volume_adjusted_for_distance(ch->get_volume255(), 
-                    ch->xSource,
-                    ch->ySource,
-                    ch->maximumPossibleDistanceAway) -
-                ch->get_volume255());
+            ch->ApplyDirectionalModifier(
+                get_volume_adjusted_for_distance(ch->GetVolume(), 
+                    ch->GetEmitterPosition().X,
+                    ch->GetEmitterPosition().Y,
+                    ch->GetEmitterMaxDistance())
+                - ch->GetVolume());
         }
     }
-}
-
-std::unique_ptr<SoundClip> load_sound_and_play(const ScriptAudioClip *aclip, bool repeat)
-{
-    std::unique_ptr<SoundClip> soundfx = load_sound_clip(aclip, repeat);
-    if (!soundfx)
-        return nullptr;
-
-    if (!soundfx->play())
-    {
-        return nullptr;
-    }
-
-    return soundfx;
 }
 
 void stop_all_sound_and_music() 
@@ -606,9 +754,8 @@ void stop_all_sound_and_music()
     stop_voice_nonblocking();
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
         stop_and_destroy_channel(i);
-    // Sound queues
-    for (int i = 0; i < MAX_QUEUED_MUSIC; ++i)
-        play.new_music_queue[i] = QueuedAudioItem();
+    // This will also clear the queues
+    AudioPlays::RemoveAllPlaybacks();
 }
 
 void shutdown_sound() 
@@ -645,31 +792,61 @@ void process_scheduled_music_update() {
     if (!music_update_scheduled) { return; }
     if (music_update_at > Clock::now()) { return; }
     cancel_scheduled_music_update();
-    apply_volume_drop_modifier(false);
+    apply_volume_drop_modifier(AUDIOTYPE_UNDEFINED, false);
 }
 // end scheduled music update functions
 //=============================================================================
 
 // add/remove the volume drop to the audio channels while speech is playing
-void apply_volume_drop_modifier(bool applyModifier)
+void apply_volume_drop_modifier(int audio_type, bool apply_drop)
 {
-    for (int i = NUM_SPEECH_CHANS; i < game.numGameChannels; i++)
+    if (audio_type == AUDIOTYPE_UNDEFINED)
     {
-        auto* ch = AudioChans::GetChannelIfPlaying(i);
-        if (ch && ch->sourceClipID >= 0)
+        for (uint32_t i = 0; i < game.audioClipTypes.size(); ++i)
         {
-            if (applyModifier)
-                apply_volume_drop_to_clip(ch);
-            else
-                ch->apply_volume_modifier(0); // reset modifier
+            play.dynamic_audio_type_volumes[i] = apply_drop
+                ? game.audioClipTypes[i].Volume * game.audioClipTypes[i].SpeechVolumeFactor / 100
+                : game.audioClipTypes[i].Volume;
+        }
+    }
+    else
+    {
+        play.dynamic_audio_type_volumes[audio_type] = apply_drop
+            ? game.audioClipTypes[audio_type].Volume * game.audioClipTypes[audio_type].SpeechVolumeFactor / 100
+            : game.audioClipTypes[audio_type].Volume;
+    }
+    
+
+    // Update all active playbacks
+    update_audio_playback_volume(audio_type);
+}
+
+// Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
+void update_volume_drop_if_voiceover(int audio_type)
+{
+    apply_volume_drop_modifier(audio_type, play.speech_has_voice);
+}
+
+void update_audio_playback_volume(int type)
+{
+    for (int i = NUM_SPEECH_CHANS; i < game.GetAudioChannelCount(); i++)
+    {
+        auto ch = AudioChans::GetAtChannelIfPlaying(i);
+        if (ch && ch->GetSourceClipID() >= 0)
+        {
+            if ((type == AUDIOTYPE_UNDEFINED) || (ch->GetSourceAudioType() == type))
+                ch->SetVolumeFactor(play.dynamic_audio_type_volumes[ch->GetSourceAudioType()] * 255 / 100);
         }
     }
 }
 
-// Checks if speech voice-over is currently playing, and reapply volume drop to all other active clips
-void update_volume_drop_if_voiceover()
+void update_audio_queue_volume(int audio_type)
 {
-    apply_volume_drop_modifier(play.speech_has_voice);
+    for (auto &soundfx : _audioQueue)
+    {
+        if ((audio_type == AUDIOTYPE_UNDEFINED) || (soundfx->GetSourceAudioType() == audio_type))
+            soundfx->SetVolumeFactor(play.dynamic_audio_type_volumes[soundfx->GetSourceAudioType()] * 255 / 100);
+    }
 }
 
 // Sync logical game channels with the audio backend:
@@ -678,8 +855,8 @@ void sync_audio_playback()
 {
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
     { // update the playing channels, and dispose the finished / invalid ones
-        auto *ch = AudioChans::GetChannelIfPlaying(i);
-        if (ch && !ch->update())
+        auto ch = AudioChans::GetAtChannelIfPlaying(i);
+        if (ch && !ch->Update())
         {
             AudioChans::DeleteClipOnChannel(i);
         }

@@ -692,8 +692,10 @@ void GamePlayState::ReadFromSavegame(Stream *in, GameDataVersion data_ver, GameS
                 _scriptTimers[timer_id] = old_script_timers[timer_id];
         }
     }
-    in->ReadInt32();// [DEPRECATED]
-    speech_volume = in->ReadInt32();
+    in->ReadInt32(); // [DEPRECATED]
+    int speech_volume = in->ReadInt32();
+    if (svg_ver < kGSSvgVersion_400_35)
+        r_data.OldSpeechVolume255 = speech_volume;
     normal_font = in->ReadInt32();
     speech_font = in->ReadInt32();
     key_skip_wait = in->ReadInt8();
@@ -734,26 +736,42 @@ void GamePlayState::ReadFromSavegame(Stream *in, GameDataVersion data_ver, GameS
     in->ReadInt32(); // was get_loc_name_save_cursor, should not serialize
     restore_cursor_mode_to = in->ReadInt32();
     restore_cursor_image_to = in->ReadInt32();
-    in->ReadInt16(); // legacy music queue
-    for (int i = 0; i < MAX_QUEUED_MUSIC; ++i)
-        in->ReadInt16();
-    new_music_queue_size = in->ReadInt16();
-    for (int i = 0; i < MAX_QUEUED_MUSIC; ++i)
+
+    if (svg_ver < kGSSvgVersion_400_35)
     {
-        new_music_queue[i].ReadFromSavegame(in);
+        in->ReadInt16(); // legacy music queue
+        for (int i = 0; i < LEGACY_MAX_QUEUED_MUSIC; ++i)
+            in->ReadInt16();
+        // Deprecated "new" music queue
+        // NOTE: there was a mistake in save format, where it would ignore "queue length" anyway
+        in->ReadInt16(); // was new_music_queue_size
+        for (int i = 0; i < LEGACY_MAX_QUEUED_MUSIC; ++i)
+        {
+            RestoredData::PlaybackInfo info;
+            info.ClipID = in->ReadInt16();
+            info.Priority = in->ReadInt16();
+            info.Repeat = in->ReadBool();
+            in->ReadInt32(); // unused
+            r_data.AudioQueue.push_back(info);
+        }
     }
 
-    crossfading_out_channel = in->ReadInt16();
-    crossfade_step = in->ReadInt16();
-    crossfade_out_volume_per_step = in->ReadInt16();
-    crossfade_initial_volume_out = in->ReadInt16();
-    crossfading_in_channel = in->ReadInt16();
-    crossfade_in_volume_per_step = in->ReadInt16();
-    crossfade_final_volume_in = in->ReadInt16();
+    if (svg_ver < kGSSvgVersion_400_35)
+    {
+        // [DEPRECATED] legacy crossfade state
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
 
-    in->Seek(50);// [DEPRECATED]
-    in->Seek(50);// [DEPRECATED]
-    in->Seek(LEGACY_MAXGLOBALSTRINGS * MAX_MAXSTRLEN);
+        in->Seek(50);// [DEPRECATED]
+        in->Seek(50);// [DEPRECATED]
+        in->Seek(LEGACY_MAXGLOBALSTRINGS * MAX_MAXSTRLEN);
+    }
+
     in->Read(lastParserEntry, MAX_MAXSTRLEN);
     if ((svg_ver < kGSSvgVersion_361_14) || (svg_ver >= kGSSvgVersion_400 && svg_ver < kGSSvgVersion_400_03))
         game_name.ReadCount(in, LEGACY_GAMENAMELENGTH);
@@ -962,8 +980,8 @@ void GamePlayState::WriteForSavegame(Stream *out) const
     out->WriteInt32( entered_edge);
     out->WriteInt32( speech_mode);
     out->WriteInt32( speech_skip_style);
-    out->WriteInt32( 0);// [DEPRECATED]
-    out->WriteInt32( speech_volume);
+    out->WriteInt32( 0); // [DEPRECATED]
+    out->WriteInt32( 0); // [DEPRECATED]
     out->WriteInt32( normal_font);
     out->WriteInt32( speech_font);
     out->WriteInt8( key_skip_wait);
@@ -1000,25 +1018,7 @@ void GamePlayState::WriteForSavegame(Stream *out) const
     out->WriteInt32( 0); // was get_loc_name_save_cursor, should not serialize
     out->WriteInt32( restore_cursor_mode_to);
     out->WriteInt32( restore_cursor_image_to);
-    out->WriteInt16( 0 ); // legacy music queue
-    out->WriteByteCount( 0, sizeof(int16_t) * MAX_QUEUED_MUSIC);
-    out->WriteInt16(new_music_queue_size);
-    for (int i = 0; i < MAX_QUEUED_MUSIC; ++i)
-    {
-        new_music_queue[i].WriteToSavegame(out);
-    }
 
-    out->WriteInt16( crossfading_out_channel);
-    out->WriteInt16( crossfade_step);
-    out->WriteInt16( crossfade_out_volume_per_step);
-    out->WriteInt16( crossfade_initial_volume_out);
-    out->WriteInt16( crossfading_in_channel);
-    out->WriteInt16( crossfade_in_volume_per_step);
-    out->WriteInt16( crossfade_final_volume_in);
-
-    out->WriteByteCount(0, 50);// [DEPRECATED]
-    out->WriteByteCount(0, 50);// [DEPRECATED]
-    out->WriteByteCount(0, LEGACY_MAXGLOBALSTRINGS * MAX_MAXSTRLEN);
     out->Write(lastParserEntry, MAX_MAXSTRLEN);
     StrUtil::WriteString(game_name, out);
     out->WriteInt32( ground_level_areas_disabled);

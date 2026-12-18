@@ -1,14 +1,19 @@
 ﻿using System;
+using System.Collections.Generic;
 using System.ComponentModel;
 using System.Xml;
 
 namespace AGS.Types
 {
     [DefaultProperty("VolumeReductionWhileSpeechPlaying")]
-    public class AudioClipType : IHasID, IComparable<AudioClipType>
+    public class AudioClipType : IHasID, ICustomTypeDescriptor, IComparable<AudioClipType>
     {
         // Audio Type ID 0 is reserved for speech
         public const int FIRST_VALID_ID = 1;
+
+        private bool _reserveExclusiveChannels = false;
+        private int _reservedChannels = 0;
+        private int _maxChannels = 0;
 
         [AGSNoSerialize]
         [Browsable(false)]
@@ -25,11 +30,57 @@ namespace AGS.Types
         [BrowsableMultiedit(false)]
         public string Name { get; set; }
 
+        [DisplayName("MaxPlaybacks")]
         [Description("The maximum number of clips of this type that can play at the same time (0=unlimited)")]
         [Category("Design")]
-        public int MaxChannels { get; set; }
+        public int MaxChannels
+        {
+            get { return _maxChannels; }
+            set
+            {
+                if (value < 0)
+                    throw new ArgumentException("MaxPlaybacks cannot be negative");
+                // For now we keep Reserved/Max values mutually exclusive, because only
+                // single property is visible to user in property grid at the time.
+                _maxChannels = value;
+                _reservedChannels = 0;
+            }
+        }
 
-        [Description("Number of percentage points to reduce the volume of clips of this type by while speech is playing")]
+        [Description("The number of audio channels reserved exclusively for this type")]
+        [Category("Design")]
+        public int ReservedChannels
+        {
+            get { return _reservedChannels; }
+            set
+            {
+                if (value < 0)
+                    throw new ArgumentException("ReservedChannels cannot be negative");
+                // For now we keep Reserved/Max values mutually exclusive, because only
+                // single property is visible to user in property grid at the time.
+                _reservedChannels = value;
+                _maxChannels = _reservedChannels;
+            }
+        }
+
+        [Description("Whether this audio type reserves a number of channels exclusively for itself, or limits max simultaneous playbacks.")]
+        [Category("Design")]
+        [RefreshProperties(RefreshProperties.All)]
+        public bool ReserveExclusiveChannels
+        {
+            get { return _reserveExclusiveChannels; }
+            set
+            {
+                _reserveExclusiveChannels = value;
+                if (_reserveExclusiveChannels)
+                    _maxChannels = _reservedChannels;
+                else
+                    _reservedChannels = 0;
+            }
+        }
+
+        [DisplayName("SpeechVolumeFactor")]
+        [Description("Percentage factor to apply to the volume of clips of this type by while speech is playing")]
         [Category("Design")]
         public int VolumeReductionWhileSpeechPlaying { get; set; }
 
@@ -91,6 +142,90 @@ namespace AGS.Types
         {
             SerializeUtils.SerializeToXML(this, writer);
         }
+
+        #region ICustomTypeDescriptor Members
+
+        public AttributeCollection GetAttributes()
+        {
+            return TypeDescriptor.GetAttributes(this, true);
+        }
+
+        public string GetClassName()
+        {
+            return TypeDescriptor.GetClassName(this, true);
+        }
+
+        public string GetComponentName()
+        {
+            return TypeDescriptor.GetComponentName(this, true);
+        }
+
+        public TypeConverter GetConverter()
+        {
+            return TypeDescriptor.GetConverter(this, true);
+        }
+
+        public EventDescriptor GetDefaultEvent()
+        {
+            return TypeDescriptor.GetDefaultEvent(this, true);
+        }
+
+        public PropertyDescriptor GetDefaultProperty()
+        {
+            return TypeDescriptor.GetDefaultProperty(this, true);
+        }
+
+        public object GetEditor(Type editorBaseType)
+        {
+            return TypeDescriptor.GetEditor(this, editorBaseType, true);
+        }
+
+        public EventDescriptorCollection GetEvents(Attribute[] attributes)
+        {
+            return TypeDescriptor.GetEvents(this, attributes, true);
+        }
+
+        public EventDescriptorCollection GetEvents()
+        {
+            return TypeDescriptor.GetEvents(this, true);
+        }
+
+        public PropertyDescriptorCollection GetProperties(Attribute[] attributes)
+        {
+            PropertyDescriptorCollection properties = TypeDescriptor.GetProperties(this, attributes, true);
+            List<PropertyDescriptor> wantProperties = new List<PropertyDescriptor>();
+            foreach (PropertyDescriptor property in properties)
+            {
+                bool wantThisProperty = true;
+                if ((_reserveExclusiveChannels) && (property.Name == "MaxChannels"))
+                {
+                    wantThisProperty = false;
+                }
+                else if ((!_reserveExclusiveChannels) && (property.Name == "ReservedChannels"))
+                {
+                    wantThisProperty = false;
+                }
+
+                if (wantThisProperty)
+                {
+                    wantProperties.Add(property);
+                }
+            }
+            return new PropertyDescriptorCollection(wantProperties.ToArray());
+        }
+
+        public PropertyDescriptorCollection GetProperties()
+        {
+            PropertyDescriptorCollection properties = TypeDescriptor.GetProperties(this, true);
+            return properties;
+        }
+
+        public object GetPropertyOwner(PropertyDescriptor pd)
+        {
+            return this;
+        }
+
+        #endregion
 
         #region IComparable<AudioClipType> Members
 

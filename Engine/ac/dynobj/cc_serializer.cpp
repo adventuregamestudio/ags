@@ -17,6 +17,7 @@
 #include "ac/dynobj/all_scriptclasses.h"
 #include "ac/dynobj/dynobj_manager.h"
 #include "ac/dynobj/cc_dynamicarray.h"
+#include "ac/dynobj/scriptaudioplayback.h"
 #include "ac/dynobj/scriptuserobject.h"
 #include "ac/dynobj/scriptcamera.h"
 #include "ac/dynobj/scriptcontainers.h"
@@ -35,8 +36,9 @@
 
 using namespace AGS::Common;
 
-extern CCAudioChannel ccDynamicAudio;
+extern CCAudioChannel ccDynamicAudioChannel;
 extern CCAudioClip ccDynamicAudioClip;
+extern CCAudioType ccDynamicAudioType;
 extern CCGUIControl ccDynamicGUIControl;
 extern CCGUIButton ccDynamicGUIButton;
 extern CCGUIInvWindow ccDynamicGUIInvWindow;
@@ -196,11 +198,20 @@ void AGSDeSerializer::Unserialize(int index, const char *objectType, const char 
     }
     else if (strcmp(objectType, "AudioChannel") == 0)
     {
-        ccDynamicAudio.Unserialize(index, &mems, data_sz);
+        ccDynamicAudioChannel.Unserialize(index, &mems, data_sz);
     }
     else if (strcmp(objectType, "AudioClip") == 0)
     {
         ccDynamicAudioClip.Unserialize(index, &mems, data_sz);
+    }
+    else if (strcmp(objectType, "AudioPlayback") == 0)
+    {
+        ScriptAudioPlayback *scaplay = new ScriptAudioPlayback();
+        scaplay->Unserialize(index, &mems, data_sz);
+    }
+    else if (strcmp(objectType, "AudioType") == 0)
+    {
+        ccDynamicAudioType.Unserialize(index, &mems, data_sz);
     }
     else if (strcmp(objectType, "Joystick") == 0)
     {

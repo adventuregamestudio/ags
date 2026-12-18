@@ -27,6 +27,7 @@
 #include "gui/guitextbox.h"
 #include "ac/dynobj/scriptobjects.h"
 
+using AGS::Common::GUIObject;
 using AGS::Common::GUIControl;
 using AGS::Common::GUIButton;
 using AGS::Common::GUIInvWindow;

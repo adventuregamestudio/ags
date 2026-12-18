@@ -213,7 +213,7 @@ struct RestoredData
     std::vector<PlaybackInfo> AudioQueue;
     struct CrossfadeInfo
     {
-        int PlaybackIndex = -1; // Playback info index
+        int PlaybackID = -1; // Playback ID
         int TargetVolume = 0;
         int VolumeStep = 0;
     };

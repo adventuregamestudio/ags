@@ -521,12 +521,14 @@ void WritePlaybackInfo(const SoundClip *clip, int chan_id, Stream *out)
 
 HSaveError WriteAudio(Stream *out)
 {
+    const auto &playbacks = AudioPlays::GetActivePlays();
+    const auto &crossfades = AudioPlays::GetCrossfades();
+
     // Game content assertion
     out->WriteInt32(game.audioClipTypes.size());
     out->WriteInt8(TOTAL_AUDIO_CHANNELS);
     out->WriteInt8(game.GetAudioChannelCount());
-    out->WriteInt8(0);
-    out->WriteInt8(0); // reserved
+    out->WriteInt16(playbacks.size() + crossfades.size()); // valid since kAudioSvgVersion_40035
     // Audio types
     for (size_t i = 0; i < game.audioClipTypes.size(); ++i)
     {
@@ -535,9 +537,6 @@ HSaveError WriteAudio(Stream *out)
 
     // Active playbacks: in the order of their start
     // Append crossfading-out playbacks to the end of the list (their channel id is invalid)
-    const auto &playbacks = AudioPlays::GetActivePlays();
-    const auto &crossfades = AudioPlays::GetCrossfades();
-    out->WriteInt32(playbacks.size() + crossfades.size()); // kAudioSvgVersion_40035
     for (const auto &playback : playbacks)
     {
         int chan_id = AudioChans::GetChannelIDFromPlayback(playback->GetAudioPlaybackID());
@@ -616,6 +615,9 @@ void ReadPlaybackInfo(RestoredData::PlaybackInfo &info, Stream *in, AudioSvgVers
     }
 }
 
+#define PRE_360_GAME_CHANS 8
+#define PRE_360_TOTAL_CHANS (PRE_360_GAME_CHANS + 1)
+
 HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const PreservedParams& /*pp*/, RestoredData &r_data)
 {
     HSaveError err;
@@ -624,15 +626,20 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
     if (!AssertGameContent(err, audiocliptype_read, game.audioClipTypes.size(), "Audio Clip Types", r_data.Result, r_data.DataCounts.AudioClipTypes))
         return err;
 
-    int total_channels = TOTAL_AUDIO_CHANNELS, max_game_channels = MAX_GAME_CHANNELS;
+    uint32_t total_channels = PRE_360_TOTAL_CHANS, max_game_channels = PRE_360_GAME_CHANS;
+    uint32_t playback_count = total_channels;
     if (cmp_ver >= kAudioSvgVersion_36009)
     {
-        total_channels = in->ReadInt8();
-        max_game_channels = in->ReadInt8();
-        in->ReadInt16(); // reserved 2 bytes
-        if (!AssertCompatLimit(err, total_channels, TOTAL_AUDIO_CHANNELS, "System Audio Channels") ||
-            !AssertCompatLimit(err, max_game_channels, MAX_GAME_CHANNELS, "Game Audio Channels"))
-            return err;
+        total_channels = static_cast<uint8_t>(in->ReadInt8());
+        max_game_channels = static_cast<uint8_t>(in->ReadInt8());
+        playback_count = static_cast<uint16_t>(in->ReadInt16());
+        if (cmp_ver < kAudioSvgVersion_40035)
+        {
+            playback_count = total_channels;
+            if (!AssertCompatLimit(err, total_channels, MAX_GAME_CHANNELS + 1, "System Audio Channels") ||
+                !AssertCompatLimit(err, max_game_channels, MAX_GAME_CHANNELS, "Game Audio Channels"))
+                return err;
+        }
     }
     else
     { /* DEPRECATED */
@@ -653,9 +660,6 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
     }
 
     // Active playbacks (on channels) + crossfade-outs
-    uint32_t playback_count = total_channels;
-    if (cmp_ver >= kAudioSvgVersion_40035)
-        playback_count = in->ReadInt32();
     r_data.AudioPlays.resize(playback_count);
     for (uint32_t i = 0; i < playback_count; ++i)
     {
@@ -679,7 +683,7 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
         r_data.Crossfades.resize(crossfade_count);
         for (uint32_t i = 0; i < crossfade_count; ++i)
         {
-            r_data.Crossfades[i].PlaybackIndex = in->ReadInt32();
+            r_data.Crossfades[i].PlaybackID = in->ReadInt32();
             r_data.Crossfades[i].TargetVolume = in->ReadInt32();
             r_data.Crossfades[i].VolumeStep = in->ReadInt32();
         }

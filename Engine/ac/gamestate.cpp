@@ -742,26 +742,30 @@ void GamePlayState::ReadFromSavegame(Stream *in, GameDataVersion data_ver, GameS
         in->ReadInt16(); // legacy music queue
         for (int i = 0; i < LEGACY_MAX_QUEUED_MUSIC; ++i)
             in->ReadInt16();
-        in->ReadInt16(); // [DEPRECATED]
-        // [DEPRECATED] "new" music queue
+        // Deprecated "new" music queue
+        // NOTE: there was a mistake in save format, where it would ignore "queue length" anyway
+        in->ReadInt16(); // was new_music_queue_size
         for (int i = 0; i < LEGACY_MAX_QUEUED_MUSIC; ++i)
-        { // TODO: read into r_data
-            in->ReadInt16();
-            in->ReadInt16();
-            in->ReadInt8();
-            in->ReadInt32();
+        {
+            RestoredData::PlaybackInfo info;
+            info.ClipID = in->ReadInt16();
+            info.Priority = in->ReadInt16();
+            info.Repeat = in->ReadBool();
+            in->ReadInt32(); // unused
+            r_data.AudioQueue.push_back(info);
         }
     }
 
     if (svg_ver < kGSSvgVersion_400_35)
     {
-        int crossfading_out_channel = in->ReadInt16();
-        int crossfade_step = in->ReadInt16();
-        int crossfade_out_volume_per_step = in->ReadInt16();
-        int crossfade_initial_volume_out = in->ReadInt16();
-        int crossfading_in_channel = in->ReadInt16();
-        int crossfade_in_volume_per_step = in->ReadInt16();
-        int crossfade_final_volume_in = in->ReadInt16();
+        // [DEPRECATED] legacy crossfade state
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
+        in->ReadInt16();
 
         in->Seek(50);// [DEPRECATED]
         in->Seek(50);// [DEPRECATED]

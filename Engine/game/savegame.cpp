@@ -574,10 +574,13 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
     // Restore crossfades
     for (const auto &cf : r_data.Crossfades)
     {
-        if (cf.TargetVolume > 0)
-            AudioPlays::StartCrossfadeIn(cf.PlaybackIndex, cf.TargetVolume, cf.VolumeStep);
-        else
-            AudioPlays::StartCrossfadeOut(cf.PlaybackIndex, cf.VolumeStep, false);
+        if (cf.PlaybackID >= 0)
+        {
+            if (cf.TargetVolume > 0)
+                AudioPlays::StartCrossfadeIn(cf.PlaybackID, cf.TargetVolume, cf.VolumeStep);
+            else
+                AudioPlays::StartCrossfadeOut(cf.PlaybackID, cf.VolumeStep, false);   
+        }
     }
 
     // Restore audio queue

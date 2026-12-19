@@ -218,7 +218,7 @@ void quit(const char *quitmsg)
     // popup and printed to the log.
     String errmsg, fullmsg;
     QuitReason qreason = quit_check_for_error_state(quitmsg, play.GetGameErrorText(),
-        game.GameInfo["version"], errmsg, fullmsg);
+        game.GameInfo.count("version") > 0 ? game.GameInfo["version"] : String(), errmsg, fullmsg);
 
 #if defined (AGS_AUTO_WRITE_USER_CONFIG)
     if (qreason & kQuitKind_NormalExit)

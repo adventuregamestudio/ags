@@ -52,7 +52,8 @@ ScriptAudioChannel *AudioPlayback_GetChannel(ScriptAudioPlayback *sc_playback)
 
 bool AudioPlayback_GetIsPlaying(ScriptAudioPlayback *sc_playback)
 {
-    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.IsPlaying");
+    // Do not assert that the playback is valid, for convenience
+    auto clip = AudioPlays::GetPlayback(sc_playback->GetID());
     return clip ? clip->IsPlayStarted() : false;
 }
 

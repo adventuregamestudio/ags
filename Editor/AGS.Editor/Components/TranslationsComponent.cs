@@ -445,7 +445,10 @@ namespace AGS.Editor.Components
 
         private void DoTranslationUpdate(IList<Translation> translations)
         {
-            _agsEditor.SaveGameFiles();
+            if (!_agsEditor.SaveGameFiles())
+            {
+                return;
+            }
 
             List<Translation> translationsToUpdate = new List<Translation>();
             // reload current translations, in case the trs files were modified externally
@@ -554,7 +557,10 @@ namespace AGS.Editor.Components
 
         private void ReplaceGameTextWithTranslation(Translation translation)
         {
-            _agsEditor.SaveGameFiles();
+            if (!_agsEditor.CheckAndSaveGameFiles())
+            {
+                return;
+            }
 
             if (!CheckAllTranslationsAreWritable())
             {
@@ -573,20 +579,31 @@ namespace AGS.Editor.Components
                 new BusyDialog.ProcessingHandler(ReplaceGameTextWithTranslationProcess), translation));
             _guiController.ShowOutputPanel(errors);
             Factory.Events.OnRefreshAllComponentsFromGame();
-            _agsEditor.SaveGameFiles(); 
-            _guiController.ShowMessage("Game text replaced with the translation text.", MessageBoxIcon.Information);
+            if (_agsEditor.SaveGameFiles())
+            {
+                _guiController.ShowMessage("Game text replaced with the translation text.", MessageBoxIcon.Information);
+            }
         }
 
         private void UpdateTranslations(IList<Translation> translations)
         {
-            foreach (var translation in translations)
-            {
-                translation.GameID = _agsEditor.CurrentGame.Settings.UniqueID;
-                translation.GameName = _agsEditor.CurrentGame.Settings.GameName;
-            }
-
             if (_guiController.ShowQuestion("Updating the translation can take some time depending on the size of your game, and will save your game beforehand. Do you want to continue?") == DialogResult.Yes)
             {
+                if (_agsEditor.CheckForExternalGameFileChange() != AGSEditor.ExternalGameFileCheckResult.Proceed)
+                {
+                    return;
+                }
+                if (!_agsEditor.TestIfCanSaveNow())
+                {
+                    return;
+                }
+
+                foreach (var translation in translations)
+                {
+                    translation.GameID = _agsEditor.CurrentGame.Settings.UniqueID;
+                    translation.GameName = _agsEditor.CurrentGame.Settings.GameName;
+                }
+
                 DoTranslationUpdate(translations);
             }
         }
@@ -751,8 +768,19 @@ namespace AGS.Editor.Components
         private void _timer_Tick(object sender, EventArgs e)
         {
             _timer.Stop();
-
             Translation translation = _itemRightClicked;
+
+            AGSEditor.ExternalGameFileCheckResult checkResult = _agsEditor.CheckForExternalGameFileChange();
+            if ((checkResult != AGSEditor.ExternalGameFileCheckResult.Proceed) ||
+                (!_agsEditor.TestIfCanSaveNow()))
+            {
+                if ((checkResult != AGSEditor.ExternalGameFileCheckResult.Reloaded) && (translation != null))
+                {
+                    translation.Name = _oldNameBeforeRename;
+                    RePopulateTreeView();
+                }
+                return;
+            }
 
             if (File.Exists(translation.FileName))
             {

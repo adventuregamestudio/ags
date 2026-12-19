@@ -1876,10 +1876,10 @@ namespace AGS.Editor
             for (int i = 1; i < (game.AudioClipTypes.Count + 1); ++i)
             {
                 writer.Write(i); // id
-                writer.Write(game.AudioClipTypes[i - 1].ReservedChannels); // reservedChannels
+                writer.Write(game.AudioClipTypes[i - 1].EffectiveReservedChannels); // reservedChannels
                 writer.Write(game.AudioClipTypes[i - 1].VolumeReductionWhileSpeechPlaying); // volume factor when playing speech
                 writer.Write((int)game.AudioClipTypes[i - 1].CrossfadeClips); // crossfadeSpeed
-                writer.Write(game.AudioClipTypes[i - 1].MaxChannels); // max playbacks
+                writer.Write(game.AudioClipTypes[i - 1].EffectiveMaxPlaybacks); // max playbacks
             }
             IList<AudioClip> allClips = game.AudioClips;
             writer.Write(allClips.Count);

@@ -40,10 +40,7 @@ namespace AGS.Types
             {
                 if (value < 0)
                     throw new ArgumentException("MaxPlaybacks cannot be negative");
-                // For now we keep Reserved/Max values mutually exclusive, because only
-                // single property is visible to user in property grid at the time.
                 _maxChannels = value;
-                _reservedChannels = 0;
             }
         }
 
@@ -56,10 +53,7 @@ namespace AGS.Types
             {
                 if (value < 0)
                     throw new ArgumentException("ReservedChannels cannot be negative");
-                // For now we keep Reserved/Max values mutually exclusive, because only
-                // single property is visible to user in property grid at the time.
                 _reservedChannels = value;
-                _maxChannels = _reservedChannels;
             }
         }
 
@@ -69,14 +63,21 @@ namespace AGS.Types
         public bool ReserveExclusiveChannels
         {
             get { return _reserveExclusiveChannels; }
-            set
-            {
-                _reserveExclusiveChannels = value;
-                if (_reserveExclusiveChannels)
-                    _maxChannels = _reservedChannels;
-                else
-                    _reservedChannels = 0;
-            }
+            set { _reserveExclusiveChannels = value; }
+        }
+
+        [AGSNoSerialize]
+        [Browsable(false)]
+        public int EffectiveMaxPlaybacks
+        {
+            get { return _reserveExclusiveChannels ? _reservedChannels : _maxChannels; }
+        }
+
+        [AGSNoSerialize]
+        [Browsable(false)]
+        public int EffectiveReservedChannels
+        {
+            get { return _reserveExclusiveChannels ? _reservedChannels : 0; }
         }
 
         [DisplayName("SpeechVolumeFactor")]

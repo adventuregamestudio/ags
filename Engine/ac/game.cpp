@@ -2060,32 +2060,32 @@ void release_script_movelist(int handle)
 
 const char *GameInfo_GetTitle()
 {
-    return CreateNewScriptString(game.GameInfo["title"]);
+    return CreateNewScriptString(game.GameInfo.count("title") > 0 ? game.GameInfo["title"] : String());
 }
 
 const char *GameInfo_GetDescription()
 {
-    return CreateNewScriptString(game.GameInfo["description"]);
+    return CreateNewScriptString(game.GameInfo.count("description") > 0 ? game.GameInfo["description"] : String());
 }
 
 const char *GameInfo_GetDeveloperName()
 {
-    return CreateNewScriptString(game.GameInfo["dev_name"]);
+    return CreateNewScriptString(game.GameInfo.count("dev_name") > 0 ? game.GameInfo["dev_name"] : String());
 }
 
 const char *GameInfo_GetDeveloperURL()
 {
-    return CreateNewScriptString(game.GameInfo["dev_url"]);
+    return CreateNewScriptString(game.GameInfo.count("dev_url") > 0 ? game.GameInfo["dev_url"] : String());
 }
 
 const char *GameInfo_GetGenre()
 {
-    return CreateNewScriptString(game.GameInfo["genre"]);
+    return CreateNewScriptString(game.GameInfo.count("genre") > 0 ? game.GameInfo["genre"] : String());
 }
 
 ScriptDateTime *GameInfo_GetReleaseDate()
 {
-    String release_date = game.GameInfo["release_date"];
+    String release_date = game.GameInfo.count("release_date") > 0 ? game.GameInfo["release_date"] : String();
     if (release_date.IsEmpty())
         return nullptr; // not available
     std::vector<String> parts = release_date.Split('.');
@@ -2104,7 +2104,7 @@ ScriptDateTime *GameInfo_GetReleaseDate()
 
 const char *GameInfo_GetVersion()
 {
-    return CreateNewScriptString(game.GameInfo["version"]);
+    return CreateNewScriptString(game.GameInfo.count("version") > 0 ? game.GameInfo["version"] : String());
 }
 
 //=============================================================================

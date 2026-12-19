@@ -1199,6 +1199,10 @@ namespace AGS.Editor
             progress.Total = compileTasks.Count;
             progress.AutoFormatProgress = true;
 
+            // FIXME: this is a quick hack, we might require two separate IWorkProgress properties,
+            // one for the base message and another for sub-step message.
+            string baseMessage = "Please wait while your scripts are compiled...";
+
             // Compile the scripts
             if (compileParallel)
             {
@@ -1210,12 +1214,12 @@ namespace AGS.Editor
                     {
                         // TODO: this does not really work well with parallel,
                         // might need something else, like a list of current sub-jobs...
-                        progress.Message = ct.Script.FileName;
+                        progress.Message = $"{baseMessage}\n\n{ct.Script.FileName}";
                     }
                     CompileScript(compiler, ct.Script, ct.Headers, messages);
                     lock (messagesToReturn)
                     {
-                        progress.Message = ct.Script.FileName;
+                        progress.Message = $"{baseMessage}\n\n{ct.Script.FileName}";
                         progress.Current++;
                         if (!messagesToReturn.HasErrors)
                             messagesToReturn.AddRange(messages);
@@ -1229,7 +1233,7 @@ namespace AGS.Editor
                 foreach (CompileTask ct in compileTasks)
                 {
                     CompileMessages messages = new CompileMessages();
-                    progress.Message = ct.Script.FileName;
+                    progress.Message = $"{baseMessage}\n\n{ct.Script.FileName}";
                     CompileScript(compiler, ct.Script, ct.Headers, messages);
                     progress.Current++;
                     messagesToReturn.AddRange(messages);

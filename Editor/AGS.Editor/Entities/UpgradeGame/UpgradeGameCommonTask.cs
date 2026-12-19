@@ -476,6 +476,9 @@ namespace AGS.Editor
                 {
                     type.ReservedChannels = type.MaxChannels;
                     type.ReserveExclusiveChannels = true;
+                    // Despite keeping property name (for serialization reasons), the meaning of this property
+                    // have changed to "multiplicative percentage factor".
+                    type.VolumeReductionWhileSpeechPlaying = 100 - type.VolumeReductionWhileSpeechPlaying;
                 }
             }
 

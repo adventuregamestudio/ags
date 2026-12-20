@@ -386,8 +386,9 @@ static int find_audio_channel_for_play(const AudioPlaySetup &aplay, int priority
 
     // If this type have reached the limit of its max playbacks,
     // then we must replace at least one of its own playbacks
-    const bool replace_same_type = ((game.audioClipTypes[aplay.AudioType].MaxPlaybacks > 0) &&
-        static_cast<uint32_t>(game.audioClipTypes[aplay.AudioType].MaxPlaybacks) <= AudioPlays::GetActivePlaysForType(aplay.AudioType).size());
+    const bool replace_same_type = !for_queue
+        && ((game.audioClipTypes[aplay.AudioType].MaxPlaybacks > 0)
+        && static_cast<uint32_t>(game.audioClipTypes[aplay.AudioType].MaxPlaybacks) <= AudioPlays::GetActivePlaysForType(aplay.AudioType).size());
 
     if (game.audioClipTypes[aplay.AudioType].ReservedChannels > 0)
     {
@@ -403,17 +404,22 @@ static int find_audio_channel_for_play(const AudioPlaySetup &aplay, int priority
     for (int i = start_chan; i < end_chan; i++)
     {
         auto ch = AudioChans::GetAtChannelIfPlaying(i);
-        // Found empty channel and not required to replace one of the previous clips
-        if (!ch && !replace_same_type)
+        // Found empty channel
+        if (!ch)
         {
+            // If we are requested to replace a playback of the same type, then we
+            // ignore empty channel and continue searching
+            if (replace_same_type)
+                continue;
             return i;
         }
 
         const bool can_replace = !replace_same_type || (ch->GetSourceAudioType() == aplay.AudioType);
         const auto &play_ref = _playbackIDToRef[ch->GetAudioPlaybackID()];
-        // Choose this channel if either it has lowest priority, or if it has same priority and lower play order
-        if (can_replace && ((ch->GetPriority() < min_priority) ||
-            (ch->GetPriority() == min_priority) && (play_ref.ActiveOrder < min_play_order)))
+        // Choose this channel if it has lower or equal priority than the new playback;
+        // try to select a channel which playback has the lowest priority and lowest play order
+        if (can_replace && (ch->GetPriority() <= priority) &&
+            ((ch->GetPriority() < min_priority) || (ch->GetPriority() == min_priority) && (play_ref.ActiveOrder < min_play_order)))
         {
             min_priority = ch->GetPriority();
             min_play_order = play_ref.ActiveOrder;
@@ -429,9 +435,9 @@ static int find_audio_channel_for_play(const AudioPlaySetup &aplay, int priority
             // TODO: investigate better solutions? may require reimplementation of the sound queue.
             const float trigger_pos = (1000.f / frames_per_second) * 1.f;
             if ((ch->GetPosMs() >= (ch->GetLengthMs() - trigger_pos))
-                && ((min_play_order == INT32_MAX) || (play_ref.ActiveOrder < min_play_order)))
+                && (play_ref.ActiveOrder < min_play_order))
             {
-                min_priority = priority;
+                min_priority = ch->GetPriority();
                 min_play_order = play_ref.ActiveOrder;
                 priority_chan = i;
             }

@@ -111,6 +111,7 @@ public:
     // Add lookup aliases for all RTTI types that belong to the given namespace (location).
     // In effect this lets to find certain types by their bare name, without location spec.
     static void AddGlobalTypeAliases(const String &location);
+    static void GenerateRTTIHelper(const std::vector<const RuntimeScript*> *scripts);
 
     struct ResolvedExport
     {
@@ -121,6 +122,8 @@ public:
         ResolvedExport() = default;
         ResolvedExport(int type, int offset, const RuntimeScriptValue &value)
             : Type(type), Offset(offset), Value(value) {}
+
+        inline bool IsValid() const { return Type != EXPORT_NONE; }
     };
 
     // Get this script's name
@@ -137,6 +140,8 @@ public:
     const std::vector<char> &GetStrings() const { return _strings; }
     // Get a readonly access to the script's export names
     const std::vector<String> &GetExports() const { return _exports; }
+    // Gets a readonly list of all section names found in this script
+    const std::vector<String> &GetSectionNames() const { return _sectionNames; }
     // Get a readonly access to the resolved exports
     const std::vector<ResolvedExport> &GetResolvedExports() const { return _resolvedExports; }
     // Get script section's name at a given bytecode offset
@@ -148,6 +153,8 @@ public:
     const ScriptTOC *GetTOC() const { return _toc.get(); }
     const RTTI *GetRTTI() const { return _rtti.get(); }
 
+    // Get resolved export data of the symbol in the script
+    ResolvedExport GetResolvedExport(const String &symname) const;
     // Get the address of an exported symbol (function or variable) in the script
     RuntimeScriptValue GetSymbolAddress(const String &symname) const;
     // Searches for the function among this script's exports,

@@ -472,82 +472,151 @@ enum AudioSvgVersion
     kAudioSvgVersion_36130    = 3060130, // playback state
     kAudioSvgVersion_36215    = 3060215, // clips referenced by filename
     kAudioSvgVersion_36303    = 3060303, // explicit audio type
+    kAudioSvgVersion_40035    = 4000035, // new audio api
+    kAudioSvgVersion_Current  = kAudioSvgVersion_40035
 };
+
+void WritePlaybackInfo(const SoundClip *clip, int chan_id, Stream *out)
+{
+    if (clip)
+    {
+        out->WriteInt32(clip->GetSourceClipID());
+        // kAudioSvgVersion_36215
+        StrUtil::WriteString(clip->GetFileName(), out);
+        out->WriteInt8(clip->GetBundlingType());
+        //
+        out->WriteInt32(clip->GetPos());
+        out->WriteInt32(clip->GetPriority());
+        out->WriteInt32(clip->IsRepeat() ? 1 : 0);
+        out->WriteInt32(0); // vol255
+        out->WriteInt32(0); // was redundant data
+        out->WriteInt32(clip->GetVolume());
+        out->WriteInt32(clip->GetPanning());
+        out->WriteInt32(clip->GetSpeed());
+        // kAudioSvgVersion_35026
+        out->WriteInt32(clip->GetEmitterPosition().X);
+        out->WriteInt32(clip->GetEmitterPosition().Y);
+        out->WriteInt32(clip->GetEmitterMaxDistance());
+        // kAudioSvgVersion_36130
+        int playback_flags = 0;
+        if (clip->IsPaused())
+            playback_flags |= kSvgAudioPaused;
+        out->WriteInt32(playback_flags);
+        out->WriteInt32(clip->GetSourceAudioType());
+        out->WriteInt32(clip->GetAudioPlaybackID()); // valid since kAudioSvgVersion_40035
+        out->WriteInt32(clip->GetScriptHandle());
+        // kAudioSvgVersion_40035
+        out->WriteInt8(chan_id);
+        out->WriteInt32(0); // reserved
+        out->WriteInt32(0);
+        out->WriteInt32(0);
+    }
+    else
+    {
+        out->WriteInt32(-1); // no clip id
+        out->WriteInt32(0); // empty string (fileName)
+        out->WriteInt8(kAudioBundle_Undefined);
+    }
+}
 
 HSaveError WriteAudio(Stream *out)
 {
+    const auto &playbacks = AudioPlays::GetActivePlays();
+    const auto &crossfades = AudioPlays::GetCrossfades();
+
     // Game content assertion
     out->WriteInt32(game.audioClipTypes.size());
     out->WriteInt8(TOTAL_AUDIO_CHANNELS);
-    out->WriteInt8(game.numGameChannels);
-    out->WriteInt16(0); // reserved 2 bytes (remains of int32)
+    out->WriteInt8(game.GetAudioChannelCount());
+    out->WriteInt16(playbacks.size() + crossfades.size()); // valid since kAudioSvgVersion_40035
     // Audio types
     for (size_t i = 0; i < game.audioClipTypes.size(); ++i)
     {
         game.audioClipTypes[i].WriteToSavegame(out);
-        out->WriteInt32(play.default_audio_type_volumes[i]);
     }
 
-    // Audio playbacks (from channels)
-    for (int i = 0; i < TOTAL_AUDIO_CHANNELS; i++)
+    // Active playbacks: in the order of their start
+    // Append crossfading-out playbacks to the end of the list (their channel id is invalid)
+    for (const auto &playback : playbacks)
     {
-        auto* ch = AudioChans::GetChannelIfPlaying(i);
-        if (ch)
-        {
-            out->WriteInt32(ch->sourceClipID);
-            // kAudioSvgVersion_36215
-            StrUtil::WriteString(ch->fileName, out);
-            out->WriteInt8(ch->bundlingType);
-            //
-            out->WriteInt32(ch->get_pos());
-            out->WriteInt32(ch->priority);
-            out->WriteInt32(ch->repeat ? 1 : 0);
-            out->WriteInt32(ch->get_volume255());
-            out->WriteInt32(0); // was redundant data
-            out->WriteInt32(ch->get_volume100());
-            out->WriteInt32(ch->get_panning());
-            out->WriteInt32(ch->get_speed());
-            // since version kAudioSvgVersion_35026
-            out->WriteInt32(ch->xSource);
-            out->WriteInt32(ch->ySource);
-            out->WriteInt32(ch->maximumPossibleDistanceAway);
-            // since version kAudioSvgVersion_36130
-            int playback_flags = 0;
-            if (ch->is_paused())
-                playback_flags |= kSvgAudioPaused;
-            out->WriteInt32(playback_flags);
-            out->WriteInt32(ch->sourceClipType);
-            out->WriteInt32(0); // reserved
-            out->WriteInt32(0);
-        }
-        else
-        {
-            out->WriteInt32(-1); // no clip id
-            out->WriteInt32(0); // empty string (fileName)
-            out->WriteInt8(kAudioBundle_Undefined);
-        }
+        int chan_id = AudioChans::GetChannelIDFromPlayback(playback->GetAudioPlaybackID());
+        WritePlaybackInfo(playback.get(), chan_id, out);
     }
-    
-    // DEPRECATED: legacy crossfade params
-    out->WriteInt32(0);
-    out->WriteInt32(0);
-    out->WriteInt32(0);
-    out->WriteInt32(0);
-    out->WriteInt32(0); // DEPRECATED current_music_type
 
-    // Skip legacy Ambient sounds
-    // FIXME: CLNUP save format?
-    for (int i = 0; i < game.numGameChannels; ++i)
+    // since version kAudioSvgVersion_40035
+    // Audio queue: in the order of being queued
+    const auto &audio_queue = AudioPlays::GetQueue();
+    out->WriteInt32(audio_queue.size());
+    for (const auto &queue_item : audio_queue)
     {
-        out->WriteInt32(0);
-        out->WriteInt32(0);
-        out->WriteInt32(0);
-        out->WriteInt32(0);
-        out->WriteInt32(0);
-        out->WriteInt32(0);
+        WritePlaybackInfo(queue_item.get(), -1, out);
     }
+
+    // Crossfade states
+    out->WriteInt32(crossfades.size());
+    for (const auto &cf_item : crossfades)
+    {
+        out->WriteInt32(cf_item.first);
+        out->WriteInt32(cf_item.second.TargetVolume);
+        out->WriteInt32(cf_item.second.VolumeStep);
+    }
+
     return HSaveError::None();
 }
+
+void ReadPlaybackInfo(RestoredData::PlaybackInfo &info, Stream *in, AudioSvgVersion cmp_ver)
+{
+    info.Pos = 0;
+    info.ClipID = in->ReadInt32();
+
+    if (cmp_ver >= kAudioSvgVersion_36215)
+    {
+        info.FileName = StrUtil::ReadString(in);
+        info.BundlingType = static_cast<AudioClipBundle>(in->ReadInt8());
+    }
+
+    if (info.ClipID >= 0 || !info.FileName.IsEmpty())
+    {
+        info.Pos = in->ReadInt32();
+        if (info.Pos < 0)
+            info.Pos = 0;
+        info.Priority = in->ReadInt32();
+        info.Repeat = in->ReadInt32();
+        in->ReadInt32(); // vol255
+        in->ReadInt32(); // was redundant data
+        info.Vol100 = in->ReadInt32();
+        info.Pan = in->ReadInt32();
+        info.Speed = 1000;
+        info.Speed = in->ReadInt32();
+        if (cmp_ver >= kAudioSvgVersion_35026)
+        {
+            info.XSource = in->ReadInt32();
+            info.YSource = in->ReadInt32();
+            info.MaxDist = in->ReadInt32();
+        }
+        if (cmp_ver >= kAudioSvgVersion_36130)
+        {
+            info.Flags = in->ReadInt32();
+            int audio_type = in->ReadInt32();
+            // valid since kAudioSvgVersion_40035
+            info.PlaybackID = in->ReadInt32();
+            info.ScriptHandle = in->ReadInt32();
+
+            // Because 0 is also a valid audiotype index, check the save version explicitly
+            info.AudioType = (cmp_ver >= kAudioSvgVersion_36303) ? audio_type : AUDIOTYPE_UNDEFINED;
+        }
+        if (cmp_ver >= kAudioSvgVersion_40035)
+        {
+            info.ChanID = in->ReadInt8();
+            in->ReadInt32(); // reserved
+            in->ReadInt32();
+            in->ReadInt32();
+        }
+    }
+}
+
+#define PRE_360_GAME_CHANS 8
+#define PRE_360_TOTAL_CHANS (PRE_360_GAME_CHANS + 1)
 
 HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const PreservedParams& /*pp*/, RestoredData &r_data)
 {
@@ -557,15 +626,20 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
     if (!AssertGameContent(err, audiocliptype_read, game.audioClipTypes.size(), "Audio Clip Types", r_data.Result, r_data.DataCounts.AudioClipTypes))
         return err;
 
-    int total_channels, max_game_channels;
+    uint32_t total_channels = PRE_360_TOTAL_CHANS, max_game_channels = PRE_360_GAME_CHANS;
+    uint32_t playback_count = total_channels;
     if (cmp_ver >= kAudioSvgVersion_36009)
     {
-        total_channels = in->ReadInt8();
-        max_game_channels = in->ReadInt8();
-        in->ReadInt16(); // reserved 2 bytes
-        if (!AssertCompatLimit(err, total_channels, TOTAL_AUDIO_CHANNELS, "System Audio Channels") ||
-            !AssertCompatLimit(err, max_game_channels, MAX_GAME_CHANNELS, "Game Audio Channels"))
-            return err;
+        total_channels = static_cast<uint8_t>(in->ReadInt8());
+        max_game_channels = static_cast<uint8_t>(in->ReadInt8());
+        playback_count = static_cast<uint16_t>(in->ReadInt16());
+        if (cmp_ver < kAudioSvgVersion_40035)
+        {
+            playback_count = total_channels;
+            if (!AssertCompatLimit(err, total_channels, MAX_GAME_CHANNELS + 1, "System Audio Channels") ||
+                !AssertCompatLimit(err, max_game_channels, MAX_GAME_CHANNELS, "Game Audio Channels"))
+                return err;
+        }
     }
     else
     { /* DEPRECATED */
@@ -576,70 +650,50 @@ HSaveError ReadAudio(Stream *in, int32_t cmp_ver, soff_t cmp_size, const Preserv
     for (uint32_t i = 0; i < audiocliptype_read; ++i)
     {
         game.audioClipTypes[i].ReadFromSavegame(in);
-        play.default_audio_type_volumes[i] = in->ReadInt32();
     }
 
-    // Active playbacks and crossfade
-    for (int i = 0; i < total_channels; ++i)
+    if (cmp_ver >= kAudioSvgVersion_40035)
     {
-        RestoredData::ChannelInfo &chan_info = r_data.AudioChans[i];
-        chan_info.Pos = 0;
-        chan_info.ClipID = in->ReadInt32();
+        // Speech volume drop => speech volume factor
+        for (auto type : game.audioClipTypes)
+            type.SpeechVolumeFactor = 100 - type.SpeechVolumeFactor;
+    }
 
-        if (cmp_ver >= kAudioSvgVersion_36215)
+    // Active playbacks (on channels) + crossfade-outs
+    r_data.AudioPlays.resize(playback_count);
+    for (uint32_t i = 0; i < playback_count; ++i)
+    {
+        ReadPlaybackInfo(r_data.AudioPlays[i], in, static_cast<AudioSvgVersion>(cmp_ver));
+        if (cmp_ver < kAudioSvgVersion_40035)
+            r_data.AudioPlays[i].ChanID = i; // old saves: playbacks in the order of channels
+    }
+
+    if (cmp_ver >= kAudioSvgVersion_40035)
+    {
+        // Audio queue
+        uint32_t queue_size = static_cast<uint32_t>(in->ReadInt32());
+        r_data.AudioQueue.resize(queue_size);
+        for (uint32_t i = 0; i < queue_size; ++i)
         {
-            chan_info.FileName = StrUtil::ReadString(in);
-            chan_info.BundlingType = in->ReadInt8();
+            ReadPlaybackInfo(r_data.AudioQueue[i], in, static_cast<AudioSvgVersion>(cmp_ver));
         }
 
-        if (chan_info.ClipID >= 0 || !chan_info.FileName.IsEmpty())
+        // Crossfade states
+        uint32_t crossfade_count = static_cast<uint32_t>(in->ReadInt32());
+        r_data.Crossfades.resize(crossfade_count);
+        for (uint32_t i = 0; i < crossfade_count; ++i)
         {
-            chan_info.Pos = in->ReadInt32();
-            if (chan_info.Pos < 0)
-                chan_info.Pos = 0;
-            chan_info.Priority = in->ReadInt32();
-            chan_info.Repeat = in->ReadInt32();
-            chan_info.Vol = in->ReadInt32();
-            in->ReadInt32(); // was redundant data
-            chan_info.VolAsPercent = in->ReadInt32();
-            chan_info.Pan = in->ReadInt32();
-            chan_info.Speed = 1000;
-            chan_info.Speed = in->ReadInt32();
-            if (cmp_ver >= kAudioSvgVersion_35026)
-            {
-                chan_info.XSource = in->ReadInt32();
-                chan_info.YSource = in->ReadInt32();
-                chan_info.MaxDist = in->ReadInt32();
-            }
-            if (cmp_ver >= kAudioSvgVersion_36130)
-            {
-                chan_info.Flags = in->ReadInt32();
-                int audio_type = in->ReadInt32();
-                in->ReadInt32(); // reserved
-                in->ReadInt32();
-
-                // Because 0 is also a valid audiotype index, check the save version explicitly
-                chan_info.AudioType = (cmp_ver >= kAudioSvgVersion_36303) ? audio_type : AUDIOTYPE_UNDEFINED;
-            }
+            r_data.Crossfades[i].PlaybackID = in->ReadInt32();
+            r_data.Crossfades[i].TargetVolume = in->ReadInt32();
+            r_data.Crossfades[i].VolumeStep = in->ReadInt32();
         }
     }
-    in->ReadInt32(); // DEPRECATED: legacy crossfade params
-    in->ReadInt32();
-    in->ReadInt32();
-    in->ReadInt32();
-    in->ReadInt32(); // DEPRECATED current_music_type
-    
-    // Skip legacy Ambient sounds
-    // FIXME: CLNUP save format?
-    for (int i = 0; i < max_game_channels; ++i)
+    else
     {
-        in->ReadInt32();
-        in->ReadInt32();
-        in->ReadInt32();
-        in->ReadInt32();
-        in->ReadInt32();
-        in->ReadInt32();
+        // Deprecated crossfade and ambient sounds
+        in->Seek(sizeof(int32_t) * (5 + 6 * max_game_channels));
     }
+
     return err;
 }
 
@@ -1964,7 +2018,7 @@ ComponentHandler ComponentHandlers[] =
     },
     {
         "Audio",
-        kAudioSvgVersion_36303,
+        kAudioSvgVersion_Current,
         kAudioSvgVersion_Initial,
         kSaveCmp_Audio,
         WriteAudio,

@@ -3,7 +3,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
 
@@ -1871,16 +1870,16 @@ namespace AGS.Editor
             // hard coded SPEECH audio type 0
             writer.Write(0); // id
             writer.Write(1); // reservedChannels
-            writer.Write(0); // volume_reduction_while_speech_playing
+            writer.Write(100); // volume factor when playing speech
             writer.Write(0); // crossfadeSpeed
-            writer.Write(0); // reservedForFuture
+            writer.Write(1); // max playbacks
             for (int i = 1; i < (game.AudioClipTypes.Count + 1); ++i)
             {
                 writer.Write(i); // id
-                writer.Write(game.AudioClipTypes[i - 1].MaxChannels); // reservedChannels
-                writer.Write(game.AudioClipTypes[i - 1].VolumeReductionWhileSpeechPlaying); // volume_reduction_while_speech_playing
+                writer.Write(game.AudioClipTypes[i - 1].EffectiveReservedChannels); // reservedChannels
+                writer.Write(game.AudioClipTypes[i - 1].VolumeReductionWhileSpeechPlaying); // volume factor when playing speech
                 writer.Write((int)game.AudioClipTypes[i - 1].CrossfadeClips); // crossfadeSpeed
-                writer.Write(0);
+                writer.Write(game.AudioClipTypes[i - 1].EffectiveMaxPlaybacks); // max playbacks
             }
             IList<AudioClip> allClips = game.AudioClips;
             writer.Write(allClips.Count);

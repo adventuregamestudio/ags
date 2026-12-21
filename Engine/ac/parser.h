@@ -28,6 +28,8 @@ int SaidUnknownWord(char *buffer);
 
 //=============================================================================
 
+using AGS::Common::String;
+
 class ITextParser
 {
 public:

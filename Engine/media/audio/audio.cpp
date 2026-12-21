@@ -67,8 +67,12 @@ struct PlaybackRef
         : ChannelID(chan_id), ActiveOrder(active_order), ActiveOrderPerType(active_type_order) {}
 };
 static std::unordered_map<int, PlaybackRef> _playbackIDToRef;
-// Active playbacks are the ones that are started on channels.
+// Active playbacks are the ones that are currently playing (placed on channels).
 // They are stored in the order they started, and used for exporting this list to script.
+// TODO: consider also keeping fading-out playbacks here. Currently they are split out,
+// and detached from script. If we decide to keep these exposed, we will need some kind
+// of a indicator for them, such as a "state" or "role" property that would let users know
+// that they are about to be removed by crossfade mechanic.
 static std::vector<std::shared_ptr<SoundClip>> _activePlays;
 static std::vector<std::vector<std::shared_ptr<SoundClip>>> _activePlaysPerType;
 // Queued playbacks (use vector, because they may be started or removed from the middle too).
@@ -220,7 +224,7 @@ void AudioPlays::StartCrossfadeOut(int playback_id, int step, bool remove_if_ina
     if (!remove_if_inactive || IsPlaybackActive(playback_id))
     {
         RemovePlaybackActivesAndQueue(playback_id);
-        _crossfades[playback_id] = CrossfadeState(_playbacks[playback_id], 0, step);
+        _crossfades[playback_id] = CrossfadeState(_playbacks[playback_id], 0, -step);
     }
     else
     {
@@ -554,10 +558,9 @@ static void audio_update_polled_stuff()
         }
         else if (cf.VolumeStep < 0)
         {
-            int new_vol = cf.Playback->GetVolume() - cf.VolumeStep;
-            if (new_vol > 0)
-                cf.Playback->SetVolume(new_vol);
-            else
+            int new_vol = std::max(0, cf.Playback->GetVolume() + cf.VolumeStep);
+            cf.Playback->SetVolume(new_vol);
+            if (new_vol == 0)
                 rem_crossfades.push_back(cf_item.first);
         }
     }
@@ -855,13 +858,27 @@ void update_audio_queue_volume(int audio_type)
 // startup new assigned clips, apply changed parameters.
 void sync_audio_playback()
 {
-    for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
-    { // update the playing channels, and dispose the finished / invalid ones
-        auto ch = AudioChans::GetAtChannelIfPlaying(i);
-        if (ch && !ch->Update())
+    // Update the active playbacks and dispose the finished / invalid ones
+    std::vector<int> rem_plays;
+    for (const auto &play : _activePlays)
+    {
+        if (!play->Update())
         {
-            AudioChans::DeleteClipOnChannel(i);
+            rem_plays.push_back(play->GetAudioPlaybackID());
         }
+    }
+    // Update fading-out playbacks only, because they are removed from _activePlays
+    for (const auto &cf : _crossfades)
+    {
+        if ((cf.second.TargetVolume == 0) && !cf.second.Playback->Update())
+        {
+            rem_plays.push_back(cf.second.Playback->GetAudioPlaybackID());
+        }
+    }
+    // Remove playbacks that stopped or otherwise failed during update
+    for (const auto &rem : rem_plays)
+    {
+        AudioPlays::RemovePlayback(rem);
     }
 }
 

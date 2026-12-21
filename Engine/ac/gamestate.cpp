@@ -200,15 +200,13 @@ void GamePlayState::UpdateRoomCamera(int index)
     auto cam = _roomCameras[index];
     const Rect &rc = cam->GetRect();
     const Size real_room_sz = Size(thisroom.Width, thisroom.Height);
-    if ((real_room_sz.Width > rc.GetWidth()) || (real_room_sz.Height > rc.GetHeight()))
+
+    // TODO: split out into Camera Behavior
+    if (!cam->IsLocked() && playerchar->is_enabled())
     {
-        // TODO: split out into Camera Behavior
-        if (!cam->IsLocked() && playerchar->is_enabled())
-        {
-            int x = playerchar->x - rc.GetWidth() / 2;
-            int y = playerchar->y - rc.GetHeight() / 2;
-            cam->SetAt(x, y);
-        }
+        int x = Math::Clamp(playerchar->x - rc.GetWidth() / 2, 0, real_room_sz.Width - rc.GetWidth());
+        int y = Math::Clamp(playerchar->y - rc.GetHeight() / 2, 0, real_room_sz.Height - rc.GetHeight());
+        cam->SetAt(x, y);
     }
 }
 

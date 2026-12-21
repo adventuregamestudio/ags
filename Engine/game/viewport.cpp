@@ -38,7 +38,6 @@ const Rect &Camera::GetRect() const
 void Camera::SetSize(const Size cam_size)
 {
     // TODO: currently we don't support having camera larger than room background
-    // (or rather - looking outside of the room background); look into this later
     const Size real_room_sz = (displayed_room >= 0 && (thisroom.Width > 0 && thisroom.Height > 0)) ?
         Size(thisroom.Width, thisroom.Height) :
         Size(INT32_MAX, INT32_MAX);
@@ -49,13 +48,16 @@ void Camera::SetSize(const Size cam_size)
 
     _position.SetWidth(real_size.Width);
     _position.SetHeight(real_size.Height);
-    // readjust in case went off-room after size changed
-    int x = Math::Clamp(_position.Left, 0, thisroom.Width - _position.GetWidth());
-    int y = Math::Clamp(_position.Top, 0, thisroom.Height - _position.GetHeight());
-    if (_position.Left != x || _position.Top != y)
+    // Readjust automatic cameras in case they went off-room after size changed
+    if (!IsLocked())
     {
-        _position.MoveTo(Point(x, y));
-        _hasChangedPosition = true;
+        int x = Math::Clamp(_position.Left, 0, thisroom.Width - _position.GetWidth());
+        int y = Math::Clamp(_position.Top, 0, thisroom.Height - _position.GetHeight());
+        if (_position.Left != x || _position.Top != y)
+        {
+            _position.MoveTo(Point(x, y));
+            _hasChangedPosition = true;
+        }
     }
     AdjustTransformations();
     _hasChangedSize = true;
@@ -64,8 +66,6 @@ void Camera::SetSize(const Size cam_size)
 // Puts room camera to the new location in the room
 void Camera::SetAt(int x, int y)
 {
-    x = Math::Clamp(x, 0, thisroom.Width - _position.GetWidth());
-    y = Math::Clamp(y, 0, thisroom.Height - _position.GetHeight());
     if (_position.Left == x && _position.Top == y)
         return;
 

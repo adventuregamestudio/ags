@@ -79,7 +79,7 @@ NonBlockingScriptFunction runDialogOptionCloseFunc("dialog_options_close", 1);
 
 ScriptSystem scsystem;
 
-std::vector<AGS::Engine::PRuntimeScript> scriptModules;
+std::vector<PRuntimeScript> scriptModules;
 std::vector<RuntimeScriptValue> moduleRepExecAddr;
 size_t numScriptModules = 0;
 
@@ -317,7 +317,7 @@ HError LinkGlobalScripts()
     // TODO: maybe find a better place to do this? should be done after JointRTTI is created though
     SetupBuiltinTypeAliases();
     // Generate RTTI helper, a runtime-only RTTI data
-    RuntimeScript::GenerateRTTIHelper(&scripts);
+    RuntimeScript::GenerateRTTIHelper(&reinterpret_cast<std::vector<const RuntimeScript*>&>(scripts));
 
     // Optionally dump script's TOC into the log
     if (logScriptTOC)
@@ -332,9 +332,9 @@ HError LinkGlobalScripts()
     return HError::None();
 }
 
-std::vector<AGS::Engine::RuntimeScript*> GetAllRuntimeScripts()
+std::vector<RuntimeScript*> GetAllRuntimeScripts()
 {
-    std::vector<AGS::Engine::RuntimeScript*> scripts;
+    std::vector<RuntimeScript*> scripts;
     for (size_t i = 0; i < numScriptModules; ++i)
         scripts.push_back(scriptModules[i].get());
     scripts.push_back(gamescript.get());
@@ -343,6 +343,12 @@ std::vector<AGS::Engine::RuntimeScript*> GetAllRuntimeScripts()
     if (roomscript)
         scripts.push_back(roomscript.get());
     return scripts;
+}
+
+std::vector<const RuntimeScript*> GetAllRuntimeScriptsConst()
+{
+    auto scripts = GetAllRuntimeScripts();
+    return std::move(reinterpret_cast<std::vector<const RuntimeScript*>&>(scripts));
 }
 
 void AbortAllScripts()

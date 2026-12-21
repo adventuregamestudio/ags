@@ -71,7 +71,7 @@ static void ResolvePtrsInStruct(const RTTI::Type &ti, const std::vector<RTTI::Ty
 }
 
 void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t> &vt, SystemImports &simp,
-    const std::vector<RuntimeScript*> *scripts, std::set<AGS::Common::String> &virt_imports)
+    const std::vector<const RuntimeScript*> *scripts, std::set<AGS::Common::String> &virt_imports)
 {
     vt.clear();
     // We fill the virtual table with the entries from all the types in a hierarchy,
@@ -109,22 +109,19 @@ void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t>
 
                 // If not found, and scripts are available, then scan through them searching
                 // for an export matching standard function name (T::F).
-                // FIXME: optimize this by gathering lookup of locations as we register scripts??
                 if ((vt[vte->index] == UINT32_MAX) && scripts)
                 {
-                    for (const auto *script : *scripts)
+                    auto it_script = _locationToScript.find(vte->location->name);
+                    if (it_script != _locationToScript.end())
                     {
+                        const auto *script = it_script->second;
                         auto exp = script->GetResolvedExport(standard_name);
-                        if (exp.IsValid())
+                        if (exp.IsValid() && (script->GetSectionName(exp.Offset) == vte->location->name))
                         {
-                            if (script->GetSectionName(exp.Offset) == vte->location->name)
-                            {
-                                // If found among script exports, generate a new import using
-                                // globally unique name (L::T::F).
-                                vt[vte->index] = simp.Add(expanded_name, exp.Value, script);
-                                virt_imports.insert(expanded_name);
-                                break;
-                            }
+                            // If found among script exports, generate a new import using
+                            // globally unique name (L::T::F).
+                            vt[vte->index] = simp.Add(expanded_name, exp.Value, script);
+                            virt_imports.insert(expanded_name);
                         }
                     }
                 }
@@ -140,7 +137,7 @@ void RTTIHelper::ResolveVirtualTable(const RTTI::Type &ti, std::vector<uint32_t>
 // TODO: optimize this by (optionally?) keeping previously generated data
 // of the known types, and only generating for new types
 // FIXME: allow to skip existing non-GENERATED types
-void RTTIHelper::Generate(const RTTI &rtti, SystemImports &simp, const std::vector<RuntimeScript*> *scripts)
+void RTTIHelper::Generate(const RTTI &rtti, SystemImports &simp, const std::vector<const RuntimeScript*> *scripts)
 {
     const auto &types = rtti.GetTypes();
 
@@ -151,6 +148,21 @@ void RTTIHelper::Generate(const RTTI &rtti, SystemImports &simp, const std::vect
     for (const auto &vi : _virtImports)
         simp.Remove(vi);
     _virtImports.clear();
+    _locationToScript.clear();
+
+    if (scripts)
+    {
+        for (const auto *script : *scripts)
+        {
+            for (const auto &sname : script->GetSectionNames())
+            {
+                if (!sname.IsEmpty() && _locationToScript.count(sname) == 0)
+                {
+                    _locationToScript[sname] = script;
+                }
+            }
+        }
+    }
 
     for (const auto &ti : types)
     {

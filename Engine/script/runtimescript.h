@@ -111,7 +111,7 @@ public:
     // Add lookup aliases for all RTTI types that belong to the given namespace (location).
     // In effect this lets to find certain types by their bare name, without location spec.
     static void AddGlobalTypeAliases(const String &location);
-    static void GenerateRTTIHelper(const std::vector<RuntimeScript*> *scripts);
+    static void GenerateRTTIHelper(const std::vector<const RuntimeScript*> *scripts);
 
     struct ResolvedExport
     {
@@ -140,6 +140,8 @@ public:
     const std::vector<char> &GetStrings() const { return _strings; }
     // Get a readonly access to the script's export names
     const std::vector<String> &GetExports() const { return _exports; }
+    // Gets a readonly list of all section names found in this script
+    const std::vector<String> &GetSectionNames() const { return _sectionNames; }
     // Get a readonly access to the resolved exports
     const std::vector<ResolvedExport> &GetResolvedExports() const { return _resolvedExports; }
     // Get script section's name at a given bytecode offset

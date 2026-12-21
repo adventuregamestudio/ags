@@ -1089,7 +1089,7 @@ void compile_room_script() {
         quitprintf("Unable to resolve imports in room script:\n%s", cc_get_error().ErrorString.GetCStr());
 
     // Re-Generate RTTI helper, a runtime-only RTTI data
-    std::vector<RuntimeScript*> scripts = GetAllRuntimeScripts();
+    std::vector<const RuntimeScript*> scripts = GetAllRuntimeScriptsConst();
     RuntimeScript::GenerateRTTIHelper(&scripts);
 
     repExecAlways.RoomHasFunction = true;

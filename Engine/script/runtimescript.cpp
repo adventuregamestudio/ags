@@ -206,7 +206,7 @@ std::unique_ptr<RTTIHelper> RuntimeScript::_rttiHelper;
     _jointRtti->AddGlobalTypeLookupAliasesForLocation(location);
 }
 
-/* static */ void RuntimeScript::GenerateRTTIHelper(const std::vector<RuntimeScript*> *scripts)
+/* static */ void RuntimeScript::GenerateRTTIHelper(const std::vector<const RuntimeScript*> *scripts)
 {
     _rttiHelper->Generate(_jointRtti->AsConstRTTI(), simp, scripts);
 }

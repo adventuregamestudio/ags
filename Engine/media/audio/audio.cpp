@@ -532,7 +532,7 @@ static void adjust_volume_before_play(SoundClip *soundfx)
     // any modifiers when begin playing, therefore we must apply this only after
     // playback was started.
     if (!play.fast_forward)
-        soundfx->SetVolumeFactor(play.dynamic_audio_type_volumes[soundfx->GetSourceAudioType()] * 255 / 100);
+        soundfx->SetVolumeFactor(play.dynamic_audio_type_volumes[soundfx->GetSourceAudioType()]);
 }
 
 static void audio_update_polled_stuff()
@@ -718,24 +718,21 @@ void stop_and_destroy_channel(int chid)
 
 
 
-int get_volume_adjusted_for_distance(int volume, int sndX, int sndY, int sndMaxDist)
+int get_volume_factor_for_distance(int emitter_x, int emitter_y, int max_dist)
 {
-    int distx = playerchar->x - sndX;
-    int disty = playerchar->y - sndY;
+    int distx = playerchar->x - emitter_x;
+    int disty = playerchar->y - emitter_y;
     int dist = (int)::sqrt((double)(distx*distx + disty*disty));
+    dist = std::min(dist, max_dist);
 
     // if they're quite close, full volume
-    int wantvol = volume;
-
+    int factor = 100;
     if (dist >= AMBIENCE_FULL_DIST)
     {
-        // get the relative volume
-        wantvol = ((dist - AMBIENCE_FULL_DIST) * volume) / sndMaxDist;
-        // closer is louder
-        wantvol = volume - wantvol;
+        // else get the relative volume factor
+        factor = (max_dist - (dist - AMBIENCE_FULL_DIST)) * 100 / max_dist;
     }
-
-    return wantvol;
+    return factor;
 }
 
 void update_directional_sound_vol()
@@ -746,11 +743,10 @@ void update_directional_sound_vol()
         if ((ch != nullptr) && (ch->GetEmitterPosition().X >= 0)) 
         {
             ch->ApplyDirectionalModifier(
-                get_volume_adjusted_for_distance(ch->GetVolume(), 
+                get_volume_factor_for_distance(
                     ch->GetEmitterPosition().X,
                     ch->GetEmitterPosition().Y,
-                    ch->GetEmitterMaxDistance())
-                - ch->GetVolume());
+                    ch->GetEmitterMaxDistance()));
         }
     }
 }
@@ -841,7 +837,7 @@ void update_audio_playback_volume(int type)
         if (ch && ch->GetSourceClipID() >= 0)
         {
             if ((type == AUDIOTYPE_UNDEFINED) || (ch->GetSourceAudioType() == type))
-                ch->SetVolumeFactor(play.dynamic_audio_type_volumes[ch->GetSourceAudioType()] * 255 / 100);
+                ch->SetVolumeFactor(play.dynamic_audio_type_volumes[ch->GetSourceAudioType()]);
         }
     }
 }
@@ -851,7 +847,7 @@ void update_audio_queue_volume(int audio_type)
     for (auto &soundfx : _audioQueue)
     {
         if ((audio_type == AUDIOTYPE_UNDEFINED) || (soundfx->GetSourceAudioType() == audio_type))
-            soundfx->SetVolumeFactor(play.dynamic_audio_type_volumes[soundfx->GetSourceAudioType()] * 255 / 100);
+            soundfx->SetVolumeFactor(play.dynamic_audio_type_volumes[soundfx->GetSourceAudioType()]);
     }
 }
 

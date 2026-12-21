@@ -150,7 +150,9 @@ void        stop_and_destroy_channel (int chid);
 
 //=============================================================================
 
-int         get_volume_adjusted_for_distance(int volume, int sndX, int sndY, int sndMaxDist);
+// Get multiplicative factor, in percents, for the volume, depending on the distance from emitter;
+// max_dist parameter determines the distance at which the volume becomes zero
+int         get_volume_factor_for_distance(int emitter_x, int emitter_y, int max_dist);
 void        update_directional_sound_vol();
 // Tells if the audio type is allowed to play with regards to current sound config
 bool        is_audiotype_allowed_to_play(AudioFileType type);

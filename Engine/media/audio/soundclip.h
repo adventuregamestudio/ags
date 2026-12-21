@@ -148,18 +148,18 @@ public:
         _muted = enable;
         _paramsChanged = true;
     }
-    // Apply arbitrary volume modifier, in absolute units (0 - 255);
+    // Apply arbitrary volume modifier, in percents
     inline void SetVolumeFactor(int factor)
     {
-        _volFactor = Math::Clamp(factor, 0, 255);
+        _volFactor = Math::Clamp(factor, 0, 100);
         _paramsChanged = true;
     }
-    // Apply permanent directional volume modifier, in absolute units (0 - 255)
+    // Apply permanent directional volume modifier, in percents;
     // this is distinct value that is used in conjunction with current volume
     // (can be both positive and negative).
     inline void ApplyDirectionalModifier(int mod)
     {
-        _directionalVolModifier = Math::Clamp(mod, 0, 255);
+        _directionalVolModifier = Math::Clamp(mod, 0, 100);
         _paramsChanged = true;
     }
 
@@ -193,7 +193,7 @@ private:
     inline int GetFinalVolume() const
     {
         if (_muted) return 0;
-        int final_vol = _vol100 * _volFactor / 100 + _directionalVolModifier;
+        int final_vol = (_vol100 * _volFactor / 100) * _directionalVolModifier / 100;
         return final_vol >= 0 ? final_vol : 0;
     }
 
@@ -239,7 +239,7 @@ private:
     // volume factor is a optional percentage factor to the clip's volume
     int _volFactor = 100;
     // directional modifier is used to simulate positional sound origin
-    int _directionalVolModifier = 0;
+    int _directionalVolModifier = 100;
     // sound panning, in offset percents, from -100 to +100
     int _panning = 0;
     // speed of playback, in clip ms per real second (1000 is default)

@@ -511,13 +511,10 @@ void DoBeforeRestore(PreservedParams &pp, SaveCmpSelection select_cmp)
     // Clear the managed object pool
     ccUnregisterAllObjects();
 
+    // If we are going to restore audio state, then reset all the current audio
     if ((select_cmp & kSaveCmp_Audio) != 0)
     {
-        for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
-        {
-            stop_and_destroy_channel_ex(i, false);
-        }
-        clear_music_cache();
+        stop_all_sound_and_music();
     }
 }
 

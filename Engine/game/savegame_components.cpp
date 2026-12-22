@@ -521,14 +521,14 @@ void WritePlaybackInfo(const SoundClip *clip, int chan_id, Stream *out)
 
 HSaveError WriteAudio(Stream *out)
 {
-    const auto &playbacks = AudioPlays::GetActivePlays();
-    const auto &crossfades = AudioPlays::GetCrossfades();
+    const auto &playbacks = gameaudio.GetActivePlays();
+    const auto &crossfades = gameaudio.GetCrossfades();
 
     // Game content assertion
     out->WriteInt32(game.audioClipTypes.size());
     out->WriteInt8(TOTAL_AUDIO_CHANNELS);
     out->WriteInt8(game.GetAudioChannelCount());
-    out->WriteInt16(playbacks.size() + crossfades.size()); // valid since kAudioSvgVersion_40035
+    out->WriteInt16(static_cast<uint16_t>(playbacks.size() + crossfades.size())); // valid since kAudioSvgVersion_40035
     // Audio types
     for (size_t i = 0; i < game.audioClipTypes.size(); ++i)
     {
@@ -539,13 +539,13 @@ HSaveError WriteAudio(Stream *out)
     // Append crossfading-out playbacks to the end of the list (their channel id is invalid)
     for (const auto &playback : playbacks)
     {
-        int chan_id = AudioChans::GetChannelIDFromPlayback(playback->GetAudioPlaybackID());
+        int chan_id = gameaudio.GetChannelIDFromPlayback(playback->GetAudioPlaybackID());
         WritePlaybackInfo(playback.get(), chan_id, out);
     }
 
     // since version kAudioSvgVersion_40035
     // Audio queue: in the order of being queued
-    const auto &audio_queue = AudioPlays::GetQueue();
+    const auto &audio_queue = gameaudio.GetQueue();
     out->WriteInt32(audio_queue.size());
     for (const auto &queue_item : audio_queue)
     {

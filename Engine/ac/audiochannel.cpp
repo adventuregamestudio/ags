@@ -38,7 +38,7 @@ bool AssertChannel(ScriptAudioChannel *channel, const char *api_name)
 
 bool AssertChannelHasClip(ScriptAudioChannel *channel, const char *api_name)
 {
-    return AssertChannel(channel, api_name) && AudioChans::ChannelHasClip(channel->id);
+    return AssertChannel(channel, api_name) && gameaudio.ChannelHasClip(channel->id);
 }
 
 int AudioChannel_GetID(ScriptAudioChannel *channel)
@@ -50,7 +50,7 @@ ScriptAudioPlayback *AudioChannel_GetPlayback(ScriptAudioChannel *channel)
 {
     if (AssertChannel(channel, "AudioChannel.Playback"))
     {
-        auto clip = AudioChans::GetAtChannel(channel->id);
+        auto clip = gameaudio.GetAtChannel(channel->id);
         return static_cast<ScriptAudioPlayback*>
             (clip ? ccGetObjectAddressFromHandle(clip->GetSourceClipID()) : nullptr);
     }
@@ -67,7 +67,7 @@ bool AudioChannel_GetIsPlaying(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.IsPlaying"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetIsPlaying(&delegate_playback);
     }
     return false;
@@ -77,7 +77,7 @@ bool AudioChannel_GetIsPaused(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.IsPaused"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetIsPaused(&delegate_playback);
     }
     return false;
@@ -87,7 +87,7 @@ int AudioChannel_GetPanning(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Panning"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetPanning(&delegate_playback);
     }
     return false;
@@ -97,7 +97,7 @@ void AudioChannel_SetPanning(ScriptAudioChannel *channel, int panning)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Panning"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         AudioPlayback_SetPanning(&delegate_playback, panning);
     }
 }
@@ -106,7 +106,7 @@ ScriptAudioClip* AudioChannel_GetPlayingClip(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.PlayingClip"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetPlayingClip(&delegate_playback);
     }
     return nullptr;
@@ -116,7 +116,7 @@ int AudioChannel_GetPlayingType(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.PlayingType"))
     {
-        auto clip = AudioChans::GetAtChannel(channel->id);
+        auto clip = gameaudio.GetAtChannel(channel->id);
         return clip ? clip->GetSourceAudioType() : AUDIOTYPE_UNDEFINED;
     }
     return AUDIOTYPE_UNDEFINED;
@@ -126,7 +126,7 @@ int AudioChannel_GetPosition(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Position"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetPosition(&delegate_playback);
     }
     return 0;
@@ -136,7 +136,7 @@ int AudioChannel_GetPositionMs(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.PositionMs"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetPositionMs(&delegate_playback);
     }
     return 0;
@@ -146,7 +146,7 @@ int AudioChannel_GetLengthMs(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.LengthMs"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetLengthMs(&delegate_playback);
     }
     return 0;
@@ -166,7 +166,7 @@ int AudioChannel_GetVolume(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Volume"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetVolume(&delegate_playback);
     }
     return 0;
@@ -176,7 +176,7 @@ void AudioChannel_SetVolume(ScriptAudioChannel *channel, int volume)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Volume"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_SetVolume(&delegate_playback, volume);
     }
 }
@@ -185,7 +185,7 @@ int AudioChannel_GetSpeed(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Speed"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_GetSpeed(&delegate_playback);
     }
     return 0;
@@ -195,7 +195,7 @@ void AudioChannel_SetSpeed(ScriptAudioChannel *channel, int speed)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Speed"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         return AudioPlayback_SetSpeed(&delegate_playback, speed);
     }
 }
@@ -204,7 +204,7 @@ void AudioChannel_Stop(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Stop"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         AudioPlayback_Stop(&delegate_playback);
     }
 }
@@ -213,7 +213,7 @@ void AudioChannel_Pause(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Pause"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         AudioPlayback_Pause(&delegate_playback);
     }
 }
@@ -222,7 +222,7 @@ void AudioChannel_Resume(ScriptAudioChannel *channel)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Resume"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         AudioPlayback_Resume(&delegate_playback);
     }
 }
@@ -231,7 +231,7 @@ void AudioChannel_Seek(ScriptAudioChannel *channel, int pos)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.Seek"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         AudioPlayback_Seek(&delegate_playback, pos);
     }
 }
@@ -240,7 +240,7 @@ void AudioChannel_SeekMs(ScriptAudioChannel *channel, int posms)
 {
     if (AssertChannelHasClip(channel, "AudioChannel.SeekMs"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         AudioPlayback_SeekMs(&delegate_playback, posms);
     }
 }
@@ -249,7 +249,7 @@ void AudioChannel_SetRoomLocation(ScriptAudioChannel *channel, int xpos, int ypo
 {
     if (AssertChannelHasClip(channel, "AudioChannel.SetRoomLocation"))
     {
-        ScriptAudioPlayback delegate_playback(AudioChans::GetPlaybackIDFromChan(channel->id));
+        ScriptAudioPlayback delegate_playback(gameaudio.GetPlaybackIDFromChan(channel->id));
         AudioPlayback_SetRoomLocation(&delegate_playback, xpos, ypos, max_dist);
     }
 }

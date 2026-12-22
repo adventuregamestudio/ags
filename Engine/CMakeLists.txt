@@ -263,6 +263,8 @@ target_sources(engine
     game/savegame_internal.h
     game/viewport.cpp
     game/viewport.h
+    game/audio/gameaudiostate.cpp
+    game/audio/gameaudiostate.h
     gfx/ali3dexception.h
     gfx/ali3dogl.cpp
     gfx/ali3dogl.h

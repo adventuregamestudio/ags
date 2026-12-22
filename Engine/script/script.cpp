@@ -795,7 +795,7 @@ void PostScriptProcessing()
     // FIXME: sync audio in case any screen changing or time-consuming post-script actions were scheduled
     if (copyof->PostScriptActions.size() > 0)
     {
-        sync_audio_playback();
+        gameaudio.UpdateSyncPlaybackOnly();
     }
 
     const int old_room_number = displayed_room;
@@ -867,7 +867,7 @@ void PostScriptProcessing()
 
     if (copyof->PostScriptActions.size() > 0)
     {
-        sync_audio_playback();
+        gameaudio.UpdateSyncPlaybackOnly();
     }
 }
 

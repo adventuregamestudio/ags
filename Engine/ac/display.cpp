@@ -85,7 +85,7 @@ public:
     {
         sys_evt_process_pending();
 
-        update_audio_system_on_game_loop();
+        gameaudio.Update();
         UpdateCursorAndDrawables();
 
         Draw();
@@ -108,7 +108,7 @@ public:
         if (play.speech_voice_blocking)
         {
             // extend life of text if the voice hasn't finished yet
-            if (AudioChans::ChannelIsPlaying(SCHAN_SPEECH) && (play.fast_forward == 0))
+            if (gameaudio.ChannelIsPlaying(SCHAN_SPEECH) && (play.fast_forward == 0))
             {
                 if (_timer <= 1)
                     _timer = 1;

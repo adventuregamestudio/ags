@@ -154,7 +154,7 @@ bool PlayViewFrameSound(int view, int loop, int frame, int sound_volume, int sou
         return false;
 
     // play this sound (eg. footstep)
-    auto aplay = play_audio_clip_by_index(views[view].loops[loop].frames[frame].sound);
+    auto aplay = gameaudio.PlayClipByIndex(views[view].loops[loop].frames[frame].sound);
     if (aplay)
     {
         aplay->SetVolume(aplay->GetVolume() * Math::Clamp(sound_volume, 0, 100) / 100);

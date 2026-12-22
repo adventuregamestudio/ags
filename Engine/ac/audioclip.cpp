@@ -25,6 +25,7 @@
 #include "script/runtimescriptvalue.h"
 
 using namespace AGS::Common;
+using namespace AGS::Engine;
 
 extern GameSetupStruct game;
 extern std::vector<ScriptAudioType> scrAudioTypes;
@@ -83,7 +84,7 @@ void AudioClip_Stop(ScriptAudioClip *clip)
 {
     for (int i = NUM_SPEECH_CHANS; i < game.GetAudioChannelCount(); i++)
     {
-        auto ch = AudioChans::GetAtChannelIfPlaying(i);
+        auto ch = gameaudio.GetAtChannelIfPlaying(i);
         if ((ch != nullptr) && (ch->GetSourceClipID() == clip->id))
         {
             AudioChannel_Stop(&scrAudioChannel[i]);
@@ -102,22 +103,22 @@ inline void AudioClip_SetPlayParams(ScriptAudioClip *clip, int &priority, int &r
 ScriptAudioPlayback* AudioClip_Play(ScriptAudioClip *clip, int priority, int repeat)
 {
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip(clip, priority, repeat, 0, false);
-    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
+    auto aplay = gameaudio.PlayClip(clip, priority, repeat, 0, false);
+    return aplay ? aplay->GetScriptPlayback() : create_empty_script_playback();
 }
 
 ScriptAudioPlayback* AudioClip_PlayFrom(ScriptAudioClip *clip, int position, int priority, int repeat)
 {
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip(clip, priority, repeat, position, false);
-    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
+    auto aplay = gameaudio.PlayClip(clip, priority, repeat, position, false);
+    return aplay ? aplay->GetScriptPlayback() : create_empty_script_playback();
 }
 
 ScriptAudioPlayback* AudioClip_PlayQueued(ScriptAudioClip *clip, int priority, int repeat)
 {
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip(clip, priority, repeat, 0, true);
-    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
+    auto aplay = gameaudio.PlayClip(clip, priority, repeat, 0, true);
+    return aplay ? aplay->GetScriptPlayback() : create_empty_script_playback();
 }
 
 ScriptAudioPlayback* AudioClip_PlayOnChannel(ScriptAudioClip *clip, int chan, int priority, int repeat)
@@ -126,8 +127,8 @@ ScriptAudioPlayback* AudioClip_PlayOnChannel(ScriptAudioClip *clip, int chan, in
         quitprintf("!AudioClip.PlayOnChannel: invalid channel %d, the range is %d - %d",
             chan, NUM_SPEECH_CHANS, game.GetAudioChannelCount() - 1);
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip_direct(clip, chan, priority, repeat);
-    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
+    auto aplay = gameaudio.PlayClipDirect(clip, chan, priority, repeat);
+    return aplay ? aplay->GetScriptPlayback() : create_empty_script_playback();
 }
 
 ScriptAudioPlayback *AudioClip_PlayAsType(ScriptAudioClip *clip, int type, int chan, int priority, int repeat)
@@ -141,15 +142,15 @@ ScriptAudioPlayback *AudioClip_PlayAsType(ScriptAudioClip *clip, int type, int c
     if (chan == SCR_NO_VALUE)
         chan = -1;
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip(AudioPlaySetup(clip, type, chan), priority, repeat);
-    return aplay ? aplay->GetScriptPlayback() : AudioPlays::CreateEmptyScriptPlayback();
+    auto aplay = gameaudio.PlayClip(AudioPlaySetup(clip, type, chan), priority, repeat);
+    return aplay ? aplay->GetScriptPlayback() : create_empty_script_playback();
 }
 
 inline ScriptAudioChannel *GetChannelFromClip(SoundClip *clip)
 {
     if (clip)
     {
-        int chan_id = AudioChans::GetChannelIDFromPlayback(clip->GetAudioPlaybackID());
+        int chan_id = gameaudio.GetChannelIDFromPlayback(clip->GetAudioPlaybackID());
         return chan_id >= 0 && chan_id < MAX_GAME_CHANNELS ? &scrAudioChannel[chan_id] : nullptr;
     }
     return nullptr;
@@ -159,7 +160,7 @@ inline ScriptAudioChannel *GetChannelFromClip(SoundClip *clip)
 ScriptAudioChannel *AudioClip_Play_AsChan(ScriptAudioClip *clip, int priority, int repeat)
 {
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip(clip, priority, repeat, 0, false);
+    auto aplay = gameaudio.PlayClip(clip, priority, repeat, 0, false);
     return GetChannelFromClip(aplay.get());
 }
 
@@ -167,7 +168,7 @@ ScriptAudioChannel *AudioClip_Play_AsChan(ScriptAudioClip *clip, int priority, i
 ScriptAudioChannel* AudioClip_PlayFrom_AsChan(ScriptAudioClip *clip, int position, int priority, int repeat)
 {
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip(clip, priority, repeat, position, false);
+    auto aplay = gameaudio.PlayClip(clip, priority, repeat, position, false);
     return GetChannelFromClip(aplay.get());
 }
 
@@ -175,7 +176,7 @@ ScriptAudioChannel* AudioClip_PlayFrom_AsChan(ScriptAudioClip *clip, int positio
 ScriptAudioChannel* AudioClip_PlayQueued_AsChan(ScriptAudioClip *clip, int priority, int repeat)
 {
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip(clip, priority, repeat, 0, true);
+    auto aplay = gameaudio.PlayClip(clip, priority, repeat, 0, true);
     return GetChannelFromClip(aplay.get());
 }
 
@@ -186,7 +187,7 @@ ScriptAudioChannel *AudioClip_PlayOnChannel_AsChan(ScriptAudioClip *clip, int ch
         quitprintf("!AudioClip.PlayOnChannel: invalid channel %d, the range is %d - %d",
             chan, NUM_SPEECH_CHANS, game.GetAudioChannelCount() - 1);
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip_direct(clip, chan, priority, repeat);
+    auto aplay = gameaudio.PlayClipDirect(clip, chan, priority, repeat);
     return GetChannelFromClip(aplay.get());
 }
 
@@ -202,7 +203,7 @@ ScriptAudioChannel *AudioClip_PlayAsType_AsChan(ScriptAudioClip *clip, int type,
     if (chan == SCR_NO_VALUE)
         chan = -1;
     AudioClip_SetPlayParams(clip, priority, repeat);
-    auto aplay = play_audio_clip(AudioPlaySetup(clip, type, chan), priority, repeat);
+    auto aplay = gameaudio.PlayClip(AudioPlaySetup(clip, type, chan), priority, repeat);
     return GetChannelFromClip(aplay.get());
 }
 

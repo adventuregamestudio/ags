@@ -205,21 +205,7 @@ void Game_StopAudio(int audioType)
 {
     if ((audioType != SCR_NO_VALUE) && !AssertAudioType("Game.StopAudio", audioType))
         return;
-    for (int aa = 0; aa < game.GetAudioChannelCount(); aa++)
-    {
-        if (audioType == SCR_NO_VALUE)
-        {
-            stop_or_fade_out_channel(aa);
-        }
-        else
-        {
-            int play_atype = AudioChannel_GetPlayingType(&scrAudioChannel[aa]);
-            if (play_atype == audioType)
-                stop_or_fade_out_channel(aa);
-        }
-    }
-
-    remove_clips_of_type_from_queue(audioType);
+    gameaudio.StopFadeAllPlaybacksOfType(audioType);
 }
 
 int Game_IsAudioPlaying(int audioType)
@@ -282,7 +268,7 @@ void Game_SetAudioTypeSpeechVolumeDrop(int audioType, int volumeDrop)
     Debug::Printf("Game.SetAudioTypeSpeechVolumeDrop: type: %d, drop: %d", audioType, volumeDrop);
     int volume_factor = Math::Clamp(100 - volumeDrop, 0, 100);
     game.audioClipTypes[audioType].SpeechVolumeFactor = volume_factor;
-    update_volume_drop_if_voiceover(audioType);
+    gameaudio.ApplyVolumeDropIfVoiceOver(audioType);
 }
 
 int Game_GetAudioTypeVolume(int audioType)
@@ -305,10 +291,8 @@ void Game_SetAudioTypeVolume(int audioType, int volume, int /*changeType*/)
     // NOTE: changeType parameter is no longer used here, being deprecated
     // Set type's volume and update its dynamic volume factor
     game.audioClipTypes[audioType].Volume = volume;
-    update_volume_drop_if_voiceover(audioType);
-    // Update playback volume
-    update_audio_playback_volume(audioType);
-    update_audio_queue_volume(audioType);
+    gameaudio.ApplyVolumeDropIfVoiceOver(audioType);
+    gameaudio.UpdateCurrentState(audioType);
 }
 
 //=============================================================================
@@ -1084,12 +1068,12 @@ ScriptAudioClip *Game_GetAudioClip(int index)
 
 int Game_GetAudioPlaybackCount()
 {
-    return AudioPlays::GetActivePlays().size();
+    return gameaudio.GetActivePlays().size();
 }
 
 ScriptAudioPlayback *Game_GetAudioPlayback(int index)
 {
-    const auto &aplays = AudioPlays::GetActivePlays();
+    const auto &aplays = gameaudio.GetActivePlays();
     if (index < 0 || (size_t)index >= aplays.size())
         return nullptr;
     return aplays[index]->GetScriptPlayback();
@@ -1097,12 +1081,12 @@ ScriptAudioPlayback *Game_GetAudioPlayback(int index)
 
 int Game_GetAudioQueueLength()
 {
-    return AudioPlays::GetQueue().size();
+    return gameaudio.GetQueue().size();
 }
 
 ScriptAudioPlayback *Game_GetAudioQueue(int index)
 {
-    const auto &aplays = AudioPlays::GetQueue();
+    const auto &aplays = gameaudio.GetQueue();
     if (index < 0 || (size_t)index >= aplays.size())
         return nullptr;
     return aplays[index]->GetScriptPlayback();
@@ -1214,7 +1198,7 @@ ScriptAudioPlayback *Game_PlayVoiceClip(CharacterInfo *ch, int sndid, bool as_sp
 {
     if (!play_voice_nonblocking(ch ? ch->index_id : -1 /* narrator */, sndid, as_speech))
         return nullptr;
-    auto soundfx = AudioChans::GetAtChannel(SCHAN_SPEECH);
+    auto soundfx = gameaudio.GetAtChannel(SCHAN_SPEECH);
     return soundfx ? soundfx->GetScriptPlayback() : nullptr;
 }
 
@@ -1231,7 +1215,7 @@ ScriptAudioPlayback *Game_PlayVoiceClipAsType(CharacterInfo *ch, int sndid, int 
 
     if (!play_voice_clip_as_type(ch ? ch->index_id : -1 /* narrator */, sndid, audio_type, chan, priority, repeat))
         return nullptr;
-    auto soundfx = AudioChans::GetAtChannel(SCHAN_SPEECH);
+    auto soundfx = gameaudio.GetAtChannel(SCHAN_SPEECH);
     return soundfx ? soundfx->GetScriptPlayback() : nullptr;
 }
 
@@ -1741,7 +1725,7 @@ void stop_fast_forwarding() {
     // Restore actual volume of sounds
     for (int aa = 0; aa < TOTAL_AUDIO_CHANNELS; aa++)
     {
-        auto ch = AudioChans::GetAtChannelIfPlaying(aa);
+        auto ch = gameaudio.GetAtChannelIfPlaying(aa);
         if (ch)
         {
             ch->SetMute(false);
@@ -1870,7 +1854,7 @@ void display_switch_out_suspend()
     video_single_pause();
     // Pause all the sounds
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; i++) {
-        auto ch = AudioChans::GetAtChannelIfPlaying(i);
+        auto ch = gameaudio.GetAtChannelIfPlaying(i);
         if (ch) {
             ch->Pause();
         }
@@ -1898,7 +1882,7 @@ void display_switch_in_resume()
 
     // Resume all the sounds
     for (int i = 0; i < TOTAL_AUDIO_CHANNELS; i++) {
-        auto ch = AudioChans::GetAtChannelIfPlaying(i);
+        auto ch = gameaudio.GetAtChannelIfPlaying(i);
         if (ch) {
             ch->Resume();
         }

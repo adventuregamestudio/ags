@@ -32,7 +32,7 @@ extern CCAudioType ccDynamicAudioType;
 
 std::shared_ptr<SoundClip> GetPlaybackValidate(ScriptAudioPlayback *sc_playback, const char *api_name)
 {
-    auto clip = AudioPlays::GetPlayback(sc_playback->GetID());
+    auto clip = gameaudio.GetPlayback(sc_playback->GetID());
     if (!clip)
         debug_script_error("%s: invalid playback object", api_name);
     return clip;
@@ -40,7 +40,7 @@ std::shared_ptr<SoundClip> GetPlaybackValidate(ScriptAudioPlayback *sc_playback,
 
 ScriptAudioChannel *AudioPlayback_GetChannel(ScriptAudioPlayback *sc_playback)
 {
-    int chan_id = AudioChans::GetChannelIDFromPlayback(sc_playback->GetID());
+    int chan_id = gameaudio.GetChannelIDFromPlayback(sc_playback->GetID());
     if (chan_id < 0)
         debug_script_error("%s: invalid playback object", "AudioPlayback.Channel");
     if (chan_id >= 0 && chan_id < MAX_GAME_CHANNELS)
@@ -53,7 +53,7 @@ ScriptAudioChannel *AudioPlayback_GetChannel(ScriptAudioPlayback *sc_playback)
 bool AudioPlayback_GetIsPlaying(ScriptAudioPlayback *sc_playback)
 {
     // Do not assert that the playback is valid, for convenience
-    auto clip = AudioPlays::GetPlayback(sc_playback->GetID());
+    auto clip = gameaudio.GetPlayback(sc_playback->GetID());
     return clip ? clip->IsPlayStarted() : false;
 }
 
@@ -163,16 +163,16 @@ void AudioPlayback_Stop(ScriptAudioPlayback *sc_playback)
         if (clip->IsPlayStarted())
         {
             // Playback started: must be on a channel, requires special processing
-            int chan_id = AudioChans::GetChannelIDFromPlayback(clip->GetAudioPlaybackID());
+            int chan_id = gameaudio.GetChannelIDFromPlayback(clip->GetAudioPlaybackID());
             if (chan_id >= 0 && chan_id < TOTAL_AUDIO_CHANNELS)
             {
                 if (chan_id == SCHAN_SPEECH && play.IsNonBlockingVoiceSpeech())
                     stop_voice_nonblocking();
                 else 
-                    stop_or_fade_out_channel(chan_id);
+                    gameaudio.StopOrFadeOutChannel(chan_id);
             }
         }
-        AudioPlays::RemovePlayback(sc_playback->GetID());
+        gameaudio.RemovePlayback(sc_playback->GetID());
     }
 }
 
@@ -234,7 +234,7 @@ void AudioPlayback_SetRoomLocation(ScriptAudioPlayback *sc_playback, int xpos, i
         clip->SetEmitterPosition((xpos > 0) ? xpos : -1, ypos, max_dist);
         if (xpos > 0)
         {
-            update_directional_sound_vol();
+            gameaudio.UpdateCurrentState();;
         }
         else
         {

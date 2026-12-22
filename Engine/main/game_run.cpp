@@ -1401,7 +1401,7 @@ void UpdateGameOnce(bool do_controls, AGS::Engine::IDriverDependantBitmap *extra
 
     // Sync video and audio with the game logic
     update_video_system_on_game_loop();
-    update_audio_system_on_game_loop();
+    gameaudio.Update();
     // Update drawable object states, which depend on their positions,
     // room region properties, or other object positions
     UpdateDrawableObjectStates(true /* cursor-related update */, mwasatx, mwasaty);
@@ -1438,7 +1438,7 @@ void UpdateGameOnce(bool do_controls, AGS::Engine::IDriverDependantBitmap *extra
 
 void UpdateGameAudioOnly()
 {
-    update_audio_system_on_game_loop();
+    gameaudio.Update();
     game_loop_update_loop_counter();
     game_loop_update_fps();
     WaitForNextFrame();

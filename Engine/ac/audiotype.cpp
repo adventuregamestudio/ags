@@ -80,7 +80,7 @@ int AudioType_GetMaxPlaybackCount(ScriptAudioType *sc_audio_type)
 int AudioType_GetPlaybackCount(ScriptAudioType *sc_audio_type)
 {
     if (AssertAudioType(sc_audio_type, "AudioType.PlaybackCount"))
-        return AudioPlays::GetActivePlaysForType(sc_audio_type->id).size();
+        return gameaudio.GetActivePlaysForType(sc_audio_type->id).size();
     return 0;
 }
 
@@ -88,7 +88,7 @@ ScriptAudioPlayback *AudioType_GetPlayback(ScriptAudioType *sc_audio_type, int p
 {
     if (AssertAudioType(sc_audio_type, "AudioType.Playbacks"))
     {
-        const auto &playbacks = AudioPlays::GetActivePlaysForType(sc_audio_type->id);
+        const auto &playbacks = gameaudio.GetActivePlaysForType(sc_audio_type->id);
         if (playback_index >= 0 && static_cast<uint32_t>(playback_index) < playbacks.size())
         {
             return playbacks[playback_index]->GetScriptPlayback();
@@ -123,7 +123,7 @@ void AudioType_SetSpeechVolumeFactor(ScriptAudioType *sc_audio_type, int volume_
     {
         volume_factor = Math::Clamp(volume_factor, 0, 100);
         game.audioClipTypes[sc_audio_type->id].SpeechVolumeFactor = volume_factor;
-        update_volume_drop_if_voiceover(sc_audio_type->id);
+        gameaudio.ApplyVolumeDropIfVoiceOver(sc_audio_type->id);
     }
 }
 

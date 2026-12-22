@@ -45,7 +45,7 @@ void SetSpeechVolume(int newvol)
         quit("!SetSpeechVolume: invalid volume - must be from 0-255");
 
     newvol = newvol * 100 / 255; // speech volume was in 255-based units
-    auto ch = AudioChans::GetAtChannel(SCHAN_SPEECH);
+    auto ch = gameaudio.GetAtChannel(SCHAN_SPEECH);
     if (ch)
         ch->SetVolume(newvol);
     play.dynamic_audio_type_volumes[AUDIOTYPE_SPEECH] = newvol;
@@ -108,7 +108,7 @@ static AssetPath find_voice_clip(const String &voice_name)
 // voice_name should be bare clip name without extension
 static bool play_voice_clip_on_channel(const String &voice_name)
 {
-    stop_and_destroy_channel(SCHAN_SPEECH);
+    gameaudio.RemovePlaybackOnChannel(SCHAN_SPEECH);
 
     AssetPath apath = find_voice_clip(voice_name);
     if (!apath)
@@ -124,7 +124,7 @@ static bool play_voice_clip_on_channel(const String &voice_name)
     }
 
     voice_clip->SetVolume(play.dynamic_audio_type_volumes[AUDIOTYPE_SPEECH]);
-    AudioPlays::AddPlaybackToChannel(std::move(voice_clip), SCHAN_SPEECH);
+    gameaudio.AddPlaybackToChannel(std::move(voice_clip), SCHAN_SPEECH);
     return true;
 }
 
@@ -140,8 +140,8 @@ static bool play_voice_clip_impl(const String &voice_name, bool as_speech, bool 
     play.speech_has_voice = true;
     play.speech_voice_blocking = is_blocking;
 
-    cancel_scheduled_music_update();
-    apply_volume_drop_modifier(AUDIOTYPE_UNDEFINED, true);
+    gameaudio.CancelSuppressedAudioUpdate();
+    gameaudio.ApplyVolumeDropModifier(AUDIOTYPE_UNDEFINED, true);
     return true;
 }
 
@@ -150,8 +150,8 @@ static void stop_voice_clip_impl()
 {
     // update the music in a bit (fixes two speeches follow each other
     // and music going up-then-down)
-    schedule_music_update_at(Clock::now() + std::chrono::milliseconds(500));
-    stop_and_destroy_channel(SCHAN_SPEECH);
+    gameaudio.ScheduleSuppressedAudioUpdate(Clock::now() + std::chrono::milliseconds(500));
+    gameaudio.RemovePlaybackOnChannel(SCHAN_SPEECH);
 }
 
 bool play_voice_speech(int charid, int sndid)
@@ -217,7 +217,7 @@ std::shared_ptr<SoundClip> play_voice_clip_as_type(int charid, int sndid, int ty
     sc_clip.fileName = apath.Name;
     sc_clip.fileType = ScriptAudioClip::GetAudioFileTypeFromExt(Path::GetFileExtension(apath.Name).GetCStr());
     sc_clip.bundlingType = kAudioBundle_SpeechVox;
-    return play_audio_clip(AudioPlaySetup(&sc_clip, type, chan), priority, repeat);
+    return gameaudio.PlayClip(AudioPlaySetup(&sc_clip, type, chan), priority, repeat);
 }
 
 void stop_voice_speech()

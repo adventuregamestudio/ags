@@ -15,7 +15,7 @@
 // SoundClip - an interface for an audio playback configuration and control.
 //
 // SoundClip plays two-part role:
-// - as a link between audioplayer api in script
+// - as a link between audioplayback api in script
 //       and playback logic in the engine;
 // - as a link between playback logic and the audio backend,
 //       with which it syncs at certain times (see below).

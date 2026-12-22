@@ -154,6 +154,12 @@
     <Filter Include="Source Files\util">
       <UniqueIdentifier>{fa93d5a4-ee74-4229-a79c-3a7f3be1e634}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\game\audio">
+      <UniqueIdentifier>{c3fbcee9-8bd5-48ad-875f-55da3d14ee36}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\game\audio">
+      <UniqueIdentifier>{73ca472f-2fae-432e-919c-61100463dede}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\Engine\ac\audiochannel.cpp">
@@ -770,6 +776,9 @@
     </ClCompile>
     <ClCompile Include="..\..\Engine\ac\audiotype.cpp">
       <Filter>Source Files\ac</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Engine\game\audio\gameaudiostate.cpp">
+      <Filter>Source Files\game\audio</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -1547,6 +1556,9 @@
     <ClInclude Include="..\..\Engine\ac\dynobj\scriptaudioplayback.h">
       <Filter>Header Files\ac\dynobj</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\Engine\game\audio\gameaudiostate.h">
+      <Filter>Header Files\game\audio</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="..\..\Engine\resource\game-1.ico">
@@ -1560,6 +1572,7 @@
     <None Include="..\..\Engine\ac\route_finder_jps.inl">
       <Filter>Header Files\ac</Filter>
     </None>
+    <None Include="$(AGS_SDL_DLL)" />
     <None Include="$(AGS_SDL_DLL)" />
     <None Include="$(AGS_SDL_DLL)" />
     <None Include="$(AGS_SDL_DLL)" />

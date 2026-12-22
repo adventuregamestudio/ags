@@ -145,7 +145,7 @@ int CSCIWaitMessage(CSCIMessage * cscim)
     while (1) {
         sys_evt_process_pending();
 
-        update_audio_system_on_game_loop();
+        gameaudio.Update();
         refresh_gui_screen();
 
         cscim->id = -1;

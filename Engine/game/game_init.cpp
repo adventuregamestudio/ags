@@ -598,7 +598,7 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
     // Default viewport and camera, draw data, etc, should be created when resolution is set
     play.CreatePrimaryViewportAndCamera();
     init_game_drawdata();
-    init_game_audio(game);
+    gameaudio.Init();
 
     //
     // 6. Register engine API exports

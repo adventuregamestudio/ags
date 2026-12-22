@@ -1249,7 +1249,7 @@ bool DialogOptions::Run()
     else
     {
         update_polled_stuff();
-        update_audio_system_on_game_loop();
+        gameaudio.Update();
         UpdateCursorAndDrawables();
         render_graphics();
 

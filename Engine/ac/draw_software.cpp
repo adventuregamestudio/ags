@@ -428,20 +428,29 @@ void update_invalid_region(Bitmap *ds, Bitmap *src, const DirtyRects &rects, boo
     {
         const std::vector<IRRow> &dirtyRow = rects.DirtyRows;
         const int surf_height = rects.SurfaceSize.Height;
+
+        // Calculate the valid horizontal range for bitmap copies.
+        const int min_x = std::max(-src_x, -dst_x);
+        const int max_x = std::min(
+            src->GetWidth() - 1 - src_x,
+            ds->GetWidth() - 1 - dst_x);
+
         // TODO: is this IsMemoryBitmap check is still relevant?
         // If bitmaps properties match and no transform required other than linear offset
         if (src->GetColorDepth() == ds->GetColorDepth())
         {
             const int bypp = src->GetBPP();
+            // Calculate the valid vertical range before copying scanlines.
+            const int first_row = std::max(0, std::max(-src_y, -dst_y));
+            const int last_row = std::min(surf_height, std::min(
+                src->GetHeight() - src_y,
+                ds->GetHeight() - dst_y));
+
             // do the fast memory copy
-            for (int i = 0; i < surf_height; i++)
+            for (int i = first_row; i < last_row; i++)
             {
                 const int source_y = i + src_y;
                 const int destination_y = i + dst_y;
-
-                if (source_y < 0 || source_y >= src->GetHeight() ||
-                    destination_y < 0 || destination_y >= ds->GetHeight())
-                    continue;
 
                 const IRRow &dirty_row = dirtyRow[i];
                 if (dirty_row.numSpans == 0)
@@ -455,10 +464,8 @@ void update_invalid_region(Bitmap *ds, Bitmap *src, const DirtyRects &rects, boo
                     int tx2 = dirty_row.span[k].x2;
 
                     // Restrict the copy to valid source and destination coordinates.
-                    tx1 = std::max(tx1, std::max(-src_x, -dst_x));
-                    tx2 = std::min(tx2, std::min(
-                        src->GetWidth() - 1 - src_x,
-                        ds->GetWidth() - 1 - dst_x));
+                    tx1 = std::max(tx1, min_x);
+                    tx2 = std::min(tx2, max_x);
 
                     if (tx1 > tx2)
                         continue;
@@ -487,10 +494,8 @@ void update_invalid_region(Bitmap *ds, Bitmap *src, const DirtyRects &rects, boo
                     int tx2 = dirty_row.span[k].x2;
 
                     // Restrict the horizontal range to both bitmap boundaries.
-                    tx1 = std::max(tx1, std::max(-src_x, -dst_x));
-                    tx2 = std::min(tx2, std::min(
-                        src->GetWidth() - 1 - src_x,
-                        ds->GetWidth() - 1 - dst_x));
+                    tx1 = std::max(tx1, min_x);
+                    tx2 = std::min(tx2, max_x);
 
                     // Restrict the vertical range to both bitmap boundaries.
                     const int source_y = i + src_y;

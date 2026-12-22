@@ -52,7 +52,7 @@ namespace AGS.Types
         private int _gameFPS = 60;
         private bool _allowRelativeAssetResolution = false;
         private bool _debugMode = false;
-        private bool _antiGlideMode = false;
+        private bool _antiGlideMode = true;
         private bool _walkInLookMode = false;
         private InterfaceDisabledAction _whenInterfaceDisabled = InterfaceDisabledAction.GreyOut;
         private bool _clipGuiControls = true;
@@ -693,8 +693,8 @@ namespace AGS.Types
         [Browsable(false)]
         public bool AntiGlideMode
 	    {
-		    get { return _antiGlideMode;}
-		    set { _antiGlideMode = value;}
+		    get { return _antiGlideMode; }
+		    set { _antiGlideMode = value; }
 	    }
 
         [DisplayName("Scale Character sprite offsets")]

@@ -494,12 +494,13 @@ static void update_all_viewcams_with_newroom()
     for (int i = 0; i < play.GetRoomCameraCount(); ++i)
     {
         auto cam = play.GetRoomCamera(i);
-        const Rect old_pos = cam->GetRect();
-        cam->SetSize(old_pos.GetSize());
-        const Rect &rc = cam->GetRect();
-        int x = Math::Clamp(old_pos.Left, 0, thisroom.Width - rc.GetWidth());
-        int y = Math::Clamp(old_pos.Top, 0, thisroom.Height - rc.GetHeight());
-        cam->SetAt(x, y);
+        if (!cam->IsLocked())
+        {
+            const Rect &rc = cam->GetRect();
+            int x = Math::Clamp(rc.Left, 0, thisroom.Width - rc.GetWidth());
+            int y = Math::Clamp(rc.Top, 0, thisroom.Height - rc.GetHeight());
+            cam->SetAt(x, y);
+        }
     }
 }
 

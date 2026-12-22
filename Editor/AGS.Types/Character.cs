@@ -49,7 +49,7 @@ namespace AGS.Types
         private bool _diagonalLoops = true;
         private bool _adjustSpeedWithScaling;
         private bool _adjustVolumeWithScaling;
-        private bool _movementLinkedToAnimation = false;
+        private bool _movementLinkedToAnimation = true;
         private CustomProperties _properties = new CustomProperties(CustomPropertyAppliesTo.Characters);
         private Interactions _interactions = new Interactions(_interactionSchema);
 
@@ -397,7 +397,7 @@ namespace AGS.Types
 
         [Description("The character will only move when its animation frame changes (this avoids a 'gliding' effect)")]
         [Category("Movement")]
-        [DefaultValue(false)]
+        [DefaultValue(true)]
         public bool MovementLinkedToAnimation
         {
             get { return _movementLinkedToAnimation; }

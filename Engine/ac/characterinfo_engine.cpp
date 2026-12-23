@@ -26,7 +26,6 @@
 #include "game/roomstruct.h"
 #include "main/game_run.h"
 #include "main/update.h"
-#include "media/audio/audio_system.h"
 
 using namespace AGS::Common;
 

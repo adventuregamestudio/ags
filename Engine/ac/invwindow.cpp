@@ -31,7 +31,6 @@
 #include "gui/guidialog.h"
 #include "gui/guimain.h"
 #include "main/game_run.h"
-#include "media/audio/audio_system.h"
 #include "platform/base/agsplatformdriver.h"
 #include "script/runtimescriptvalue.h"
 #include "util/wgt2allg.h"

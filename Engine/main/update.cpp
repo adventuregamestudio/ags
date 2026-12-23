@@ -35,11 +35,11 @@
 #include "ac/timer.h"
 #include "ac/viewframe.h"
 #include "ac/walkablearea.h"
+#include "game/audio/gameaudiostate.h"
 #include "gfx/bitmap.h"
 #include "gfx/graphicsdriver.h"
 #include "main/game_run.h"
 #include "main/update.h"
-#include "media/audio/audio_system.h"
 
 
 using namespace AGS::Common;

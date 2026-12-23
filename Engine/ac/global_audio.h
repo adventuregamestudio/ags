@@ -15,12 +15,11 @@
 #define __AGS_EE_AC__GLOBALAUDIO_H
 
 #include "speech.h"
+#include "game/audio/soundclip.h"
 
 void    SetSpeechVolume(int newvol);
 int     IsSpeechVoxAvailable();
 int     IsMusicVoxAvailable ();
-
-class SoundClip;
 
 //=============================================================================
 // Play voice-over for the active blocking speech and initialize relevant data
@@ -28,7 +27,7 @@ bool    play_voice_speech(int charid, int sndid);
 // Play voice-over clip in non-blocking manner
 bool    play_voice_nonblocking(int charid, int sndid, bool as_speech);
 // Play voice-over clip in non-blocking manner, as a given audio type, optionally selecting an explicit channel
-std::shared_ptr<SoundClip> play_voice_clip_as_type(int charid, int sndid, int type, int chan, int priority, int repeat);
+std::shared_ptr<AGS::Engine::SoundClip> play_voice_clip_as_type(int charid, int sndid, int type, int chan, int priority, int repeat);
 // Stop voice-over for the active speech and reset relevant data
 void    stop_voice_speech();
 // Stop non-blocking voice-over and revert audio volumes if necessary

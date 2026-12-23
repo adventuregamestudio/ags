@@ -21,10 +21,10 @@
 #include "ac/dynobj/cc_dynamicobjectref.h"
 #include "ac/dynobj/scriptstring.h"
 #include "debug/debug_log.h"
+#include "game/audio/gameaudiostate.h"
 #include "gfx/bitmap.h"
 #include "script/runtimescriptvalue.h"
 #include "script/script.h"
-#include "media/audio/audio_system.h"
 #include "util/math.h"
 
 using namespace AGS::Common;

@@ -35,7 +35,6 @@
 #include "gfx/ali3dexception.h"
 #include "main/game_run.h"
 #include "main/game_start.h"
-#include "media/audio/audio_system.h"
 #include "script/script.h"
 
 using namespace AGS::Common;

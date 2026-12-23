@@ -11,10 +11,14 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-#ifndef __AC_AUDIODEFINES_H
-#define __AC_AUDIODEFINES_H
+#ifndef __AGS_EE_MEDIA__PLAYBACKDEFINES_H__
+#define __AGS_EE_MEDIA__PLAYBACKDEFINES_H__
 
-#define MUS_UNKNOWN 0
+namespace AGS
+{
+namespace Engine
+{
+
 // Media playback status
 // FIXME: the PlayStateInitial may be a problem, because it does not let know
 // what is the future player state is, after data finishes loading. Review this!
@@ -42,14 +46,7 @@ inline bool IsPlaybackDone(PlaybackState state)
         state == PlayStateFinished || state == PlayStateError;
 }
 
-// Total number of channels: game chans + utility chans
-#define TOTAL_AUDIO_CHANNELS      MAX_GAME_CHANNELS
-// Number of game channels reserved for speech voice-over
-#define NUM_SPEECH_CHANS          1
-// Fixed audio channel ID used for speech
-#define SCHAN_SPEECH              0
+} // namespace Engine
+} // namespace AGS
 
-// Used in locational sounds (FIXME: rename)
-#define AMBIENCE_FULL_DIST 25
-
-#endif // __AC_AUDIODEFINES_H
+#endif // __AGS_EE_MEDIA__PLAYBACKDEFINES_H__

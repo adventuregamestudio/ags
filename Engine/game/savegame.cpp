@@ -58,7 +58,7 @@
 #include "main/engine.h"
 #include "main/main.h"
 #include "main/update.h"
-#include "media/audio/audio_system.h"
+#include "game/audio/game_audio.h"
 #include "platform/base/agsplatformdriver.h"
 #include "platform/base/sys_main.h"
 #include "plugin/plugin_engine.h"

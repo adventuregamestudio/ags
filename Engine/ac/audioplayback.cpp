@@ -18,9 +18,10 @@
 #include "ac/dynobj/cc_dynamicobjectref.h"
 #include "debug/debug_log.h"
 #include "game/roomstruct.h"
-#include "media/audio/audio.h"
+#include "game/audio/game_audio.h"
 
 using namespace AGS::Common;
+using namespace AGS::Engine;
 
 extern GameSetupStruct game;
 extern RoomStruct thisroom;

@@ -19,7 +19,6 @@
 #define __AGS_EE_MEDIA__AUDIOCORE_H
 #include <memory>
 #include <vector>
-#include "media/audio/audiodefines.h"
 #include "media/audio/audioplayer.h"
 #include "util/string.h"
 #include "util/threading.h"

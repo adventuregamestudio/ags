@@ -11,22 +11,76 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-#include "media/audio/sound.h"
-#include <list>
-#include <unordered_map>
+#include "game/audio/game_audio.h"
+#include <vector>
 #include "ac/game.h"
+#include "ac/gamesetup.h"
+#include "ac/global_audio.h"
+#include "ac/dynobj/scriptobjects.h"
+#include "ac/dynobj/dynobj_manager.h"
 #include "data/assetmanager.h"
-#include "debug/out.h"
+#include "game/audio/soundclip.h"
 #include "media/audio/audio_core.h"
-#include "media/audio/audiodefines.h"
+#include "platform/base/sys_main.h"
 #include "util/path.h"
 #include "util/resourcecache.h"
-#include "util/stream.h"
-#include "util/string_types.h"
-#include "util/string_compat.h"
 
 using namespace AGS::Common;
 using namespace AGS::Engine;
+
+std::vector<ScriptAudioType> scrAudioTypes;
+ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];
+
+ScriptAudioPlayback *create_empty_script_playback()
+{
+    ScriptAudioPlayback *sc_aplay = new ScriptAudioPlayback();
+    ccRegisterManagedObject(sc_aplay, sc_aplay);
+    return sc_aplay;
+}
+
+bool is_audiotype_allowed_to_play(const ScriptAudioClip *aclip)
+{
+    // This is a remnant of an old audio logic, where certain audio file types
+    // could be disabled by the player's config.
+    return usetup.AudioEnabled;
+}
+
+std::unique_ptr<SoundClip> load_sound_clip(const AudioPlaySetup &aplay, bool repeat)
+{
+    const ScriptAudioClip *audioClip = aplay.Clip;
+    if (!is_audiotype_allowed_to_play(audioClip))
+        return nullptr;
+    if (audioClip->fileName.IsEmpty())
+        return nullptr;
+
+    AssetPath asset_name = get_audio_clip_assetpath(audioClip->bundlingType, audioClip->fileName);
+    const char *ext = ScriptAudioClip::GetExtFromAudioFileType(audioClip->fileType);
+
+    auto soundClip = load_sound_clip(asset_name, ext, repeat);
+    if (soundClip != nullptr)
+    {
+        soundClip->SetClipInfo(audioClip->id, aplay.AudioType, asset_name.Name, audioClip->bundlingType);
+        soundClip->SetVolume(audioClip->defaultVolume);
+    }
+    return soundClip;
+}
+
+std::unique_ptr<SoundClip> load_sound_clip(const String &filename, AudioClipBundle bundleType, bool repeat)
+{
+    AssetPath asset_name = get_audio_clip_assetpath(bundleType, filename);
+    auto soundClip = load_sound_clip(asset_name, nullptr, repeat);
+    if (soundClip != nullptr)
+    {
+        soundClip->SetClipInfo(-1, AUDIOTYPE_UNDEFINED, asset_name.Name, bundleType);
+        soundClip->SetVolume(100);
+    }
+    return soundClip;
+}
+
+std::unique_ptr<SoundClip> load_sound_clip(const ScriptAudioClip *audioClip, bool repeat)
+{
+    return load_sound_clip(AudioPlaySetup(audioClip), repeat);
+}
 
 // Sound cache, stores most recent used sounds, tracks use history with MRU list.
 class SoundCache final :
@@ -128,4 +182,20 @@ std::unique_ptr<SoundClip> load_sound_clip(const AssetPath &apath, const char *e
 
     const auto sound_type = ScriptAudioClip::GetAudioFileTypeFromExt(ext_hint.GetCStr());
     return std::unique_ptr<SoundClip>(new SoundClip(slot, sound_type, loop));
+}
+
+void stop_all_sound_and_music() 
+{
+    stop_voice_nonblocking();
+    // This will also clear the queues
+    gameaudio.RemoveAllPlaybacks();
+}
+
+void shutdown_sound() 
+{
+    stop_all_sound_and_music(); // game logic
+    audio_core_shutdown(); // audio core system
+    soundcache_clear(); // clear cached data
+    sys_audio_shutdown(); // backend; NOTE: sys_main will know if it's required
+    usetup.AudioEnabled = false;
 }

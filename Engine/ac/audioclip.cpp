@@ -11,8 +11,8 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-#include "media/audio/audio_system.h"
 #include "ac/audioclip.h"
+#include "ac/asset_helper.h"
 #include "ac/audiochannel.h"
 #include "ac/common.h" // quitprintf
 #include "ac/game.h"
@@ -22,6 +22,8 @@
 #include "ac/string.h"
 #include "ac/dynobj/cc_dynamicobjectref.h"
 #include "data/assetmanager.h"
+#include "game/audio/gameaudiostate.h"
+#include "game/audio/game_audio.h"
 #include "script/runtimescriptvalue.h"
 
 using namespace AGS::Common;

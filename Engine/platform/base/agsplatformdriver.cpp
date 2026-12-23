@@ -23,7 +23,6 @@
 #include "ac/runtime_defines.h"
 #include "ac/timer.h"
 #include "gfx/bitmap.h"
-#include "media/audio/audio_system.h"
 #include "platform/base/sys_main.h"
 #include "util/memory_compat.h"
 #include "util/string_utils.h"

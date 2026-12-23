@@ -21,7 +21,6 @@
 #include "ac/dynobj/cc_serializer.h"
 #include "game/roomstruct.h"
 #include "gfx/bitmap.h"
-#include "media/audio/audiodefines.h"
 
 
 namespace AGS

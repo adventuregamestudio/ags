@@ -263,8 +263,12 @@ target_sources(engine
     game/savegame_internal.h
     game/viewport.cpp
     game/viewport.h
+    game/audio/game_audio.cpp
+    game/audio/game_audio.h
     game/audio/gameaudiostate.cpp
     game/audio/gameaudiostate.h
+    game/audio/soundclip.cpp
+    game/audio/soundclip.h
     gfx/ali3dexception.h
     gfx/ali3dogl.cpp
     gfx/ali3dogl.h
@@ -340,12 +344,9 @@ target_sources(engine
     main/quit.h
     main/update.cpp
     main/update.h
+    media/playback_defines.h
     media/audio/audio_core.cpp
     media/audio/audio_core.h
-    media/audio/audio.cpp
-    media/audio/audio.h
-    media/audio/audio_system.h
-    media/audio/audiodefines.h
     media/audio/audioplayer.cpp
     media/audio/audioplayer.h
     media/audio/sdldecoder.cpp
@@ -353,10 +354,6 @@ target_sources(engine
     media/audio/openalsource.cpp
     media/audio/openalsource.h
     media/audio/openal.h
-    media/audio/sound.cpp
-    media/audio/sound.h
-    media/audio/soundclip.cpp
-    media/audio/soundclip.h
     media/video/flic_player.cpp
     media/video/flic_player.h
     media/video/theora_player.cpp

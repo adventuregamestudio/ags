@@ -30,17 +30,25 @@
 //=============================================================================
 #ifndef __AGS_EE_GAME__GAMEAUDIOSTATE_H__
 #define __AGS_EE_GAME__GAMEAUDIOSTATE_H__
-
 #include <array>
 #include <memory>
 #include <unordered_map>
 #include "ac/gamesetupstruct.h"
 #include "ac/gamestate.h"
 #include "ac/dynobj/scriptaudioclip.h"
-#include "media/audio/audiodefines.h"
-#include "media/audio/soundclip.h"
+#include "game/audio/soundclip.h"
 #include "util/indexedobjectpool.h"
 #include "util/time_util.h"
+
+// Total number of channels: game chans + utility chans
+#define TOTAL_AUDIO_CHANNELS      MAX_GAME_CHANNELS
+// Number of game channels reserved for speech voice-over
+#define NUM_SPEECH_CHANS          1
+// Fixed audio channel ID used for speech
+#define SCHAN_SPEECH              0
+
+// Used in locational sounds (FIXME: rename)
+#define AMBIENCE_FULL_DIST 25
 
 namespace AGS
 {

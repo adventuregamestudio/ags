@@ -12,7 +12,7 @@
 //
 //=============================================================================
 #include "ac/dynobj/scriptaudioplayback.h"
-#include "media/audio/audio.h"
+#include "game/audio/game_audio.h"
 
 using namespace AGS::Common;
 

@@ -21,7 +21,7 @@
 #ifndef __AGS_EE_MEDIA__OPENALSOURCE_H
 #define __AGS_EE_MEDIA__OPENALSOURCE_H
 #include <deque>
-#include "media/audio/audiodefines.h"
+#include "media/playback_defines.h"
 #include "media/audio/openal.h"
 #include "media/audio/sdldecoder.h"
 

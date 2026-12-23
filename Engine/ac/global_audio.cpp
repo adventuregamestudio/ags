@@ -12,6 +12,7 @@
 //
 //=============================================================================
 #include <stdio.h>
+#include "ac/asset_helper.h"
 #include "ac/common.h"
 #include "ac/game.h"
 #include "ac/gamesetup.h"
@@ -20,12 +21,14 @@
 #include "ac/global_audio.h"
 #include "ac/lipsync.h"
 #include "ac/path_helper.h"
+#include "ac/dynobj/scriptobjects.h"
 #include "debug/debug_log.h"
 #include "debug/debugger.h"
 #include "game/roomstruct.h"
+#include "game/audio/gameaudiostate.h"
 #include "main/engine.h"
-#include "media/audio/audio_core.h"
-#include "media/audio/audio_system.h"
+#include "game/audio/game_audio.h"
+#include "game/audio/game_audio.h"
 #include "util/path.h"
 #include "util/string_compat.h"
 #include "util/time_util.h"

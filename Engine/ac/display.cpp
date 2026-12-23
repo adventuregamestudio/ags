@@ -14,7 +14,6 @@
 #include "ac/display.h"
 #include <math.h>
 #include <stdio.h>
-#include "ac/display.h"
 #include "ac/common.h"
 #include "ac/character.h"
 #include "ac/draw.h"
@@ -38,12 +37,12 @@
 #include "debug/debug_log.h"
 #include "font/agsfontrenderer.h"
 #include "font/fonts.h"
+#include "game/audio/gameaudiostate.h"
 #include "gfx/blender.h"
 #include "gfx/gfx_util.h"
 #include "gui/guibutton.h"
 #include "gui/guimain.h"
 #include "main/game_run.h"
-#include "media/audio/audio_system.h"
 #include "platform/base/agsplatformdriver.h"
 #include "util/string_utils.h"
 

@@ -24,7 +24,7 @@
 #include "ac/screen.h"
 #include "debug/debug_log.h"
 #include "main/game_run.h"
-#include "media/audio/audio.h"
+#include "game/audio/game_audio.h"
 #include "platform/base/agsplatformdriver.h"
 #include "gfx/graphicsdriver.h"
 #include "gfx/bitmap.h"

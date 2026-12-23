@@ -16,8 +16,10 @@
 #include "ac/dynobj/cc_dynamicobjectref.h"
 #include "ac/dynobj/scriptobjects.h"
 #include "debug/debug_log.h"
-#include "media/audio/audio.h"
+#include "game/audio/game_audio.h"
 #include "util/math.h"
+
+using namespace AGS::Common;
 
 extern GameSetupStruct game;
 extern ScriptAudioChannel scrAudioChannel[MAX_GAME_CHANNELS];

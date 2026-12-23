@@ -24,7 +24,7 @@
 #ifndef __AGS_EE_MEDIA__AUDIOPLAYER_H
 #define __AGS_EE_MEDIA__AUDIOPLAYER_H
 #include <memory>
-#include "media/audio/audiodefines.h" // PlaybackState etc
+#include "media/playback_defines.h"
 #include "media/audio/sdldecoder.h"
 #include "media/audio/openalsource.h"
 

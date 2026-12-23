@@ -15,8 +15,13 @@
 #include "ac/common_defines.h"
 #include "ac/dynobj/scriptaudioclip.h"
 #include "ac/dynobj/dynobj_manager.h"
-#include "media/audio/soundclip.h"
+#include "game/audio/soundclip.h"
 #include "media/audio/audio_core.h"
+
+namespace AGS
+{
+namespace Engine
+{
 
 SoundClip::SoundClip(int slot, AudioFileType snd_type, bool loop)
     : _slot(slot)
@@ -205,3 +210,6 @@ bool SoundClip::Update()
     }
     return IsReady();
 }
+
+} // namespace Engine
+} // namespace AGS

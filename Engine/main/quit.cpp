@@ -44,7 +44,7 @@
 #include "platform/base/sys_main.h"
 #include "plugin/plugin_engine.h"
 #include "script/cc_common.h"
-#include "media/audio/audio_system.h"
+#include "game/audio/game_audio.h"
 #include "media/video/video.h"
 
 using namespace AGS::Common;

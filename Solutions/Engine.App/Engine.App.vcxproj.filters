@@ -483,15 +483,6 @@
     <ClCompile Include="..\..\Engine\script\systemimports.cpp">
       <Filter>Source Files\script</Filter>
     </ClCompile>
-    <ClCompile Include="..\..\Engine\media\audio\audio.cpp">
-      <Filter>Source Files\media\audio</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\Engine\media\audio\sound.cpp">
-      <Filter>Source Files\media\audio</Filter>
-    </ClCompile>
-    <ClCompile Include="..\..\Engine\media\audio\soundclip.cpp">
-      <Filter>Source Files\media\audio</Filter>
-    </ClCompile>
     <ClCompile Include="..\..\Engine\media\video\video.cpp">
       <Filter>Source Files\media\video</Filter>
     </ClCompile>
@@ -778,6 +769,12 @@
       <Filter>Source Files\ac</Filter>
     </ClCompile>
     <ClCompile Include="..\..\Engine\game\audio\gameaudiostate.cpp">
+      <Filter>Source Files\game\audio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Engine\game\audio\soundclip.cpp">
+      <Filter>Source Files\game\audio</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Engine\game\audio\game_audio.cpp">
       <Filter>Source Files\game\audio</Filter>
     </ClCompile>
   </ItemGroup>
@@ -1127,18 +1124,6 @@
     <ClInclude Include="..\..\Engine\platform\base\agsplatformdriver.h">
       <Filter>Header Files\platform\base</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\Engine\media\audio\audio.h">
-      <Filter>Header Files\media\audio</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\Engine\media\audio\audiodefines.h">
-      <Filter>Header Files\media\audio</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\Engine\media\audio\sound.h">
-      <Filter>Header Files\media\audio</Filter>
-    </ClInclude>
-    <ClInclude Include="..\..\Engine\media\audio\soundclip.h">
-      <Filter>Header Files\media\audio</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\Engine\media\video\video.h">
       <Filter>Header Files\media\video</Filter>
     </ClInclude>
@@ -1370,9 +1355,6 @@
     <ClInclude Include="..\..\Engine\ac\dynobj\scriptcamera.h">
       <Filter>Header Files\ac\dynobj</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\Engine\media\audio\audio_system.h">
-      <Filter>Header Files\media\audio</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\Engine\ac\dynobj\scriptset.h">
       <Filter>Header Files\ac\dynobj</Filter>
     </ClInclude>
@@ -1559,6 +1541,15 @@
     <ClInclude Include="..\..\Engine\game\audio\gameaudiostate.h">
       <Filter>Header Files\game\audio</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\Engine\media\playback_defines.h">
+      <Filter>Header Files\media</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Engine\game\audio\soundclip.h">
+      <Filter>Header Files\game\audio</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\Engine\game\audio\game_audio.h">
+      <Filter>Header Files\game\audio</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Image Include="..\..\Engine\resource\game-1.ico">
@@ -1572,6 +1563,8 @@
     <None Include="..\..\Engine\ac\route_finder_jps.inl">
       <Filter>Header Files\ac</Filter>
     </None>
+    <None Include="$(AGS_SDL_DLL)" />
+    <None Include="$(AGS_SDL_DLL)" />
     <None Include="$(AGS_SDL_DLL)" />
     <None Include="$(AGS_SDL_DLL)" />
     <None Include="$(AGS_SDL_DLL)" />

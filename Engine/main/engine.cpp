@@ -61,7 +61,7 @@
 #include "gfx/graphicsdriver.h"
 #include "gfx/gfxdriverfactory.h"
 #include "gfx/image_file.h"
-#include "media/audio/sound.h"
+#include "game/audio/game_audio.h"
 #include "main/config.h"
 #include "main/game_file.h"
 #include "main/game_start.h"

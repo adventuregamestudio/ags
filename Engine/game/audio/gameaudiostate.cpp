@@ -17,7 +17,7 @@
 #include "ac/global_audio.h"
 #include "debug/debug_log.h"
 #include "main/game_run.h"
-#include "media/audio/audio.h"
+#include "game/audio/game_audio.h"
 
 extern GameSetupStruct game;
 extern CharacterInfo *playerchar;

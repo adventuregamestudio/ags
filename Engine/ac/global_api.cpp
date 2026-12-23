@@ -49,7 +49,6 @@
 #include "ac/dynobj/dynobj_manager.h"
 #include "ac/dynobj/scriptstring.h"
 #include "media/video/video.h"
-#include "media/audio/audio_system.h"
 #include "script/runtimescript.h"
 #include "util/string_compat.h"
 

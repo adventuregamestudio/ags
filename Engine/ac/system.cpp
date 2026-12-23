@@ -38,7 +38,6 @@
 #include "ac/global_translation.h"
 #include "main/main.h"
 #include "media/audio/audio_core.h"
-#include "media/audio/audio_system.h"
 #include "util/string_compat.h"
 
 using namespace AGS::Common;

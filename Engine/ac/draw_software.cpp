@@ -429,6 +429,47 @@ void update_invalid_region(Bitmap *ds, Bitmap *src, const DirtyRects &rects, boo
         const std::vector<IRRow> &dirtyRow = rects.DirtyRows;
         const int surf_height = rects.SurfaceSize.Height;
 
+        // Clear dirty regions that extend beyond the source bitmap.
+        if (src_x < 0 || src_y < 0 ||
+            src_x + rects.SurfaceSize.Width > src->GetWidth() ||
+            src_y + surf_height > src->GetHeight())
+        {
+            const int src_left = -src_x;
+            const int src_right = src->GetWidth() - 1 - src_x;
+            const int src_top = -src_y;
+            const int src_bottom = src->GetHeight() - 1 - src_y;
+
+            for (int i = 0; i < surf_height; i++)
+            {
+                const IRRow &dirty_row = dirtyRow[i];
+                for (int k = 0; k < dirty_row.numSpans; k++)
+                {
+                    const int x1 = dirty_row.span[k].x1;
+                    const int x2 = dirty_row.span[k].x2;
+                    const int y = i + dst_y;
+
+                    if (i < src_top || i > src_bottom)
+                    {
+                        ds->FillRect(Rect(x1 + dst_x, y,
+                            x2 + dst_x, y), (color_t)0);
+                    }
+                    else
+                    {
+                        if (x1 < src_left)
+                        {
+                            ds->FillRect(Rect(x1 + dst_x, y,
+                                std::min(x2, src_left - 1) + dst_x, y), (color_t)0);
+                        }
+                        if (x2 > src_right)
+                        {
+                            ds->FillRect(Rect(std::max(x1, src_right + 1) + dst_x, y,
+                                x2 + dst_x, y), (color_t)0);
+                        }
+                    }
+                }
+            }
+        }
+
         // Calculate the valid horizontal range for bitmap copies.
         const int min_x = std::max(-src_x, -dst_x);
         const int max_x = std::min(

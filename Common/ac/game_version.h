@@ -177,6 +177,7 @@ sync with 3.6.3.10
 sync with 3.6.3.14
 4.0.0.35:
 expanded audio api, audio type's volume is a percentage modifier to clip's volume
+cameras not restricted to room background
 */
 
 enum GameDataVersion

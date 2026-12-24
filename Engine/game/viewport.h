@@ -49,6 +49,11 @@ bool is_uninitialized(std::weak_ptr<T> const& weak) {
 // Camera does not move on its own, this is performed by separate behavior
 // algorithm. But it provides "lock" property that tells if its position is
 // currently owned by user script.
+// Camera's position may be optionally restricted to the room's background;
+// currently this is done only in backwards-compatible mode (when running games
+// made prior to 4.0.0.35). However, this may be made a settable script property.
+// IMPORTANT: while auto-following a player character camera is ALWAYS clamped
+// to the room's background.
 class Camera
 {
 public:
@@ -58,6 +63,8 @@ public:
     void SetID(int id);
     // Returns Room camera position and size inside the room (in room coordinates)
     const Rect &GetRect() const;
+    // Sets whether camera must restrict its position to the room's background
+    void SetRestrictToRoom(bool restrict);
     // Sets explicit room camera's orthographic size
     void SetSize(const Size sz);
     // Puts room camera to the new location in the room
@@ -77,6 +84,11 @@ public:
 
     // Tells if camera is currently locked at custom position
     bool IsLocked() const;
+    // Tells if camera is restricted to the room background by size and position
+    bool IsRestrictedToRoom() const;
+    // Tells if camera's position should be clamped to a room background:
+    // this happens when camera is either explicitly restricted to the room, or following player character.
+    inline bool ShouldClampToRoom() { return IsRestrictedToRoom() || !IsLocked(); }
     // Locks room camera at its current position
     void Lock();
     // Similar to SetAt, but also locks camera preventing it from following player character
@@ -116,6 +128,8 @@ private:
     int _shaderHandle = 0;
     // Locked or following player automatically
     bool _locked = false;
+    // Position restricted to the room background
+    bool _isRestrictToRoom = false;
     // Linked viewport refs, used to notify viewports of camera changes
     std::vector<ViewportRef> _viewportRefs;
     // Flags that tell whether this camera's position on screen has changed recently

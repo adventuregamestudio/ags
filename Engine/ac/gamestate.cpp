@@ -198,14 +198,13 @@ void GamePlayState::UpdateRoomCameras()
 void GamePlayState::UpdateRoomCamera(int index)
 {
     auto cam = _roomCameras[index];
-    const Rect &rc = cam->GetRect();
-    const Size real_room_sz = Size(thisroom.Width, thisroom.Height);
 
     // TODO: split out into Camera Behavior
     if (!cam->IsLocked() && playerchar->is_enabled())
     {
-        int x = Math::Clamp(playerchar->x - rc.GetWidth() / 2, 0, real_room_sz.Width - rc.GetWidth());
-        int y = Math::Clamp(playerchar->y - rc.GetHeight() / 2, 0, real_room_sz.Height - rc.GetHeight());
+        const Rect &rc = cam->GetRect();
+        int x = playerchar->x - rc.GetWidth() / 2;
+        int y = playerchar->y - rc.GetHeight() / 2;
         cam->SetAt(x, y);
     }
 }
@@ -354,6 +353,8 @@ PCamera GamePlayState::CreateRoomCamera()
     camera->SetID(index);
     camera->SetAt(0, 0);
     camera->SetSize(_mainViewport.GetSize());
+    if (loaded_game_file_version < kGameVersion_400_35)
+        camera->SetRestrictToRoom(true);
     _scCameraHandles.push_back(0);
     _roomCameras.push_back(camera);
     return camera;

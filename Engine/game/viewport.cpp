@@ -34,17 +34,33 @@ const Rect &Camera::GetRect() const
     return _position;
 }
 
+void Camera::SetRestrictToRoom(bool restrict)
+{
+    _isRestrictToRoom = restrict;
+    // Update position if restricted
+    if (_isRestrictToRoom)
+    {
+        SetAt(_position.Left, _position.Top);
+        SetSize(_position.GetSize());
+    }
+}
+
 // Sets explicit room camera's orthographic size
 void Camera::SetSize(const Size cam_size)
 {
-    const Size real_size = Size::Clamp(cam_size, Size(1, 1), Size(INT32_MAX, INT32_MAX));
+    const Size real_room_sz = (displayed_room >= 0 && (thisroom.Width > 0 && thisroom.Height > 0)) ?
+        Size(thisroom.Width, thisroom.Height) :
+        Size(INT32_MAX, INT32_MAX);
+
+    const Size real_size = Size::Clamp(cam_size, Size(1, 1),
+        ShouldClampToRoom() ? real_room_sz : Size(INT32_MAX, INT32_MAX));
     if (_position.GetWidth() == real_size.Width && _position.GetHeight() == real_size.Height)
         return;
 
     _position.SetWidth(real_size.Width);
     _position.SetHeight(real_size.Height);
-    // Readjust automatic cameras in case they went off-room after size changed
-    if (!IsLocked())
+    // Readjust restricted cameras in case they went off-room after size changed
+    if (ShouldClampToRoom())
     {
         int x = Math::Clamp(_position.Left, 0, thisroom.Width - _position.GetWidth());
         int y = Math::Clamp(_position.Top, 0, thisroom.Height - _position.GetHeight());
@@ -61,6 +77,15 @@ void Camera::SetSize(const Size cam_size)
 // Puts room camera to the new location in the room
 void Camera::SetAt(int x, int y)
 {
+    if (ShouldClampToRoom())
+    {
+        const Size real_room_sz = (displayed_room >= 0 && (thisroom.Width > 0 && thisroom.Height > 0)) ?
+            Size(thisroom.Width, thisroom.Height) :
+            Size(INT32_MAX, INT32_MAX);
+        x = Math::Clamp(x, 0, real_room_sz.Width - _position.GetWidth());
+        y = Math::Clamp(y, 0, real_room_sz.Height - _position.GetHeight());
+    }
+
     if (_position.Left == x && _position.Top == y)
         return;
 
@@ -126,6 +151,11 @@ void Camera::AdjustTransformations()
 bool Camera::IsLocked() const
 {
     return _locked;
+}
+
+bool Camera::IsRestrictedToRoom() const
+{
+    return _isRestrictToRoom;
 }
 
 // Locks room camera at its current position

@@ -54,7 +54,10 @@ enum BlendMode
     kBlend_Copy,
     kBlend_CopyRGB,
     kBlend_CopyAlpha,
-    kNumBlendModes
+    kNumBlendModes,
+
+    // Internal blend mode for masking render targets.
+    kBlend_MultiplyAlpha = 0x100
 };
 
 // SpriteTransformFlags combine graphic effect options that do not have a value.

@@ -1642,6 +1642,11 @@ void D3D11GraphicsDriver::RenderTexture(D3D11Bitmap* bmpToDraw, int draw_x, int 
         blend.Alpha = D3D11BlendFunc(D3D11_BLEND_OP_ADD, D3D11_BLEND_ONE, D3D11_BLEND_ZERO);
         alpha_test = false;
         break;
+    case kBlend_MultiplyAlpha:
+        blend.RGB = D3D11BlendFunc(D3D11_BLEND_OP_ADD, D3D11_BLEND_ZERO, D3D11_BLEND_SRC_ALPHA);
+        blend.Alpha = D3D11BlendFunc(D3D11_BLEND_OP_ADD, D3D11_BLEND_ZERO, D3D11_BLEND_SRC_ALPHA);
+        alpha_test = false;
+        break;
     default: break;
     }
     _context->OMSetBlendState(GetBlendState(blend), blend_factor, 0xFFFFFFFF);

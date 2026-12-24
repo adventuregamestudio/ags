@@ -11,8 +11,13 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
+#include <algorithm>
+#include <cmath>
 #include "ac/draw.h"
+#include "ac/dynamicsprite.h"
 #include "ac/gamestate.h"
+#include "ac/spritecache.h"
+#include "gfx/bitmap.h"
 #include "debug/debug_log.h"
 #include "game/roomstruct.h"
 #include "game/viewport.h"
@@ -22,6 +27,7 @@ using namespace AGS::Common;
 // FIXME: don't use global variables here, have access to a GameState or some kind of a camera manager etc
 extern int displayed_room;
 extern RoomStruct thisroom;
+extern SpriteCache spriteset;
 
 void Camera::SetID(int id)
 {
@@ -237,7 +243,10 @@ void Viewport::SetRect(const Rect &rc)
     Rect new_pos = RectWH(rc.Left, rc.Top, fix_size.Width, fix_size.Height);
     if (new_pos == _position)
         return;
+    const bool size_changed = new_pos.GetSize() != _position.GetSize();
     _position = new_pos;
+    if (size_changed)
+        UpdateCircleMask();
     AdjustTransformation();
     _hasChangedPosition = true;
     _hasChangedSize = true;
@@ -250,6 +259,7 @@ void Viewport::SetSize(const Size sz)
     if (_position.GetWidth() == fix_size.Width && _position.GetHeight() == fix_size.Height)
         return;
     _position = RectWH(_position.Left, _position.Top, fix_size.Width, fix_size.Height);
+    UpdateCircleMask();
     AdjustTransformation();
     _hasChangedSize = true;
 }
@@ -273,6 +283,99 @@ void Viewport::SetZOrder(int zorder)
 {
     _zorder = zorder;
     _hasChangedVisible = true;
+}
+
+void Viewport::SetShape(ViewportShape shape)
+{
+    if (_shape == shape)
+        return;
+
+    _shape = shape;
+    UpdateCircleMask();
+    _hasChangedVisible = true;
+}
+
+void Viewport::SetMaskSprite(int sprite)
+{
+    if (_maskSprite == sprite)
+        return;
+
+    _maskSprite = sprite;
+    _hasChangedVisible = true;
+}
+
+int Viewport::GetActiveMaskSprite() const
+{
+    int sprite = -1;
+
+    if (_shape == kViewportShapeCircle)
+        sprite = _circleMaskSprite;
+    else if (_shape == kViewportShapeSprite)
+        sprite = _maskSprite;
+
+    return spriteset.DoesSpriteExist(sprite) ? sprite : -1;
+}
+
+void Viewport::RestoreMaskState(ViewportShape shape, int mask_sprite, int circle_sprite)
+{
+    _shape = shape;
+    _maskSprite = mask_sprite;
+    _circleMaskSprite = circle_sprite;
+    _hasChangedVisible = true;
+}
+
+void Viewport::FreeCircleMask()
+{
+    if (_circleMaskSprite > 0)
+        free_dynamic_sprite(_circleMaskSprite, false);
+
+    _circleMaskSprite = -1;
+}
+
+void Viewport::UpdateCircleMask()
+{
+    FreeCircleMask();
+
+    if (_shape != kViewportShapeCircle)
+        return;
+
+    const Size sz = _position.GetSize();
+    if (sz.IsNull())
+        return;
+
+    std::unique_ptr<Bitmap> mask(
+        BitmapHelper::CreateClearBitmap(sz.Width, sz.Height, 32, 0));
+
+    if (!mask)
+        return;
+
+    const double radius = std::min(sz.Width, sz.Height) / 2.0;
+    const double cx = (sz.Width - 1) / 2.0;
+    const double cy = (sz.Height - 1) / 2.0;
+
+    for (int y = 0; y < sz.Height; ++y)
+    {
+        const double dy = y - cy;
+        const double span_sq = radius * radius - dy * dy;
+
+        if (span_sq < 0.0)
+            continue;
+
+        const double span = std::sqrt(span_sq);
+        const int x1 = static_cast<int>(std::ceil(cx - span));
+        const int x2 = static_cast<int>(std::floor(cx + span));
+
+        if (x1 <= x2)
+        {
+            uint32_t* row =
+                reinterpret_cast<uint32_t*>(mask->GetScanLineForWriting(y));
+
+            std::fill(row + x1, row + x2 + 1, 0xFFFFFFFFu);
+        }
+    }
+
+    _circleMaskSprite = add_dynamic_sprite(
+        std::move(mask), SPF_OBJECTOWNED);
 }
 
 void Viewport::AdjustTransformation()
@@ -318,15 +421,47 @@ VpPoint Viewport::RoomToScreen(int roomx, int roomy, bool clip) const
         return std::make_pair(Point(), -1);
     glm::vec4 v = _c2vTransform * glmex::vec4(roomx, roomy);
     Point screen_pt(v.x, v.y);
-    if (clip && !_position.IsInside(screen_pt))
+    if (clip && !ContainsPoint(screen_pt))
         return std::make_pair(Point(), -1);
     return std::make_pair(screen_pt, _id);
+}
+
+bool Viewport::ContainsPoint(const Point& pt) const
+{
+    if (!_position.IsInside(pt))
+        return false;
+
+    if (_shape == kViewportShapeRectangle)
+        return true;
+
+    const int sprite = GetActiveMaskSprite();
+    if (sprite < 0)
+        return false;
+
+    const Bitmap* mask = spriteset[sprite];
+    if (!mask)
+        return false;
+
+    const int64_t local_x = pt.X - _position.Left;
+    const int64_t local_y = pt.Y - _position.Top;
+
+    const int mask_x = static_cast<int>(
+        (local_x * 2 + 1) * mask->GetWidth() / (2LL * _position.GetWidth()));
+    const int mask_y = static_cast<int>(
+        (local_y * 2 + 1) * mask->GetHeight() / (2LL * _position.GetHeight()));
+
+    const int pixel = mask->GetPixel(mask_x, mask_y);
+
+    if (mask->GetColorDepth() == 32)
+        return geta32(pixel) != 0;
+
+    return pixel != mask->GetMaskColor();
 }
 
 VpPoint Viewport::ScreenToRoom(int scrx, int scry, bool clip) const
 {
     Point screen_pt(scrx, scry);
-    if (clip && !_position.IsInside(screen_pt))
+    if (clip && !ContainsPoint(screen_pt))
         return std::make_pair(Point(), -1);
     auto cam = _camera.lock();
     if (!cam)

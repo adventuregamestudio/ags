@@ -116,7 +116,7 @@ PViewport GamePlayState::GetRoomViewportAt(int x, int y) const
 {
     // We iterate backwards, because in AGS low z-order means bottom
     for (auto it = _roomViewportsSorted.rbegin(); it != _roomViewportsSorted.rend(); ++it)
-        if ((*it)->IsVisible() && (*it)->GetRect().IsInside(x, y))
+        if ((*it)->IsVisible() && (*it)->ContainsPoint(Point(x, y)))
             return *it;
     return nullptr;
 }
@@ -317,6 +317,8 @@ void GamePlayState::DeleteRoomViewport(int index)
 
     // Release shader handle (if present)
     ccRemoveObjectHandle(_roomViewports[index]->GetShaderHandle());
+    // Release the viewport-owned circular mask sprite.
+    _roomViewports[index]->FreeCircleMask();
 
     // Erase viewport object and adjust the cameras lists
     _roomViewports.erase(_roomViewports.begin() + index);

@@ -439,6 +439,8 @@ struct RoomCameraDrawData
     // TODO: separate camera render target, have 1 per camera, not 1 per view/cam pair
     IDriverDependantBitmap *CamRenderTarget = nullptr;
     IDriverDependantBitmap *ViewRenderTarget = nullptr;
+    IDriverDependantBitmap* MaskRenderTarget = nullptr;
+    IDriverDependantBitmap* MaskDdb = nullptr;
 
     // Intermediate bitmap for the software drawing method.
     // We use this bitmap in case room camera has scaling enabled, we draw dirty room rects on it,
@@ -461,6 +463,8 @@ struct RoomCameraDrawData
     {
         std::swap(CamRenderTarget, other.CamRenderTarget);
         std::swap(ViewRenderTarget, other.ViewRenderTarget);
+        std::swap(MaskRenderTarget, other.MaskRenderTarget);
+        std::swap(MaskDdb, other.MaskDdb);
         std::swap(Buffer, other.Buffer);
         std::swap(Frame, other.Frame);
         std::swap(IsOffscreen, other.IsOffscreen);
@@ -477,6 +481,10 @@ RoomCameraDrawData::~RoomCameraDrawData()
         gfxDriver->DestroyDDB(CamRenderTarget);
     if (ViewRenderTarget)
         gfxDriver->DestroyDDB(ViewRenderTarget);
+    if (MaskRenderTarget)
+        gfxDriver->DestroyDDB(MaskRenderTarget);
+    if (MaskDdb)
+        gfxDriver->DestroyDDB(MaskDdb);
 }
 
 std::vector<RoomCameraDrawData> CameraDrawData;
@@ -848,6 +856,9 @@ void release_drawobj_rendertargets()
         if (camdata.ViewRenderTarget)
             gfxDriver->DestroyDDB(camdata.ViewRenderTarget);
         camdata.ViewRenderTarget = nullptr;
+        if (camdata.MaskRenderTarget)
+            gfxDriver->DestroyDDB(camdata.MaskRenderTarget);
+        camdata.MaskRenderTarget = nullptr;
     }
     for (auto &tex : gui_render_tex)
     {
@@ -2935,16 +2946,38 @@ static void construct_roomview_hw(const Viewport *viewport)
     const Rect &view_rc = viewport->GetRect();
     const Rect &cam_rc = camera->GetRect();
 
+    auto& cam_data = CameraDrawData[viewport->GetID()];
+    const bool masked = viewport->GetShape() != kViewportShapeRectangle;
+
+    if (masked)
+    {
+        const int mask_sprite = viewport->GetActiveMaskSprite();
+        if (mask_sprite < 0)
+            return;
+
+        if (!cam_data.MaskDdb ||
+            cam_data.MaskDdb->GetRefID() != static_cast<uint32_t>(mask_sprite))
+        {
+            auto mask_texture = texturecache.GetOrLoad(mask_sprite, nullptr, false);
+            if (!mask_texture)
+                return;
+
+            if (cam_data.MaskDdb)
+                cam_data.MaskDdb->AttachData(mask_texture, kTxFlags_None);
+            else
+                cam_data.MaskDdb = gfxDriver->CreateDDB(mask_texture, kTxFlags_None);
+        }
+    }
+
     // TODO: streamline this render switch, will need some modification in gfx drivers
     const bool render_room_as_texture =
-        viewport->GetShaderID() > 0 || camera->GetShaderID() > 0;
+        masked || viewport->GetShaderID() > 0 || camera->GetShaderID() > 0;
 
     if (render_room_as_texture)
     {
         const SpriteTransform cam_trans(-cam_rc.Left, -cam_rc.Top, 1.f, 1.f,
             camera->GetRotation(), camera->GetEffectivePivot());
 
-        auto &cam_data = CameraDrawData[viewport->GetID()];
         cam_data.CamRenderTarget = recycle_render_target(cam_data.CamRenderTarget,
             cam_rc.GetWidth(), cam_rc.GetHeight(), game.GetColorDepth());
         gfxDriver->BeginSpriteBatch(cam_data.CamRenderTarget, Rect(), cam_trans, kFlip_None, RENDER_BATCH_ROOM_LAYER);
@@ -2973,8 +3006,35 @@ static void construct_roomview_hw(const Viewport *viewport)
         // Now render the camera texture itself, scaling to the viewport size,
         // and using final shader (either viewport's or camera's, depending on which shaders are set).
         final_cam_ddb->SetStretch(view_rc.GetWidth(), view_rc.GetHeight());
-        final_cam_ddb->SetShader(shaderInstances[final_shader]);
-        gfxDriver->DrawSprite(view_rc.Left, view_rc.Top, final_cam_ddb);
+        final_cam_ddb->SetShader(get_shader_instance(final_shader));
+
+        if (masked)
+        {
+            // Render the viewport into a separate texture.
+            cam_data.MaskRenderTarget = recycle_render_target(
+                cam_data.MaskRenderTarget,
+                view_rc.GetWidth(), view_rc.GetHeight(),
+                game.GetColorDepth());
+
+            gfxDriver->BeginSpriteBatch(cam_data.MaskRenderTarget,
+                Rect(), SpriteTransform(), kFlip_None, RENDER_BATCH_ROOM_LAYER);
+
+            gfxDriver->DrawSprite(0, 0, final_cam_ddb);
+
+            // Multiply the rendered viewport by the mask sprite's alpha.
+            cam_data.MaskDdb->SetStretch(view_rc.GetWidth(), view_rc.GetHeight());
+            cam_data.MaskDdb->SetBlendMode(kBlend_MultiplyAlpha);
+            gfxDriver->DrawSprite(0, 0, cam_data.MaskDdb);
+
+            gfxDriver->EndSpriteBatch();
+
+            gfxDriver->DrawSprite(view_rc.Left, view_rc.Top,
+                cam_data.MaskRenderTarget);
+        }
+        else
+        {
+            gfxDriver->DrawSprite(view_rc.Left, view_rc.Top, final_cam_ddb);
+        }
     }
     else
     {

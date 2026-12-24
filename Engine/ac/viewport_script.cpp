@@ -377,12 +377,13 @@ ScriptUserObject *Viewport_RoomToScreenPoint(ScriptViewport *scv, int roomx, int
 {
     if (scv->GetID() < 0) { debug_script_warn("Viewport.RoomToScreenPoint: trying to use deleted viewport"); return nullptr; }
     data_to_game_coords(&roomx, &roomy);
-    Point pt = play.RoomToScreen(roomx, roomy);
-    if (clipViewport && !play.GetRoomViewport(scv->GetID())->GetRect().IsInside(pt.X, pt.Y))
+
+    VpPoint vpt = play.GetRoomViewport(scv->GetID())->RoomToScreen(roomx, roomy, clipViewport);
+    if (vpt.second < 0)
         return nullptr;
 
-    game_to_data_coords(pt.X, pt.Y);
-    return ScriptStructHelpers::CreatePoint(pt.X, pt.Y);
+    game_to_data_coords(vpt.first.X, vpt.first.Y);
+    return ScriptStructHelpers::CreatePoint(vpt.first.X, vpt.first.Y);
 }
 
 RuntimeScriptValue Sc_Viewport_Create(const RuntimeScriptValue *params, int32_t param_count)

@@ -878,7 +878,10 @@ void prepare_roomview_frame(Viewport *view)
         if (!camera_buffer || camera_buffer->GetWidth() < cam_sz.Width || camera_buffer->GetHeight() < cam_sz.Height)
         {
             // Allocate new buffer bitmap with an extra size in case they will want to zoom out
-            Size alloc_sz = Size::Clamp(cam_sz * 2, Size(1, 1), Size(thisroom.Width, thisroom.Height));
+            // Limit each dimension before doubling to avoid integer overflow
+            const Size alloc_sz(
+                std::max(cam_sz.Width, std::min(cam_sz.Width, INT32_MAX / 2) * 2),
+                std::max(cam_sz.Height, std::min(cam_sz.Height, INT32_MAX / 2) * 2));
             camera_buffer.reset(new Bitmap(alloc_sz.Width, alloc_sz.Height, gfxDriver->GetMemoryBackBuffer()->GetColorDepth()));
         }
 

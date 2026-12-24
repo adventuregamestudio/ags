@@ -413,28 +413,107 @@ void update_invalid_region(Bitmap *ds, Bitmap *src, const DirtyRects &rects, boo
 
     if (rects.NumDirtyRegions == WHOLESCREENDIRTY)
     {
+        // Clear the camera surface if it extends beyond the room background.
+        if (src_x < 0 || src_y < 0 ||
+            src_x + rects.SurfaceSize.Width > src->GetWidth() ||
+            src_y + rects.SurfaceSize.Height > src->GetHeight())
+        {
+            ds->FillRect(RectWH(dst_x, dst_y,
+                rects.SurfaceSize.Width, rects.SurfaceSize.Height), (color_t)0);
+        }
+
         ds->Blit(src, src_x, src_y, dst_x, dst_y, rects.SurfaceSize.Width, rects.SurfaceSize.Height);
     }
     else
     {
         const std::vector<IRRow> &dirtyRow = rects.DirtyRows;
         const int surf_height = rects.SurfaceSize.Height;
+
+        // Clear dirty regions that extend beyond the source bitmap.
+        if (src_x < 0 || src_y < 0 ||
+            src_x + rects.SurfaceSize.Width > src->GetWidth() ||
+            src_y + surf_height > src->GetHeight())
+        {
+            const int src_left = -src_x;
+            const int src_right = src->GetWidth() - 1 - src_x;
+            const int src_top = -src_y;
+            const int src_bottom = src->GetHeight() - 1 - src_y;
+
+            for (int i = 0; i < surf_height; i++)
+            {
+                const IRRow &dirty_row = dirtyRow[i];
+                for (int k = 0; k < dirty_row.numSpans; k++)
+                {
+                    const int x1 = dirty_row.span[k].x1;
+                    const int x2 = dirty_row.span[k].x2;
+                    const int y = i + dst_y;
+
+                    if (i < src_top || i > src_bottom)
+                    {
+                        ds->FillRect(Rect(x1 + dst_x, y,
+                            x2 + dst_x, y), (color_t)0);
+                    }
+                    else
+                    {
+                        if (x1 < src_left)
+                        {
+                            ds->FillRect(Rect(x1 + dst_x, y,
+                                std::min(x2, src_left - 1) + dst_x, y), (color_t)0);
+                        }
+                        if (x2 > src_right)
+                        {
+                            ds->FillRect(Rect(std::max(x1, src_right + 1) + dst_x, y,
+                                x2 + dst_x, y), (color_t)0);
+                        }
+                    }
+                }
+            }
+        }
+
+        // Calculate the valid horizontal range for bitmap copies.
+        const int min_x = std::max(-src_x, -dst_x);
+        const int max_x = std::min(
+            src->GetWidth() - 1 - src_x,
+            ds->GetWidth() - 1 - dst_x);
+
         // TODO: is this IsMemoryBitmap check is still relevant?
         // If bitmaps properties match and no transform required other than linear offset
         if (src->GetColorDepth() == ds->GetColorDepth())
         {
             const int bypp = src->GetBPP();
+            // Calculate the valid vertical range before copying scanlines.
+            const int first_row = std::max(0, std::max(-src_y, -dst_y));
+            const int last_row = std::min(surf_height, std::min(
+                src->GetHeight() - src_y,
+                ds->GetHeight() - dst_y));
+
             // do the fast memory copy
-            for (int i = 0; i < surf_height; i++)
+            for (int i = first_row; i < last_row; i++)
             {
-                const uint8_t *src_scanline = src->GetScanLine(i + src_y);
-                uint8_t *dst_scanline = ds->GetScanLineForWriting(i + dst_y);
+                const int source_y = i + src_y;
+                const int destination_y = i + dst_y;
+
                 const IRRow &dirty_row = dirtyRow[i];
+                if (dirty_row.numSpans == 0)
+                    continue;
+
+                const uint8_t *src_scanline = src->GetScanLine(source_y);
+                uint8_t *dst_scanline = ds->GetScanLineForWriting(destination_y);
                 for (int k = 0; k < dirty_row.numSpans; k++)
                 {
                     int tx1 = dirty_row.span[k].x1;
                     int tx2 = dirty_row.span[k].x2;
-                    memcpy(&dst_scanline[(tx1 + dst_x) * bypp], &src_scanline[(tx1 + src_x) * bypp], ((tx2 - tx1) + 1) * bypp);
+
+                    // Restrict the copy to valid source and destination coordinates.
+                    tx1 = std::max(tx1, min_x);
+                    tx2 = std::min(tx2, max_x);
+
+                    if (tx1 > tx2)
+                        continue;
+
+                    memcpy(&dst_scanline[(tx1 + dst_x) * bypp],
+                        &src_scanline[(tx1 + src_x) * bypp],
+                        ((tx2 - tx1) + 1) * bypp);
                 }
             }
         }
@@ -454,7 +533,26 @@ void update_invalid_region(Bitmap *ds, Bitmap *src, const DirtyRects &rects, boo
                 {
                     int tx1 = dirty_row.span[k].x1;
                     int tx2 = dirty_row.span[k].x2;
-                    ds->Blit(src, tx1 + src_x, i + src_y, tx1 + dst_x, i + dst_y, (tx2 - tx1) + 1, rowsInOne);
+
+                    // Restrict the horizontal range to both bitmap boundaries.
+                    tx1 = std::max(tx1, min_x);
+                    tx2 = std::min(tx2, max_x);
+
+                    // Restrict the vertical range to both bitmap boundaries.
+                    const int source_y = i + src_y;
+                    const int destination_y = i + dst_y;
+
+                    const int first_row = std::max(0, std::max(-source_y, -destination_y));
+                    const int last_row = std::min(rowsInOne, std::min(
+                        src->GetHeight() - source_y,
+                        ds->GetHeight() - destination_y));
+
+                    if (tx1 > tx2 || first_row >= last_row)
+                        continue;
+
+                    ds->Blit(src, tx1 + src_x, source_y + first_row,
+                        tx1 + dst_x, destination_y + first_row,
+                        (tx2 - tx1) + 1, last_row - first_row);
                 }
             }
         }

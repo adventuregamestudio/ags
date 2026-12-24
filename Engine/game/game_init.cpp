@@ -38,11 +38,11 @@
 #include "font/agsfontrenderer.h"
 #include "font/fonts.h"
 #include "game/game_init.h"
+#include "game/audio/gameaudiostate.h"
 #include "gfx/bitmap.h"
 #include "gfx/ddb.h"
 #include "gui/guilabel.h"
 #include "gui/guiinv.h"
-#include "media/audio/audio_system.h"
 #include "platform/base/agsplatformdriver.h"
 #include "plugin/plugin_engine.h"
 #include "script/cc_common.h"
@@ -598,7 +598,7 @@ HGameInitError InitGameState(const LoadedGameEntities &ents, GameDataVersion dat
     // Default viewport and camera, draw data, etc, should be created when resolution is set
     play.CreatePrimaryViewportAndCamera();
     init_game_drawdata();
-    init_game_audio(game);
+    gameaudio.Init();
 
     //
     // 6. Register engine API exports

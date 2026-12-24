@@ -46,6 +46,7 @@
 #include "ac/dynobj/cc_dynamicobjectref.h"
 #include "debug/debug_log.h"
 #include "font/fonts.h"
+#include "game/audio/gameaudiostate.h"
 #include "main/game_run.h"
 #include "platform/base/agsplatformdriver.h"
 #include "script/script.h"
@@ -53,7 +54,6 @@
 #include "gfx/ddb.h"
 #include "gfx/gfx_util.h"
 #include "gfx/graphicsdriver.h"
-#include "media/audio/audio_system.h"
 
 using namespace AGS::Common;
 using namespace AGS::Engine;
@@ -1249,7 +1249,7 @@ bool DialogOptions::Run()
     else
     {
         update_polled_stuff();
-        update_audio_system_on_game_loop();
+        gameaudio.Update();
         UpdateCursorAndDrawables();
         render_graphics();
 

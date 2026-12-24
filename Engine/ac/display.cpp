@@ -14,7 +14,6 @@
 #include "ac/display.h"
 #include <math.h>
 #include <stdio.h>
-#include "ac/display.h"
 #include "ac/common.h"
 #include "ac/character.h"
 #include "ac/draw.h"
@@ -38,12 +37,12 @@
 #include "debug/debug_log.h"
 #include "font/agsfontrenderer.h"
 #include "font/fonts.h"
+#include "game/audio/gameaudiostate.h"
 #include "gfx/blender.h"
 #include "gfx/gfx_util.h"
 #include "gui/guibutton.h"
 #include "gui/guimain.h"
 #include "main/game_run.h"
-#include "media/audio/audio_system.h"
 #include "platform/base/agsplatformdriver.h"
 #include "util/string_utils.h"
 
@@ -85,7 +84,7 @@ public:
     {
         sys_evt_process_pending();
 
-        update_audio_system_on_game_loop();
+        gameaudio.Update();
         UpdateCursorAndDrawables();
 
         Draw();
@@ -108,7 +107,7 @@ public:
         if (play.speech_voice_blocking)
         {
             // extend life of text if the voice hasn't finished yet
-            if (AudioChans::ChannelIsPlaying(SCHAN_SPEECH) && (play.fast_forward == 0))
+            if (gameaudio.ChannelIsPlaying(SCHAN_SPEECH) && (play.fast_forward == 0))
             {
                 if (_timer <= 1)
                     _timer = 1;

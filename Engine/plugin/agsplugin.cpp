@@ -47,13 +47,15 @@
 #include "device/mousew32.h"
 #include "font/fonts.h"
 #include "game/roomstruct.h"
+#include "game/audio/gameaudiostate.h"
 #include "gfx/bitmap.h"
 #include "gfx/gfx_util.h"
 #include "gfx/graphicsdriver.h"
 #include "main/engine.h"
 #include "main/game_run.h"
 #include "main/main.h"
-#include "media/audio/audio_system.h"
+#include "game/audio/game_audio.h"
+#include "game/audio/game_audio.h"
 #include "plugin/plugin_builtin.h"
 #include "plugin/plugin_engine.h"
 #include "script/runtimescriptvalue.h"
@@ -522,10 +524,10 @@ void IAGSEngine::PrintDebugConsole (const char *text) {
     Log(AGSLOG_LEVEL_DEBUG, "%s", text);
 }
 int IAGSEngine::IsChannelPlaying (int32 channel) {
-    return AudioChans::ChannelIsPlaying(channel) ? 1 : 0;
+    return gameaudio.ChannelIsPlaying(channel) ? 1 : 0;
 }
 void IAGSEngine::PlaySoundChannel (int32 channel, int32 soundType, int32 volume, int32 loop, const char *filename) {
-    stop_and_destroy_channel (channel);
+    gameaudio.RemovePlaybackOnChannel (channel);
     // Not sure if it's right to let it play on *any* channel, but this is plugin so let it go...
     // we must correctly stop background voice speech if it takes over speech chan
     if (channel == SCHAN_SPEECH && play.IsNonBlockingVoiceSpeech())
@@ -562,7 +564,7 @@ void IAGSEngine::PlaySoundChannel (int32 channel, int32 soundType, int32 volume,
     }
 
     clip->SetVolume(volume);
-    AudioPlays::AddPlaybackToChannel(std::move(clip), channel);
+    gameaudio.AddPlaybackToChannel(std::move(clip), channel);
 }
 // Engine interface 12 and above are below
 void IAGSEngine::MarkRegionDirty(int32 left, int32 top, int32 right, int32 bottom) {

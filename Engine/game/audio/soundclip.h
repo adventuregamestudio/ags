@@ -15,7 +15,7 @@
 // SoundClip - an interface for an audio playback configuration and control.
 //
 // SoundClip plays two-part role:
-// - as a link between audioplayer api in script
+// - as a link between audioplayback api in script
 //       and playback logic in the engine;
 // - as a link between playback logic and the audio backend,
 //       with which it syncs at certain times (see below).
@@ -40,13 +40,18 @@
 // sound clip use, taking backwards-compatible audio system in account.
 //
 //=============================================================================
-#ifndef __AGS_EE_MEDIA__SOUNDCLIP_H__
-#define __AGS_EE_MEDIA__SOUNDCLIP_H__
+#ifndef __AGS_EE_GAME__SOUNDCLIP_H__
+#define __AGS_EE_GAME__SOUNDCLIP_H__
 #include "ac/dynobj/scriptaudioclip.h"
 #include "ac/dynobj/scriptaudioplayback.h"
-#include "media/audio/audiodefines.h"
+#include "media/playback_defines.h"
 #include "util/geometry.h"
 #include "util/string.h"
+
+namespace AGS
+{
+namespace Engine
+{
 
 using namespace AGS::Common;
 
@@ -249,4 +254,7 @@ private:
     bool _muted = false;
 };
 
-#endif // __AGS_EE_MEDIA__SOUNDCLIP_H__
+} // namespace Engine
+} // namespace AGS
+
+#endif // __AGS_EE_GAME__SOUNDCLIP_H__

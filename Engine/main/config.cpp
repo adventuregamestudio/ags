@@ -27,7 +27,6 @@
 #include "debug/debug_log.h"
 #include "device/mousew32.h"
 #include "main/config.h"
-#include "media/audio/audio_system.h"
 #include "platform/base/agsplatformdriver.h"
 #include "util/directory.h"
 #include "util/ini_util.h"

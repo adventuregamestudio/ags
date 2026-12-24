@@ -20,6 +20,7 @@
 
 #include "ac/dynobj/scriptaudioclip.h"
 #include "ac/dynobj/scriptaudioplayback.h"
+#include "ac/dynobj/scriptobjects.h"
 
 int     AudioClip_GetFileType(ScriptAudioClip *clip);
 ScriptAudioType *AudioClip_GetType(ScriptAudioClip *clip);

@@ -53,11 +53,12 @@
 #include "game/savegame.h"
 #include "game/savegame_components.h"
 #include "game/savegame_internal.h"
+#include "game/audio/gameaudiostate.h"
 #include "main/game_run.h"
 #include "main/engine.h"
 #include "main/main.h"
 #include "main/update.h"
-#include "media/audio/audio_system.h"
+#include "game/audio/game_audio.h"
 #include "platform/base/agsplatformdriver.h"
 #include "platform/base/sys_main.h"
 #include "plugin/plugin_engine.h"
@@ -492,10 +493,7 @@ void DoBeforeRestore(PreservedParams &pp, SaveCmpSelection select_cmp)
 
     if ((select_cmp & kSaveCmp_Audio) != 0)
     {
-        for (int i = 0; i < TOTAL_AUDIO_CHANNELS; ++i)
-        {
-            stop_and_destroy_channel(i);
-        }
+        gameaudio.RemoveAllPlaybacks();
     }
 }
 
@@ -554,17 +552,17 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
             }
 
             int audio_type = info.AudioType != AUDIOTYPE_UNDEFINED ? info.AudioType : game.audioClips[info.ClipID].type;
-            play_audio_clip_direct(AudioPlaySetup(&game.audioClips[info.ClipID], audio_type, info.ChanID, info.PlaybackID),
+            gameaudio.PlayClipDirect(AudioPlaySetup(&game.audioClips[info.ClipID], audio_type, info.ChanID, info.PlaybackID),
                 info.Priority, info.Repeat, info.Pos);
         }
         else
         {
             auto sound = load_sound_clip(info.FileName, info.BundlingType, info.Repeat);
             if (sound)
-                play_audio_clip_direct(AudioPlaySetup(nullptr, AUDIOTYPE_UNDEFINED, info.ChanID, info.PlaybackID), info.Priority, info.Repeat, info.Pos, std::move(sound));
+                gameaudio.PlayClipDirect(AudioPlaySetup(nullptr, AUDIOTYPE_UNDEFINED, info.ChanID, info.PlaybackID), info.Priority, info.Repeat, info.Pos, std::move(sound));
         }
 
-        auto ch = AudioChans::GetAtChannel(info.ChanID);
+        auto ch = gameaudio.GetAtChannel(info.ChanID);
         if (ch != nullptr)
         {
             ApplyAudioPlaybackInfo(ch.get(), info);
@@ -577,9 +575,9 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
         if (cf.PlaybackID >= 0)
         {
             if (cf.TargetVolume > 0)
-                AudioPlays::StartCrossfadeIn(cf.PlaybackID, cf.TargetVolume, cf.VolumeStep);
+                gameaudio.StartCrossfadeIn(cf.PlaybackID, cf.TargetVolume, cf.VolumeStep);
             else
-                AudioPlays::StartCrossfadeOut(cf.PlaybackID, cf.VolumeStep, false);   
+                gameaudio.StartCrossfadeOut(cf.PlaybackID, cf.VolumeStep, false);   
         }
     }
 
@@ -590,11 +588,11 @@ static HSaveError RestoreAudio(const RestoredData &r_data)
             ? load_sound_clip(AudioPlaySetup(&game.audioClips[info.ClipID], info.AudioType), info.Repeat)
             : load_sound_clip(info.FileName, info.BundlingType, info.Repeat);
         ApplyAudioPlaybackInfo(soundfx.get(), info);
-        AudioPlays::AddPlaybackToQueue(std::move(soundfx), info.PlaybackID);
+        gameaudio.AddPlaybackToQueue(std::move(soundfx), info.PlaybackID);
     }
 
     // Restore auxiliary states
-    update_directional_sound_vol();
+    gameaudio.UpdateCurrentState();
     return HSaveError::None();
 }
 

@@ -34,13 +34,13 @@
 #include "ac/mouse.h"
 #include "ac/room.h"
 #include "ac/roomobject.h"
-#include "script/cc_common.h"
 #include "debug/debugger.h"
 #include "debug/debug_log.h"
 #include "debug/out.h"
+#include "game/audio/gameaudiostate.h"
 #include "main/game_run.h"
-#include "media/audio/audio_system.h"
 #include "plugin/plugin_engine.h"
+#include "script/cc_common.h"
 #include "script/script_runtime.h"
 #include "util/memory_compat.h"
 #include "util/string_compat.h"
@@ -795,7 +795,7 @@ void PostScriptProcessing()
     // FIXME: sync audio in case any screen changing or time-consuming post-script actions were scheduled
     if (copyof->PostScriptActions.size() > 0)
     {
-        sync_audio_playback();
+        gameaudio.UpdateSyncPlaybackOnly();
     }
 
     const int old_room_number = displayed_room;
@@ -867,7 +867,7 @@ void PostScriptProcessing()
 
     if (copyof->PostScriptActions.size() > 0)
     {
-        sync_audio_playback();
+        gameaudio.UpdateSyncPlaybackOnly();
     }
 }
 

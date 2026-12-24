@@ -24,7 +24,7 @@
 #include "ac/screen.h"
 #include "debug/debug_log.h"
 #include "main/game_run.h"
-#include "media/audio/audio.h"
+#include "game/audio/game_audio.h"
 #include "platform/base/agsplatformdriver.h"
 #include "gfx/graphicsdriver.h"
 #include "gfx/bitmap.h"
@@ -130,14 +130,14 @@ void ShakeScreen(int severe) {
 
     // FIXME: we have to sync audio here explicitly, because ShakeScreen
     // does not call any game update function while it works
-    sync_audio_playback();
+    gameaudio.UpdateSyncPlaybackOnly();
 
     ShakeScreenState shake(severe);
     shake.Begin();
     while (shake.Run());
     shake.End();
 
-    sync_audio_playback();
+    gameaudio.UpdateSyncPlaybackOnly();
 }
 
 void ShakeScreenBackground (int delay, int amount, int length) {
@@ -178,9 +178,9 @@ void FadeOut(int sppd) {
 
     // FIXME: we have to sync audio here explicitly, because FadeOut
     // does not call any game update function while it works
-    sync_audio_playback();
+    gameaudio.UpdateSyncPlaybackOnly();
     run_fade_out_effect(kScrTran_Fade, sppd);
-    sync_audio_playback();
+    gameaudio.UpdateSyncPlaybackOnly();
 
     // Older engines did not mark the screen as "faded out" specifically for
     // the 8-bit games, for unknown reasons. There's at least one game where
@@ -237,7 +237,7 @@ void FadeIn(int sppd) {
     SyncDrawablesState();
     // FIXME: we have to sync audio here explicitly, because FadeIn
     // does not call any game update function while it works
-    sync_audio_playback();
+    gameaudio.UpdateSyncPlaybackOnly();
     run_fade_in_effect(kScrTran_Fade, sppd);
-    sync_audio_playback();
+    gameaudio.UpdateSyncPlaybackOnly();
 }

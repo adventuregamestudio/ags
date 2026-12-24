@@ -53,6 +53,7 @@
 #include "debug/debugger.h"
 #include "debug/debug_log.h"
 #include "device/mousew32.h"
+#include "game/audio/gameaudiostate.h"
 #include "gui/animatingguibutton.h"
 #include "gui/guiinv.h"
 #include "gui/guimain.h"
@@ -60,7 +61,6 @@
 #include "main/engine.h"
 #include "main/game_run.h"
 #include "main/update.h"
-#include "media/audio/audio_system.h"
 #include "media/video/video.h"
 #include "platform/base/agsplatformdriver.h"
 #include "plugin/plugin_engine.h"
@@ -1401,7 +1401,7 @@ void UpdateGameOnce(bool do_controls, AGS::Engine::IDriverDependantBitmap *extra
 
     // Sync video and audio with the game logic
     update_video_system_on_game_loop();
-    update_audio_system_on_game_loop();
+    gameaudio.Update();
     // Update drawable object states, which depend on their positions,
     // room region properties, or other object positions
     UpdateDrawableObjectStates(true /* cursor-related update */, mwasatx, mwasaty);
@@ -1438,7 +1438,7 @@ void UpdateGameOnce(bool do_controls, AGS::Engine::IDriverDependantBitmap *extra
 
 void UpdateGameAudioOnly()
 {
-    update_audio_system_on_game_loop();
+    gameaudio.Update();
     game_loop_update_loop_counter();
     game_loop_update_fps();
     WaitForNextFrame();

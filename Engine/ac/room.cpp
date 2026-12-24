@@ -55,6 +55,7 @@
 #include "debug/out.h"
 #include "game/room_file.h"
 #include "game/room_version.h"
+#include "game/audio/game_audio.h"
 #include "platform/base/agsplatformdriver.h"
 #include "plugin/plugin_engine.h"
 #include "script/cc_common.h"
@@ -66,7 +67,6 @@
 #include "data/assetmanager.h"
 #include "gfx/bitmap.h"
 #include "gfx/gfxfilter.h"
-#include "media/audio/audio_system.h"
 #include "main/game_run.h"
 
 using namespace AGS::Common;

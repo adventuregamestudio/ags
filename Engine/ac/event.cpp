@@ -34,7 +34,6 @@
 #include "gfx/bitmap.h"
 #include "gfx/ddb.h"
 #include "gfx/graphicsdriver.h"
-#include "media/audio/audio_system.h"
 #include "ac/timer.h"
 
 using namespace AGS::Common;

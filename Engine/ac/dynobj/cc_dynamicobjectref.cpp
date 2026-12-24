@@ -16,7 +16,6 @@
 #include "ac/dynobj/dynobj_manager.h"
 #include "ac/dynobj/scriptobjects.h"
 #include "game/roomdata.h"
-#include "media/audio/audiodefines.h"
 #include "util/stream.h"
 
 using namespace AGS::Common;

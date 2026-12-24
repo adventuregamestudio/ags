@@ -62,7 +62,6 @@
 #include "util/directory.h"
 #include "util/path.h"
 #include "util/string_utils.h"
-#include "media/audio/audio_system.h"
 #include "platform/base/agsplatformdriver.h"
 #include "platform/base/sys_main.h"
 

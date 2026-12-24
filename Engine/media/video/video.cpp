@@ -31,7 +31,7 @@
 #include "debug/debug_log.h"
 #include "gfx/graphicsdriver.h"
 #include "main/game_run.h"
-#include "media/audio/audio.h"
+#include "game/audio/game_audio.h"
 #include "media/video/video_core.h"
 #include "util/memory_compat.h"
 #include "util/path.h"

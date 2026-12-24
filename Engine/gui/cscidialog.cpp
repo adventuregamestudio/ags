@@ -24,13 +24,13 @@
 #include "ac/runtime_defines.h"
 #include "ac/timer.h"
 #include "font/fonts.h"
+#include "game/audio/gameaudiostate.h"
 #include "gfx/graphicsdriver.h"
 #include "gfx/bitmap.h"
 #include "gui/guidialog.h"
 #include "gui/guimain.h"
 #include "gui/mycontrols.h"
 #include "main/game_run.h"
-#include "media/audio/audio_system.h"
 #include "platform/base/agsplatformdriver.h"
 #include "util/memory_compat.h"
 
@@ -145,7 +145,7 @@ int CSCIWaitMessage(CSCIMessage * cscim)
     while (1) {
         sys_evt_process_pending();
 
-        update_audio_system_on_game_loop();
+        gameaudio.Update();
         refresh_gui_screen();
 
         cscim->id = -1;

@@ -54,9 +54,8 @@
 //=============================================================================
 #ifndef __AGS_EE_MEDIA__VIDEO_H
 #define __AGS_EE_MEDIA__VIDEO_H
-
 #include "gfx/bitmap.h"
-#include "media/audio/audiodefines.h"
+#include "media/playback_defines.h"
 #include "util/geometry.h"
 #include "util/string.h"
 #include "util/error.h"
@@ -132,7 +131,7 @@ public:
     float GetDurationMs() const { return _durMs; }
     float GetPositionMs() const { return _posMs; }
     bool GetLooping() const { return _looping; }
-    PlaybackState GetState() const { return _state; }
+    AGS::Engine::PlaybackState GetState() const { return _state; }
     float GetSpeed() const { return _speed; }
     int GetVolume() const { return _volume; }
 
@@ -180,7 +179,7 @@ private:
     int       _volume = 100;
     float     _speed = 1.f;
     bool      _looping = false;
-    PlaybackState _state = PlayStateInitial;
+    AGS::Engine::PlaybackState _state = AGS::Engine::PlayStateInitial;
     uint32_t  _frameIndex = 0;
     float     _posMs = 0.f;
     bool      _paramsChanged = false;

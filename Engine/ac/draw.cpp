@@ -896,7 +896,8 @@ void prepare_roomview_frame(Viewport *view)
     // * viewport is located outside of the virtual screen (even if partially): subbitmaps cannot contain
     //   regions outside of master bitmap, and we must not clamp surface size to virtual screen because
     //   plugins may want to also use viewport bitmap, therefore it should retain full size.
-    if (cam_sz == view_sz && !draw_dat.IsOffscreen && !has_rotation)
+    if (cam_sz == view_sz && !draw_dat.IsOffscreen && !has_rotation &&
+        view->GetShape() == kViewportShapeRectangle)
     { // note we keep the buffer allocated in case it will become useful later
         draw_dat.Frame.reset();
     }
@@ -3061,6 +3062,22 @@ static void construct_roomview_sw(const Viewport *viewport)
     const Rect &view_rc = viewport->GetRect();
     const Rect &cam_rc = camera->GetRect();
 
+    PBitmap mask;
+    if (viewport->GetShape() != kViewportShapeRectangle)
+    {
+        const int mask_sprite = viewport->GetActiveMaskSprite();
+        if (mask_sprite < 0)
+            return;
+
+        const Bitmap* mask_source = spriteset[mask_sprite];
+        if (!mask_source)
+            return;
+
+        mask.reset(BitmapHelper::CreateBitmapCopy(mask_source));
+        if (!mask)
+            return;
+    }
+
     const Rect view_p = view_rc;
     const float view_sx = (float)view_rc.GetWidth() / (float)cam_rc.GetWidth();
     const float view_sy = (float)view_rc.GetHeight() / (float)cam_rc.GetHeight();
@@ -3071,7 +3088,10 @@ static void construct_roomview_sw(const Viewport *viewport)
     // For software renderer - combine viewport and camera in one batch,
     // due to how the room drawing is implemented currently in the software mode.
     // TODO: review this later?
-    gfxDriver->BeginSpriteBatch(view_p, view_trans, RENDER_BATCH_ROOM_LAYER);
+    if (mask)
+        gfxDriver->BeginMaskedSpriteBatch(view_p, view_trans, mask, RENDER_BATCH_ROOM_LAYER);
+    else
+        gfxDriver->BeginSpriteBatch(view_p, view_trans, RENDER_BATCH_ROOM_LAYER);
 
     if (CameraDrawData[viewport->GetID()].Frame == nullptr && CameraDrawData[viewport->GetID()].IsOverlap)
     { // room background is prepended to the sprite stack

@@ -3883,6 +3883,15 @@ builtin managed struct Camera {
 #endif // SCRIPT_API_v400_35
 };
 
+#ifdef SCRIPT_API_v400_35
+enum ViewportShape
+{
+    eViewportRectangle = 0,
+    eViewportCircle = 1,
+    eViewportSprite = 2
+};
+#endif // SCRIPT_API_v400_35
+
 builtin managed struct Viewport {
   /// Gets/sets the X position on the screen where this viewport is located.
   import attribute int X;
@@ -3898,6 +3907,11 @@ builtin managed struct Viewport {
   import attribute bool Visible;
   /// Gets/sets the Viewport's z-order relative to other viewports.
   import attribute int ZOrder;
+
+  #ifdef SCRIPT_API_v400_35
+    import attribute ViewportShape Shape;
+    import attribute int MaskSprite;
+  #endif // SCRIPT_API_v400_35
 
   /// Creates a new Viewport.
   import static Viewport *Create();

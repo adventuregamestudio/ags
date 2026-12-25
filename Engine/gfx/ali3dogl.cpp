@@ -1587,6 +1587,10 @@ void OGLGraphicsDriver::RenderTexture(OGLBitmap *bmpToDraw, int draw_x, int draw
         SetBlendOpRGBAlpha(GL_FUNC_ADD, GL_ZERO, GL_SRC_ALPHA,
                             GL_FUNC_ADD, GL_ONE, GL_ZERO);
         break;
+    case kBlend_MultiplyAlpha:
+        SetBlendOpRGBAlpha(GL_FUNC_ADD, GL_ZERO, GL_SRC_ALPHA,
+            GL_FUNC_ADD, GL_ZERO, GL_SRC_ALPHA);
+        break;
     default: break;
     }
 

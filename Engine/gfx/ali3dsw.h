@@ -140,6 +140,8 @@ struct ALSpriteBatch
     std::shared_ptr<Bitmap> Surface;
     // Helper surface: in case more than one transformation is required
     std::unique_ptr<Bitmap> HelpSurface;
+    // Temporary scaled surface used for masked compositing.
+    std::unique_ptr<Bitmap> MaskSurface;
     // Whether surface is a parent surface's region (e.g. virtual screen)
     bool IsParentRegion = false;
     // Tells whether the surface is treated as opaque or transparent

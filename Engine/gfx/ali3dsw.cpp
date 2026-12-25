@@ -24,6 +24,7 @@
 #include "platform/base/agsplatformdriver.h"
 #include "platform/base/sys_main.h"
 #include "util/string_compat.h"
+#include "gfx/blender.h"
 
 
 namespace AGS
@@ -410,8 +411,8 @@ void SDLRendererGraphicsDriver::InitSpriteBatch(size_t index, const SpriteBatchD
     // Subbitmaps are clamped to the parent's bounds, so this is only valid if the
     // viewport is fully inside; otherwise the batch's surface would be smaller than
     // expected, and nested batches would get squeezed into it.
-    else if (transform.ScaleX == 1.f && transform.ScaleY == 1.f && transform.Rotate == 0.f &&
-             IsRectInsideRect(RectWH(parent_surf->GetSize()), viewport))
+    else if (!desc.Mask && transform.ScaleX == 1.f && transform.ScaleY == 1.f && transform.Rotate == 0.f &&
+        IsRectInsideRect(RectWH(parent_surf->GetSize()), viewport))
     {
         // We need this subbitmap for plugins, which use _stageVirtualScreen and are unaware of possible multiple viewports;
         // TODO: there could be ways to optimize this further, but best is to update plugin rendering hooks (and upgrade plugins)
@@ -447,6 +448,14 @@ void SDLRendererGraphicsDriver::InitSpriteBatch(size_t index, const SpriteBatchD
         Size rot_sz = RotateSize(Size(max_size, max_size), (int)transform.Rotate);
         if (batch.HelpSurface == nullptr || batch.HelpSurface->GetSize() != rot_sz)
             batch.HelpSurface.reset(new Bitmap(rot_sz.Width, rot_sz.Height));
+    }
+    if (desc.Mask)
+    {
+        if (!batch.MaskSurface || batch.MaskSurface->GetSize() != viewport.GetSize())
+        {
+            batch.MaskSurface.reset(new Bitmap(
+                viewport.GetWidth(), viewport.GetHeight(), _srcColorDepth));
+        }
     }
     batch.Viewport = viewport;
     batch.Transform = transform;
@@ -491,6 +500,97 @@ void SDLRendererGraphicsDriver::SetScreenTint(int red, int green, int blue)
 void SDLRendererGraphicsDriver::SetStageScreen(const Size & /*sz*/, int /*x*/, int /*y*/)
 {
     // unsupported, as using _stageVirtualScreen instead
+}
+
+static void BlitMaskedViewport(Bitmap* dst, const Bitmap* src,
+    const Rect& src_rect, const Rect& viewport, const Bitmap* mask,
+    Bitmap* scaled)
+{
+    const Rect visible = IntersectRects(viewport, RectWH(dst->GetSize()));
+    if (visible.IsEmpty())
+        return;
+
+    scaled->StretchBlt(src, src_rect, RectWH(viewport.GetSize()), kBitmap_Copy);
+
+    const int depth = dst->GetColorDepth();
+    const bool mask_has_alpha = mask->GetColorDepth() == 32;
+    const color_t mask_color = mask->GetMaskColor();
+
+    const Rect old_clip = dst->GetClip();
+    dst->SetClip(visible);
+
+    for (int y = visible.Top; y <= visible.Bottom; ++y)
+    {
+        const int local_y = y - viewport.Top;
+        const int mask_y = static_cast<int>(
+            (2LL * local_y + 1) * mask->GetHeight() /
+            (2LL * viewport.GetHeight()));
+
+        const uint32_t* src_line = depth == 32 ?
+            reinterpret_cast<const uint32_t*>(scaled->GetScanLine(local_y)) : nullptr;
+
+        uint32_t* dst_line = depth == 32 ?
+            reinterpret_cast<uint32_t*>(dst->GetScanLineForWriting(y)) : nullptr;
+
+        const uint32_t* mask_line = mask_has_alpha ?
+            reinterpret_cast<const uint32_t*>(mask->GetScanLine(mask_y)) : nullptr;
+
+        for (int x = visible.Left; x <= visible.Right; ++x)
+        {
+            const int local_x = x - viewport.Left;
+            const int mask_x = static_cast<int>(
+                (2LL * local_x + 1) * mask->GetWidth() /
+                (2LL * viewport.GetWidth()));
+
+            const int alpha = mask_has_alpha ?
+                geta32(mask_line[mask_x]) :
+                (mask->GetPixel(mask_x, mask_y) == mask_color ? 0 : 255);
+
+            if (alpha == 0)
+                continue;
+
+            if (depth == 32)
+            {
+                if (alpha == 255)
+                {
+                    dst_line[x] = src_line[local_x];
+                }
+                else
+                {
+                    const uint32_t pixel =
+                        (src_line[local_x] & 0x00FFFFFFu) |
+                        (static_cast<uint32_t>(alpha) << 24);
+
+                    dst_line[x] = _argb2rgb_blender(pixel, dst_line[x], 255);
+                }
+            }
+            else
+            {
+                const color_t src_pixel = scaled->GetPixel(local_x, local_y);
+
+                if (alpha == 255)
+                {
+                    dst->PutPixel(x, y, src_pixel);
+                }
+                else
+                {
+                    const color_t dst_pixel = dst->GetPixel(x, y);
+                    const int inv_alpha = 255 - alpha;
+
+                    const int r = (getr_depth(depth, src_pixel) * alpha +
+                        getr_depth(depth, dst_pixel) * inv_alpha + 127) / 255;
+                    const int g = (getg_depth(depth, src_pixel) * alpha +
+                        getg_depth(depth, dst_pixel) * inv_alpha + 127) / 255;
+                    const int b = (getb_depth(depth, src_pixel) * alpha +
+                        getb_depth(depth, dst_pixel) * inv_alpha + 127) / 255;
+
+                    dst->PutPixel(x, y, makecol_depth(depth, r, g, b));
+                }
+            }
+        }
+    }
+
+    dst->SetClip(old_clip);
 }
 
 void SDLRendererGraphicsDriver::RenderToBackBuffer()
@@ -590,10 +690,19 @@ void SDLRendererGraphicsDriver::RenderToBackBuffer()
                         src_w / 2, src_h / 2, (int)rotate); // clockwise
                     blit_from = helpsurf;
                 }
-                parent_surf->StretchBlt(blit_from,
-                    RectWH((dst_w - src_w) / 2, (dst_h - src_h) / 2, src_w, src_h), // source rect
-                    viewport, // destination
-                    batch.Opaque ? kBitmap_Copy : kBitmap_Transparency);
+                const Rect src_rect = RectWH(
+                    (dst_w - src_w) / 2, (dst_h - src_h) / 2, src_w, src_h);
+
+                if (batch_desc.Mask)
+                {
+                    BlitMaskedViewport(parent_surf, blit_from, src_rect,
+                        viewport, batch_desc.Mask.get(), batch.MaskSurface.get());
+                }
+                else
+                {
+                    parent_surf->StretchBlt(blit_from, src_rect,
+                        viewport, batch.Opaque ? kBitmap_Copy : kBitmap_Transparency);
+                }
             }
 
             // Back to the parent batch

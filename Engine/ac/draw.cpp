@@ -431,8 +431,15 @@ struct RoomCameraDrawData
     // For more details see comment in ALSoftwareGraphicsDriver::RenderToBackBuffer().
     PBitmap Buffer;      // this is the actual bitmap
     PBitmap Frame;       // this is either same bitmap reference or sub-bitmap of virtual screen
-    bool    IsOffscreen; // whether room viewport was offscreen (cannot use sub-bitmap)
-    bool    IsOverlap;   // whether room viewport overlaps any others (marking dirty rects is complicated)
+    bool    IsOffscreen = false; // whether room viewport was offscreen (cannot use sub-bitmap)
+    bool    IsOverlap = false;   // whether room viewport overlaps any others (marking dirty rects is complicated)
+
+    RoomCameraDrawData() = default;
+    RoomCameraDrawData(RoomCameraDrawData &&other) = default;
+    RoomCameraDrawData(const RoomCameraDrawData &other) = delete;
+
+    RoomCameraDrawData &operator =(RoomCameraDrawData &&other) = default;
+    RoomCameraDrawData &operator =(const RoomCameraDrawData &other) = delete;
 };
 std::vector<RoomCameraDrawData> CameraDrawData;
 

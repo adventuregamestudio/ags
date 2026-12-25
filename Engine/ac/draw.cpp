@@ -14,6 +14,7 @@
 #include <stdio.h>
 #include <algorithm>
 #include <cmath>
+#include <utility>
 #include "aastr.h"
 #include "ac/common.h"
 #include "util/compress.h"
@@ -448,6 +449,36 @@ struct RoomCameraDrawData
     PBitmap Frame;       // this is either same bitmap reference or sub-bitmap of virtual screen
     bool    IsOffscreen = false; // whether room viewport was offscreen (cannot use sub-bitmap)
     bool    IsOverlap = false; // whether room viewport overlaps any others (marking dirty rects is complicated)
+
+    RoomCameraDrawData() = default;
+
+    RoomCameraDrawData(RoomCameraDrawData&& other) noexcept
+    {
+        *this = std::move(other);
+    }
+
+    RoomCameraDrawData& operator=(RoomCameraDrawData&& other) noexcept
+    {
+        if (this == &other)
+            return *this;
+
+        if (CamRenderTarget)
+            gfxDriver->DestroyDDB(CamRenderTarget);
+        if (ViewRenderTarget)
+            gfxDriver->DestroyDDB(ViewRenderTarget);
+
+        CamRenderTarget = std::move(other.CamRenderTarget);
+        ViewRenderTarget = std::move(other.ViewRenderTarget);
+        other.CamRenderTarget = nullptr;
+        other.ViewRenderTarget = nullptr;
+
+        Frame = std::move(other.Frame);
+        Buffer = std::move(other.Buffer);
+        IsOffscreen = other.IsOffscreen;
+        IsOverlap = other.IsOverlap;
+
+        return *this;
+    }
 
     ~RoomCameraDrawData();
 };

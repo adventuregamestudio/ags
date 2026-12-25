@@ -459,12 +459,24 @@ struct RoomCameraDrawData
 
     RoomCameraDrawData& operator=(RoomCameraDrawData&& other) noexcept
     {
-        std::swap(CamRenderTarget, other.CamRenderTarget);
-        std::swap(ViewRenderTarget, other.ViewRenderTarget);
-        std::swap(Buffer, other.Buffer);
-        std::swap(Frame, other.Frame);
-        std::swap(IsOffscreen, other.IsOffscreen);
-        std::swap(IsOverlap, other.IsOverlap);
+        if (this == &other)
+            return *this;
+
+        if (CamRenderTarget)
+            gfxDriver->DestroyDDB(CamRenderTarget);
+        if (ViewRenderTarget)
+            gfxDriver->DestroyDDB(ViewRenderTarget);
+
+        CamRenderTarget = std::move(other.CamRenderTarget);
+        ViewRenderTarget = std::move(other.ViewRenderTarget);
+        other.CamRenderTarget = nullptr;
+        other.ViewRenderTarget = nullptr;
+
+        Frame = std::move(other.Frame);
+        Buffer = std::move(other.Buffer);
+        IsOffscreen = other.IsOffscreen;
+        IsOverlap = other.IsOverlap;
+
         return *this;
     }
 

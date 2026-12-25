@@ -64,6 +64,12 @@ bool AudioPlayback_GetIsPaused(ScriptAudioPlayback *sc_playback)
     return clip ? clip->IsPaused() : false;
 }
 
+bool AudioPlayback_GetIsRepeating(ScriptAudioPlayback *sc_playback)
+{
+    auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.IsRepeating");
+    return clip ? clip->IsRepeat() : false;
+}
+
 int AudioPlayback_GetPanning(ScriptAudioPlayback *sc_playback)
 {
     auto clip = GetPlaybackValidate(sc_playback, "AudioPlayback.Panning");
@@ -358,6 +364,11 @@ RuntimeScriptValue Sc_AudioPlayback_GetIsPaused(void *self, const RuntimeScriptV
     API_OBJCALL_BOOL(ScriptAudioPlayback, AudioPlayback_GetIsPaused);
 }
 
+RuntimeScriptValue Sc_AudioPlayback_GetIsRepeating(void *self, const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_OBJCALL_BOOL(ScriptAudioPlayback, AudioPlayback_GetIsRepeating);
+}
+
 void RegisterAudioPlaybackAPI()
 {
     ScFnRegister audioplayer_api[] = {
@@ -370,6 +381,7 @@ void RegisterAudioPlaybackAPI()
         { "AudioPlayback::get_Channel",        API_FN_PAIR(AudioPlayback_GetChannel) },
         { "AudioPlayback::get_IsPaused",       API_FN_PAIR(AudioPlayback_GetIsPaused) },
         { "AudioPlayback::get_IsPlaying",      API_FN_PAIR(AudioPlayback_GetIsPlaying) },
+        { "AudioPlayback::get_IsRepeating",    API_FN_PAIR(AudioPlayback_GetIsRepeating) },
         { "AudioPlayback::get_LengthMs",       API_FN_PAIR(AudioPlayback_GetLengthMs) },
         { "AudioPlayback::get_Panning",        API_FN_PAIR(AudioPlayback_GetPanning) },
         { "AudioPlayback::set_Panning",        API_FN_PAIR(AudioPlayback_SetPanning) },

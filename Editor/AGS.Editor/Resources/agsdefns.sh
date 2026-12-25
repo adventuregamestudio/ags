@@ -2680,6 +2680,8 @@ builtin managed struct AudioPlayback {
   import readonly attribute bool IsPaused;
   /// Whether the audio playback is currently running.
   import readonly attribute bool IsPlaying;
+  /// Whether the audio playback is looped.
+  import readonly attribute bool IsRepeating;
   /// Whether the audio playback has stopped, either by completion or by command.
   import readonly attribute bool IsStopped;
   /// The length of the current playback, in milliseconds.

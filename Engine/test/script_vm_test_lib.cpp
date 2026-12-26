@@ -81,6 +81,12 @@ void ScriptVMTest::TearDown()
     return ::testing::AssertionSuccess();
 }
 
+::testing::AssertionResult ScriptVMTest::Load(const std::string &source)
+{
+    const auto result = AddScript("main", source);
+    return result ? Link() : result;
+}
+
 ScriptExecError ScriptVMTest::Run(const char *func_name, const std::vector<RuntimeScriptValue> &params)
 {
     for (auto &script : _scripts)
@@ -98,4 +104,16 @@ int ScriptVMTest::Call(const char *func_name, const std::vector<RuntimeScriptVal
     EXPECT_EQ(Run(func_name, params), kScExecErr_None)
         << func_name << ": " << cc_get_error().ErrorString.GetCStr();
     return scriptExecutor->GetReturnValue();
+}
+
+::testing::AssertionResult ScriptVMTest::RunFails(const char *func_name,
+    const std::vector<RuntimeScriptValue> &params, const char *error_text)
+{
+    const ScriptExecError result = Run(func_name, params);
+    if (result != kScExecErr_Generic)
+        return ::testing::AssertionFailure() << func_name << ": result code is " << result;
+    const auto &error = cc_get_error().ErrorString;
+    if (error.FindString(error_text) == AGS::Common::String::NoIndex)
+        return ::testing::AssertionFailure() << func_name << ": actual error: " << error.GetCStr();
+    return ::testing::AssertionSuccess();
 }

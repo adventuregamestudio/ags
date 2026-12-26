@@ -23,7 +23,7 @@ static RuntimeScriptValue Float(float value)
 }
 
 TEST_F(ScriptVMTest, IntOperators) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int Add(int a, int b) { return a + b; }
         int Sub(int a, int b) { return a - b; }
         int Mul(int a, int b) { return a * b; }
@@ -36,7 +36,6 @@ TEST_F(ScriptVMTest, IntOperators) {
         int Shr(int a, int b) { return a >> b; }
         int Neg(int a) { return -a; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Add", { 7, -3 }), 4);
     EXPECT_EQ(Call("Sub", { 7, -3 }), 10);
     EXPECT_EQ(Call("Mul", { 7, -3 }), -21);
@@ -52,13 +51,12 @@ TEST_F(ScriptVMTest, IntOperators) {
 
 TEST_F(ScriptVMTest, IntComparison) {
     // Every comparison is a bit in the result
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int Test(int a, int b) {
             return (a == b) + (a != b) * 2 + (a < b) * 4 + (a <= b) * 8 + (a > b) * 16 + (a >= b) * 32;
         }
         int Not(int a) { return !a; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Test", { 1, 1 }), 1 + 8 + 32);
     EXPECT_EQ(Call("Test", { -1, 1 }), 2 + 4 + 8);
     EXPECT_EQ(Call("Test", { 1, -1 }), 2 + 16 + 32);
@@ -67,7 +65,7 @@ TEST_F(ScriptVMTest, IntComparison) {
 }
 
 TEST_F(ScriptVMTest, FloatOperators) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int Test(float a, float b) {
             int r = (a + b == 2.0) + (a - b == 1.0) * 2 + (a * b == 0.75) * 4 + (a / b == 3.0) * 8;
             if (a > b) r += 16;
@@ -77,18 +75,16 @@ TEST_F(ScriptVMTest, FloatOperators) {
             return r;
         }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Test", { Float(1.5f), Float(0.5f) }), 1 + 2 + 4 + 8 + 16 + 32);
 }
 
 TEST_F(ScriptVMTest, ShortCircuit) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int calls;
         int Count(int result) { calls++; return result; }
         int And(int a, int b) { calls = 0; int r = Count(a) && Count(b); return calls * 10 + r; }
         int Or(int a, int b)  { calls = 0; int r = Count(a) || Count(b); return calls * 10 + r; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("And", { 0, 1 }), 10);
     EXPECT_EQ(Call("And", { 1, 1 }), 21);
     EXPECT_EQ(Call("Or", { 1, 0 }), 11);
@@ -96,7 +92,7 @@ TEST_F(ScriptVMTest, ShortCircuit) {
 }
 
 TEST_F(ScriptVMTest, Loops) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int For(int n) {
             int sum = 0;
             for (int i = 0; i < n; i++) {
@@ -109,7 +105,6 @@ TEST_F(ScriptVMTest, Loops) {
         int While(int n) { int count = 0; while (n > 0) { n = n / 2; count++; } return count; }
         int DoWhile(int n) { int count = 0; do { count++; n--; } while (n > 0); return count; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("For", { 4 }), 0 + 1 + 3);
     EXPECT_EQ(Call("For", { 100 }), 0 + 1 + 3 + 4);
     EXPECT_EQ(Call("While", { 0 }), 0);
@@ -119,7 +114,7 @@ TEST_F(ScriptVMTest, Loops) {
 }
 
 TEST_F(ScriptVMTest, Switch) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int Test(int a) {
             int r = 0;
             switch (a) {
@@ -130,27 +125,24 @@ TEST_F(ScriptVMTest, Switch) {
             return r;
         }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Test", { 1 }), 11);
     EXPECT_EQ(Call("Test", { 2 }), 10);
     EXPECT_EQ(Call("Test", { 3 }), -1);
 }
 
 TEST_F(ScriptVMTest, Recursion) {
-    ASSERT_TRUE(AddScript("main",
+    ASSERT_TRUE(Load(
         "int Fact(int n) { if (n <= 1) return 1; return n * Fact(n - 1); }"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Fact", { 10 }), 3628800);
 }
 
 TEST_F(ScriptVMTest, GlobalsKeepValue) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int counter = 100;
         int history[3];
         int Next() { history[counter - 100] = counter; counter++; return counter; }
         int Sum() { return history[0] + history[1] + history[2]; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Next"), 101);
     EXPECT_EQ(Call("Next"), 102);
     EXPECT_EQ(Call("Sum"), 100 + 101 + 0);
@@ -158,13 +150,12 @@ TEST_F(ScriptVMTest, GlobalsKeepValue) {
 
 TEST_F(ScriptVMTest, SmallIntTypes) {
     // char is unsigned 8-bit, short is signed 16-bit
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         char c[4];
         short s[4];
         int Char(int a) { c[0] = 1; c[2] = 2; c[1] = a; return c[1] * (c[0] == 1 && c[2] == 2); }
         int Short(int a) { s[0] = 1; s[2] = 2; s[1] = a; return s[1] * (s[0] == 1 && s[2] == 2); }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Char", { 200 }), 200);
     EXPECT_EQ(Call("Char", { 257 }), 1);
     EXPECT_EQ(Call("Short", { -5 }), -5);
@@ -172,7 +163,7 @@ TEST_F(ScriptVMTest, SmallIntTypes) {
 }
 
 TEST_F(ScriptVMTest, Structs) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         struct Inner { int A; int B[3]; };
         struct Outer { char C; Inner In[2]; int Total(); };
         int Outer::Total() { return this.C + this.In[0].A + this.In[1].B[2]; }
@@ -180,7 +171,6 @@ TEST_F(ScriptVMTest, Structs) {
         int Global(int a) { global.C = 1; global.In[0].A = 10; global.In[1].B[2] = a; return global.Total(); }
         int Local(int a) { Outer local; local.In[1].B[2] = a; return local.Total(); }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Global", { 100 }), 111);
     // Local memory is zeroed, and is separate from the global variable
     EXPECT_EQ(Call("Local", { 5 }), 5);

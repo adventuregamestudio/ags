@@ -57,7 +57,7 @@ static const char *StringHeader =
     "internalstring autoptr builtin managed struct String { int filler; };\n";
 
 TEST_F(ScriptVMTest, Strings) {
-    ASSERT_TRUE(AddScript("main", std::string(StringHeader) + R"(
+    ASSERT_TRUE(Load(std::string(StringHeader) + R"(
         String global;
         void Set() { global = "abc"; }
         int IsNull() { return global == null; }
@@ -65,7 +65,6 @@ TEST_F(ScriptVMTest, Strings) {
         int IsNotAbd() { return global != "abd"; }
         void Clear() { global = null; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("IsNull"), 1);
     Call("Set");
     EXPECT_EQ(Call("IsNull"), 0);
@@ -77,7 +76,7 @@ TEST_F(ScriptVMTest, Strings) {
 }
 
 TEST_F(ScriptVMTest, DynamicArrays) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int Sum(int n) {
             int arr[] = new int[n];
             int sum = arr[n - 1];
@@ -89,7 +88,6 @@ TEST_F(ScriptVMTest, DynamicArrays) {
         int[] Make(int n) { int arr[] = new int[n]; arr[0] = n; return arr; }
         int Returned() { int a[] = Make(3); int b[] = a; b[0] += 1; return a[0]; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Sum", { 5 }), 10);
     EXPECT_EQ(Call("Shorts"), -7);
     EXPECT_EQ(Call("Returned"), 4);
@@ -97,7 +95,7 @@ TEST_F(ScriptVMTest, DynamicArrays) {
 }
 
 TEST_F(ScriptVMTest, ManagedStructs) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         managed struct Node { int Value; Node *Next; int Sum(); };
         int Node::Sum() { if (this.Next == null) return this.Value; return this.Value + this.Next.Sum(); }
         Node *list;
@@ -106,7 +104,6 @@ TEST_F(ScriptVMTest, ManagedStructs) {
         void RemoveFirst() { list = list.Next; }
         void Clear() { list = null; }
     )"));
-    ASSERT_TRUE(Link());
     Call("Add", { 1 });
     Call("Add", { 10 });
     Call("Add", { 100 });
@@ -123,7 +120,7 @@ TEST_F(ScriptVMTest, ManagedStructs) {
 }
 
 TEST_F(ScriptVMTest, ArrayOfManagedStructs) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         managed struct Item { int Value; };
         Item *items[];
         int Make(int n) {
@@ -134,7 +131,6 @@ TEST_F(ScriptVMTest, ArrayOfManagedStructs) {
         }
         void Clear() { items = null; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Make", { 4 }), 103);
     EXPECT_EQ(HostCountStructs(), 4);
     Call("Clear");
@@ -145,7 +141,7 @@ TEST_F(ScriptVMTest, ArrayOfManagedStructs) {
 
 TEST_F(ScriptVMTest, GarbageCollection) {
     ccAddExternalStaticFunction("HostCountStructs", Sc_HostCountStructs);
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         import int HostCountStructs();
         managed struct Node { int Value; Node *Other; };
         Node *kept;
@@ -158,7 +154,6 @@ TEST_F(ScriptVMTest, GarbageCollection) {
         void MakeMany() { for (int i = 0; i < 1100; i++) { Node *n = new Node; } }
         int GetKept() { return kept.Other.Other.Value + kept.Other.Value; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Keep"), 4);
     Call("MakeMany"); // collection starts after more than 1024 objects were created
     // Unreachable pair is removed, reachable one is not
@@ -202,7 +197,7 @@ TEST_F(ScriptVMTest, VirtualFunctions) {
 }
 
 TEST_F(ScriptVMTest, DynamicCast) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         managed struct Base { int A; };
         managed struct Child extends Base { int B; };
         int Test(int child) {
@@ -214,7 +209,6 @@ TEST_F(ScriptVMTest, DynamicCast) {
             return c.B;
         }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Test", { 1 }), 5);
     EXPECT_EQ(Call("Test", { 0 }), 0);
 }
@@ -241,7 +235,7 @@ struct ObjectReader final : ICCObjectCollectionReader
 };
 
 TEST_F(ScriptVMTest, SaveAndRestoreObjects) {
-    ASSERT_TRUE(AddScript("main", std::string(StringHeader) + R"(
+    ASSERT_TRUE(Load(std::string(StringHeader) + R"(
         managed struct Node { int Value; Node *Next; String Name; int Data[]; };
         Node *list;
         void Make() {
@@ -256,7 +250,6 @@ TEST_F(ScriptVMTest, SaveAndRestoreObjects) {
         }
         void Clear() { list.Next.Next = null; list = null; }
     )"));
-    ASSERT_TRUE(Link());
     Call("Make");
     ASSERT_EQ(Call("Check"), 3321);
 

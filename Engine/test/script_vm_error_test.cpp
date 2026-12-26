@@ -19,85 +19,59 @@
 
 using namespace AGS::Engine;
 
-// Tells if the last error message has the given text
-static ::testing::AssertionResult ErrorHas(const char *text)
-{
-    const auto &error = cc_get_error().ErrorString;
-    if (error.FindString(text) != AGS::Common::String::NoIndex)
-        return ::testing::AssertionSuccess();
-    return ::testing::AssertionFailure() << "actual error: " << error.GetCStr();
-}
-
 TEST_F(ScriptVMTest, NullPointer) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         managed struct Item { int Value; };
         Item *item;
         int array[];
         int Read() { return item.Value; }
         int ReadArray() { return array[0]; }
     )"));
-    ASSERT_TRUE(Link());
-    EXPECT_EQ(Run("Read"), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Null pointer referenced"));
+    EXPECT_TRUE(RunFails("Read", {}, "Null pointer referenced"));
     EXPECT_TRUE(cc_get_error().IsUserError);
-    EXPECT_EQ(Run("ReadArray"), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Null pointer referenced"));
+    EXPECT_TRUE(RunFails("ReadArray", {}, "Null pointer referenced"));
 }
 
 TEST_F(ScriptVMTest, ArrayBounds) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int fixed[3];
         int Fixed(int i) { return fixed[i]; }
         int Dynamic(int i) { int array[] = new int[4]; return array[i]; }
         int NewArray(int n) { int array[] = new int[n]; return array.Length; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Fixed", { 2 }), 0);
-    EXPECT_EQ(Run("Fixed", { 3 }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Array index out of bounds (index: 3, bounds: 0..2)"));
-    EXPECT_EQ(Run("Fixed", { -1 }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Array index out of bounds (index: -1, bounds: 0..2)"));
+    EXPECT_TRUE(RunFails("Fixed", { 3 }, "Array index out of bounds (index: 3, bounds: 0..2)"));
+    EXPECT_TRUE(RunFails("Fixed", { -1 }, "Array index out of bounds (index: -1, bounds: 0..2)"));
     EXPECT_EQ(Call("Dynamic", { 3 }), 0);
-    EXPECT_EQ(Run("Dynamic", { 4 }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Array index out of bounds (index: 4, bounds: 0..3)"));
-    EXPECT_EQ(Run("Dynamic", { -1 }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Array index out of bounds (index: -1, bounds: 0..3)"));
-    EXPECT_EQ(Run("NewArray", { -1 }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Invalid size for dynamic array"));
+    EXPECT_TRUE(RunFails("Dynamic", { 4 }, "Array index out of bounds (index: 4, bounds: 0..3)"));
+    EXPECT_TRUE(RunFails("Dynamic", { -1 }, "Array index out of bounds (index: -1, bounds: 0..3)"));
+    EXPECT_TRUE(RunFails("NewArray", { -1 }, "Invalid size for dynamic array"));
 }
 
 TEST_F(ScriptVMTest, DivideByZero) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int Div(int a) { return 1 / a; }
         int Mod(int a) { return 1 % a; }
         int DivFloat(float a) { return 1.0 / a > 0.0; }
     )"));
-    ASSERT_TRUE(Link());
-    EXPECT_EQ(Run("Div", { 0 }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Integer divide by zero"));
-    EXPECT_EQ(Run("Mod", { 0 }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Integer divide by zero"));
-    EXPECT_EQ(Run("DivFloat", { RuntimeScriptValue().SetFloat(0.f) }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Floating point divide by zero"));
+    EXPECT_TRUE(RunFails("Div", { 0 }, "Integer divide by zero"));
+    EXPECT_TRUE(RunFails("Mod", { 0 }, "Integer divide by zero"));
+    EXPECT_TRUE(RunFails("DivFloat", { RuntimeScriptValue().SetFloat(0.f) }, "Floating point divide by zero"));
 }
 
 TEST_F(ScriptVMTest, HungLoop) {
-    ASSERT_TRUE(AddScript("main", R"(
+    ASSERT_TRUE(Load(R"(
         int Loop(int n) { int i = 0; while (i < n) i++; return i; }
         int noloopcheck LoopNoCheck(int n) { int i = 0; while (i < n) i++; return i; }
     )"));
-    ASSERT_TRUE(Link());
     EXPECT_EQ(Call("Loop", { 150000 }), 150000);
-    EXPECT_EQ(Run("Loop", { 150001 }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("Script appears to be hung"));
+    EXPECT_TRUE(RunFails("Loop", { 150001 }, "Script appears to be hung"));
     EXPECT_EQ(Call("LoopNoCheck", { 150001 }), 150001);
 }
 
 TEST_F(ScriptVMTest, EndlessRecursion) {
-    ASSERT_TRUE(AddScript("main", "int Test(int a) { return Test(a + 1); }"));
-    ASSERT_TRUE(Link());
-    EXPECT_EQ(Run("Test", { 0 }), kScExecErr_Generic);
-    EXPECT_TRUE(ErrorHas("stack overflow"));
+    ASSERT_TRUE(Load("int Test(int a) { return Test(a + 1); }"));
+    EXPECT_TRUE(RunFails("Test", { 0 }, "stack overflow"));
 }
 
 TEST_F(ScriptVMTest, CallStack) {

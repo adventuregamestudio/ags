@@ -329,6 +329,9 @@ jobs:
       - name: Run Engine tests (x86)
         run: Solutions\.test\x86\Release\Engine.App.Test.exe
 
+      - name: Run Script VM tests (x86)
+        run: Solutions\.test\x86\Release\Script.VM.Test.exe
+
       - name: Run Tools tests (x86)
         run: Solutions\.test\x86\Release\Tools.Test.exe
 
@@ -365,6 +368,9 @@ jobs:
 
       - name: Run Engine tests (x64)
         run: Solutions\.test\x64\Release\Engine.App.Test.exe
+
+      - name: Run Script VM tests (x64)
+        run: Solutions\.test\x64\Release\Script.VM.Test.exe
 
       - name: Run Tools tests (x64)
         run: Solutions\.test\x64\Release\Tools.Test.exe

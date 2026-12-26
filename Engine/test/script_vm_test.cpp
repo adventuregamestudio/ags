@@ -73,7 +73,7 @@ TEST_F(ScriptVMTest, UnresolvedImport) {
         "import int Twice(int a);\n"
         "int Test() { return Twice(HostAdd(1, 2)); }"));
     ASSERT_FALSE(Link());
-    ASSERT_NE(cc_get_error().ErrorString.FindString("2 unresolved imports"), AGS::Common::String::NoIndex)
+    ASSERT_TRUE(cc_get_error().ErrorString.FindString("2 unresolved imports") != AGS::Common::String::NoIndex)
         << cc_get_error().ErrorString.GetCStr();
 }
 

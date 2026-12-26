@@ -700,7 +700,7 @@ if(AGS_TESTS)
         CXX_STANDARD 11
         CXX_EXTENSIONS NO
         C_STANDARD 11
-        C_EXTENSIONS NO
+        C_EXTENSIONS YES
         INTERPROCEDURAL_OPTIMIZATION FALSE
         )
     target_link_libraries(

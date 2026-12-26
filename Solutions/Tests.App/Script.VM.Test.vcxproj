@@ -64,6 +64,7 @@
     <ClCompile Include="..\..\Engine\script\systemimports.cpp" />
     <ClCompile Include="..\..\Engine\test\script_vm_stubs.cpp" />
     <ClCompile Include="..\..\Engine\test\script_vm_api_test.cpp" />
+    <ClCompile Include="..\..\Engine\test\script_vm_benchmark.cpp" />
     <ClCompile Include="..\..\Engine\test\script_vm_error_test.cpp" />
     <ClCompile Include="..\..\Engine\test\script_vm_lang_test.cpp" />
     <ClCompile Include="..\..\Engine\test\script_vm_object_test.cpp" />

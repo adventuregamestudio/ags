@@ -136,6 +136,9 @@
     <ClCompile Include="..\..\Engine\test\script_vm_api_test.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Engine\test\script_vm_benchmark.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\Engine\test\script_vm_error_test.cpp">
       <Filter>Test</Filter>
     </ClCompile>

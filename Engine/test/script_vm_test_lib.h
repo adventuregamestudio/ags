@@ -39,6 +39,7 @@ protected:
     // Compiles a script and adds it to the program.
     // The script's full name is prefixed with the name of the running test:
     // the joint RTTI is never reset, and identifies types by script and type name.
+    // The source is not preprocessed, and so cannot have comments or macros.
     ::testing::AssertionResult AddScript(const std::string &name, const std::string &source);
     // Links all the added scripts together, and with the registered functions
     ::testing::AssertionResult Link();
@@ -46,6 +47,8 @@ protected:
     // scriptExecutor->GetReturnValue(), and error is in cc_get_error()
     AGS::Engine::ScriptExecError Run(const char *func_name,
         const std::vector<RuntimeScriptValue> &params = {});
+    // Runs a function, expecting no errors, and returns its result
+    int Call(const char *func_name, const std::vector<RuntimeScriptValue> &params = {});
 
     std::vector<std::unique_ptr<AGS::Engine::RuntimeScript>> _scripts;
     AGS::Engine::ScriptThread _thread;

@@ -99,6 +99,7 @@ TEST_F(ScriptVMTest, SameTypeName1) {
     ASSERT_TRUE(Link());
     ASSERT_EQ(Run("Test"), kScExecErr_None);
     ASSERT_EQ(scriptExecutor->GetReturnValue(), 1);
+    ASSERT_EQ(RuntimeScript::GetJointRTTI()->GetTypeLookup().count("SameTypeName1/main::Item"), 1u);
 }
 
 TEST_F(ScriptVMTest, SameTypeName2) {
@@ -111,4 +112,5 @@ TEST_F(ScriptVMTest, SameTypeName2) {
     ASSERT_TRUE(Link());
     ASSERT_EQ(Run("Test"), kScExecErr_None);
     ASSERT_EQ(scriptExecutor->GetReturnValue(), 2);
+    ASSERT_EQ(RuntimeScript::GetJointRTTI()->GetTypeLookup().count("SameTypeName2/main::Item"), 1u);
 }

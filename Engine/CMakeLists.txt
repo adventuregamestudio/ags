@@ -692,6 +692,10 @@ if(AGS_TESTS)
 
     add_executable(
         script_vm_test
+        test/script_vm_api_test.cpp
+        test/script_vm_error_test.cpp
+        test/script_vm_lang_test.cpp
+        test/script_vm_object_test.cpp
         test/script_vm_test.cpp
         test/script_vm_test_lib.cpp
         test/script_vm_test_lib.h

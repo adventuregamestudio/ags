@@ -44,8 +44,14 @@ void ScriptVMTest::TearDown()
     // Same options as set by the Editor
     const uint64_t options = SCOPT_EXPORTALL | SCOPT_LINENUMBERS | SCOPT_RTTI | SCOPT_RTTIOPS
         | SCOPT_SCRIPT_TOC | SCOPT_UTF8;
+    // Section name is what identifies the script in RTTI and in the call stack.
+    // The script must follow a header, because the first section is always unnamed in the bytecode.
+    const std::string section =
+        "\"__NEWSCRIPTSTART_Header\"\n"
+        "enum bool { false = 0, true = 1 };\n"
+        "\"__NEWSCRIPTSTART_" + full_name + "\"\n";
     AGS::MessageHandler mh;
-    std::unique_ptr<ccScript> compiled(ccCompileText2(source, full_name, options, mh));
+    std::unique_ptr<ccScript> compiled(ccCompileText2(section + source, full_name, options, mh));
     if (!compiled || mh.HasError())
         return ::testing::AssertionFailure() << full_name << " line " << mh.GetError().Lineno
             << ": " << mh.GetError().Message;
@@ -85,4 +91,11 @@ ScriptExecError ScriptVMTest::Run(const char *func_name, const std::vector<Runti
             return result;
     }
     return kScExecErr_FuncNotFound;
+}
+
+int ScriptVMTest::Call(const char *func_name, const std::vector<RuntimeScriptValue> &params)
+{
+    EXPECT_EQ(Run(func_name, params), kScExecErr_None)
+        << func_name << ": " << cc_get_error().ErrorString.GetCStr();
+    return scriptExecutor->GetReturnValue();
 }

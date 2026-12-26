@@ -133,6 +133,18 @@
     <ClCompile Include="..\..\Engine\test\script_vm_stubs.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Engine\test\script_vm_api_test.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Engine\test\script_vm_error_test.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Engine\test\script_vm_lang_test.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\Engine\test\script_vm_object_test.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\Engine\test\script_vm_test.cpp">
       <Filter>Test</Filter>
     </ClCompile>

@@ -185,7 +185,12 @@ namespace AGS.Editor
             Factory.AGSEditor.RefreshEditorAfterGameLoad(game, errors);
             if (needToSave)
             {
-                Factory.AGSEditor.SaveGameFiles();
+                Factory.AGSEditor.ForgetGameFileTimestamp();
+                if (!Factory.AGSEditor.SaveGameFiles())
+                {
+                    Factory.AGSEditor.ReportGameLoad(errors);
+                    return false;
+                }
             }
 
             Factory.AGSEditor.ReportGameLoad(errors);

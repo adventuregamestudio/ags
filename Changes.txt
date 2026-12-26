@@ -1,5 +1,11 @@
 REVISION HISTORY
 ================
+VERSION 3.6.4 dev
+
+Editor:
+ - When saving or building, detect if Game.agf was modified outside the editor and ask whether
+   to reload it, overwrite it, or cancel.
+
 VERSION 3.6.3, November 2026
 
 Common:

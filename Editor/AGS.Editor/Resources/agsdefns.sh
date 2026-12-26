@@ -3876,6 +3876,11 @@ builtin managed struct Camera {
   import void SetAt(int x, int y);
   /// Changes camera's capture dimensions in room coordinates.
   import void SetSize(int width, int height);
+
+#ifdef SCRIPT_API_v400_35
+  /// Changes camera's position and dimensions in room coordinates.
+  import void SetPosition(int x, int y, int width, int height);
+#endif // SCRIPT_API_v400_35
 };
 
 builtin managed struct Viewport {

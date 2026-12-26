@@ -191,6 +191,15 @@ void Camera_SetAt(ScriptCamera *scam, int x, int y)
     play.GetRoomCamera(scam->GetID())->LockAt(x, y);
 }
 
+void Camera_SetPosition(ScriptCamera *scam, int x, int y, int width, int height)
+{
+    if (scam->GetID() < 0) { debug_script_warn("Camera.SetPosition: trying to use deleted camera"); return; }
+    auto cam = play.GetRoomCamera(scam->GetID());
+    // Set size first, in case the camera is restricted to the room bg
+    cam->SetSize(Size(width, height));
+    cam->LockAt(x, y);
+}
+
 void Camera_SetSize(ScriptCamera *scam, int width, int height)
 {
     if (scam->GetID() < 0) { debug_script_warn("Camera.SetSize: trying to use deleted camera"); return; }
@@ -325,6 +334,11 @@ RuntimeScriptValue Sc_Camera_SetAutoTracking(void *self, const RuntimeScriptValu
 RuntimeScriptValue Sc_Camera_SetAt(void *self, const RuntimeScriptValue *params, int32_t param_count)
 {
     API_OBJCALL_VOID_PINT2(ScriptCamera, Camera_SetAt);
+}
+
+RuntimeScriptValue Sc_Camera_SetPosition(void *self, const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_OBJCALL_VOID_PINT4(ScriptCamera, Camera_SetPosition);
 }
 
 RuntimeScriptValue Sc_Camera_SetSize(void *self, const RuntimeScriptValue *params, int32_t param_count)
@@ -656,6 +670,7 @@ void RegisterViewportAPI()
         { "Camera::get_AutoTracking",   API_FN_PAIR(Camera_GetAutoTracking) },
         { "Camera::set_AutoTracking",   API_FN_PAIR(Camera_SetAutoTracking) },
         { "Camera::SetAt",              API_FN_PAIR(Camera_SetAt) },
+        { "Camera::SetPosition",        API_FN_PAIR(Camera_SetPosition) },
         { "Camera::SetSize",            API_FN_PAIR(Camera_SetSize) },
         { "Camera::get_Shader",         API_FN_PAIR(Camera_GetShader) },
         { "Camera::set_Shader",         API_FN_PAIR(Camera_SetShader) },

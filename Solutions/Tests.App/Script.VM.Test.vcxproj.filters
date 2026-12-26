@@ -136,6 +136,9 @@
     <ClCompile Include="..\..\Engine\test\script_vm_test.cpp">
       <Filter>Test</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\Engine\test\script_vm_test_lib.cpp">
+      <Filter>Test</Filter>
+    </ClCompile>
     <ClCompile Include="..\..\libsrc\allegro\src\allegro.c">
       <Filter>libsrc\allegro</Filter>
     </ClCompile>
@@ -148,6 +151,11 @@
     <ClCompile Include="..\..\libsrc\allegro\src\win\wfile.c">
       <Filter>libsrc\allegro</Filter>
     </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\Engine\test\script_vm_test_lib.h">
+      <Filter>Test</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <Filter Include="Common">

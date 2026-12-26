@@ -690,7 +690,12 @@ if(AGS_TESTS)
         target_link_libraries(script_vm_test_lib PUBLIC shlwapi)
     endif()
 
-    add_executable(script_vm_test test/script_vm_test.cpp)
+    add_executable(
+        script_vm_test
+        test/script_vm_test.cpp
+        test/script_vm_test_lib.cpp
+        test/script_vm_test_lib.h
+    )
     set_target_properties(script_vm_test_lib script_vm_test PROPERTIES
         CXX_STANDARD 11
         CXX_EXTENSIONS NO

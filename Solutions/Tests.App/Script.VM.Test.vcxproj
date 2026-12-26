@@ -64,10 +64,14 @@
     <ClCompile Include="..\..\Engine\script\systemimports.cpp" />
     <ClCompile Include="..\..\Engine\test\script_vm_stubs.cpp" />
     <ClCompile Include="..\..\Engine\test\script_vm_test.cpp" />
+    <ClCompile Include="..\..\Engine\test\script_vm_test_lib.cpp" />
     <ClCompile Include="..\..\libsrc\allegro\src\allegro.c" />
     <ClCompile Include="..\..\libsrc\allegro\src\file.c" />
     <ClCompile Include="..\..\libsrc\allegro\src\unicode.c" />
     <ClCompile Include="..\..\libsrc\allegro\src\win\wfile.c" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="..\..\Engine\test\script_vm_test_lib.h" />
   </ItemGroup>
   <PropertyGroup Label="Globals">
     <ProjectGuid>{0E0C03EB-1CB5-47DA-9D47-B871476055D8}</ProjectGuid>

@@ -11,39 +11,104 @@
 // https://opensource.org/license/artistic-2-0/
 //
 //=============================================================================
-//
-// Compiles AGS script and runs it in the script executor.
-//
-//=============================================================================
-#include <memory>
-#include "gtest/gtest.h"
-#include "script/cc_common.h"
-#include "script/runtimescript.h"
-#include "script/script_runtime.h"
-#include "script/scriptexecutor.h"
-#include "script2/cs_compiler.h"
+#include "script_vm_test_lib.h"
+#include "script/script_api.h"
 
 using namespace AGS::Engine;
 
-extern std::unique_ptr<ScriptExecutor> scriptExecutor; // in script_vm_stubs.cpp
+static int HostAdd(int a, int b)
+{
+    return a + b;
+}
 
-TEST(ScriptVM, ReturnValue) {
-    AGS::MessageHandler mh;
-    std::unique_ptr<ccScript> compiled(ccCompileText2(
-        "int Test() { return 2 + 3; }", "ReturnValue", SCOPT_EXPORTALL | SCOPT_LINENUMBERS, mh));
-    ASSERT_TRUE(compiled != nullptr) << mh.GetError().Message;
+static RuntimeScriptValue Sc_HostAdd(const RuntimeScriptValue *params, int32_t param_count)
+{
+    API_SCALL_INT_PINT2(HostAdd);
+}
 
-    std::unique_ptr<RuntimeScript> script = RuntimeScript::Create(compiled.get());
-    ASSERT_TRUE(script != nullptr) << cc_get_error().ErrorString.GetCStr();
-    script->RegisterExports(simp);
-    ASSERT_TRUE(script->ResolveImports(simp)) << cc_get_error().ErrorString.GetCStr();
-
-    scriptExecutor.reset(new ScriptExecutor());
-    ScriptThread thread("Test");
-    ASSERT_EQ(scriptExecutor->Run(&thread, script.get(), "Test", nullptr, 0), kScExecErr_None)
-        << cc_get_error().ErrorString.GetCStr();
+TEST_F(ScriptVMTest, ReturnValue) {
+    ASSERT_TRUE(AddScript("main", "int Test() { return 2 + 3; }"));
+    ASSERT_TRUE(Link());
+    ASSERT_EQ(Run("Test"), kScExecErr_None);
     ASSERT_EQ(scriptExecutor->GetReturnValue(), 5);
+}
 
-    scriptExecutor.reset();
-    script->UnRegisterExports(simp);
+TEST_F(ScriptVMTest, FunctionParams) {
+    ASSERT_TRUE(AddScript("main", "int Test(int a, int b) { return a - b; }"));
+    ASSERT_TRUE(Link());
+    ASSERT_EQ(Run("Test", { 7, 3 }), kScExecErr_None);
+    ASSERT_EQ(scriptExecutor->GetReturnValue(), 4);
+    ASSERT_EQ(Run("Test", { 7 }), kScExecErr_InvalidArgNum);
+    ASSERT_EQ(Run("Unknown"), kScExecErr_FuncNotFound);
+}
+
+TEST_F(ScriptVMTest, CallHostFunction) {
+    ccAddExternalStaticFunction("HostAdd", Sc_HostAdd);
+    ASSERT_TRUE(AddScript("main",
+        "import int HostAdd(int a, int b);\n"
+        "int Test(int a) { return HostAdd(a, 10); }"));
+    ASSERT_TRUE(Link());
+    ASSERT_EQ(Run("Test", { 5 }), kScExecErr_None);
+    ASSERT_EQ(scriptExecutor->GetReturnValue(), 15);
+}
+
+TEST_F(ScriptVMTest, CallOtherScript) {
+    ASSERT_TRUE(AddScript("module", "int Twice(int a) { return a * 2; }"));
+    ASSERT_TRUE(AddScript("main",
+        "import int Twice(int a);\n"
+        "int Test(int a) { return Twice(a) + 1; }"));
+    ASSERT_TRUE(Link());
+    ASSERT_EQ(Run("Test", { 5 }), kScExecErr_None);
+    ASSERT_EQ(scriptExecutor->GetReturnValue(), 11);
+}
+
+TEST_F(ScriptVMTest, CompileError) {
+    ASSERT_FALSE(AddScript("main", "int Test() { return unknown; }"));
+}
+
+// HostAdd and Twice are registered by the other tests, and must not be left over
+TEST_F(ScriptVMTest, UnresolvedImport) {
+    ASSERT_TRUE(AddScript("main",
+        "import int HostAdd(int a, int b);\n"
+        "import int Twice(int a);\n"
+        "int Test() { return Twice(HostAdd(1, 2)); }"));
+    ASSERT_FALSE(Link());
+    ASSERT_NE(cc_get_error().ErrorString.FindString("2 unresolved imports"), AGS::Common::String::NoIndex)
+        << cc_get_error().ErrorString.GetCStr();
+}
+
+TEST_F(ScriptVMTest, RuntimeError) {
+    ASSERT_TRUE(AddScript("main",
+        "int Test(int a) {\n"
+        "    return 10 / a;\n"
+        "}"));
+    ASSERT_TRUE(Link());
+    ASSERT_EQ(Run("Test", { 0 }), kScExecErr_Generic);
+    ASSERT_TRUE(cc_has_error());
+    ASSERT_EQ(cc_get_error().Line, 2);
+    // Can run again after an error
+    ASSERT_EQ(Run("Test", { 5 }), kScExecErr_None);
+    ASSERT_EQ(scriptExecutor->GetReturnValue(), 2);
+}
+
+// Two tests have a different type under the same name
+TEST_F(ScriptVMTest, SameTypeName1) {
+    ASSERT_TRUE(AddScript("main",
+        "managed struct Item { int A; };\n"
+        "int Test() { Item *item = new Item; item.A = 1; return item.A; }"));
+    ASSERT_TRUE(Link());
+    ASSERT_EQ(Run("Test"), kScExecErr_None);
+    ASSERT_EQ(scriptExecutor->GetReturnValue(), 1);
+}
+
+TEST_F(ScriptVMTest, SameTypeName2) {
+    ASSERT_TRUE(AddScript("main",
+        "managed struct Item { int A; int B[10]; Item *Next; };\n"
+        "int Test() {\n"
+        "    Item *item = new Item; item.Next = new Item; item.Next.B[9] = 2;\n"
+        "    return item.Next.B[9];\n"
+        "}"));
+    ASSERT_TRUE(Link());
+    ASSERT_EQ(Run("Test"), kScExecErr_None);
+    ASSERT_EQ(scriptExecutor->GetReturnValue(), 2);
 }

@@ -4116,9 +4116,9 @@ builtin managed struct Pathfinder {
 };
 
 builtin managed struct MaskPathfinder extends Pathfinder {
-  /// Creates a new MaskPathfinder, initialized with the given 8-bit mask sprite
+  /// Creates a new MaskPathfinder, initialized with the given 8-bit mask sprite. Sprite number must be > 0.
   import static MaskPathfinder* Create(int mask_sprite);  // $AUTOCOMPLETESTATICONLY$
-  /// Assigns a new mask to this MaskPathfinder
+  /// Assigns a new mask to this MaskPathfinder. Sprite number 0 disables the mask.
   import void SetMask(int mask_sprite);
 };
 
@@ -4207,7 +4207,7 @@ builtin managed struct ShaderInstance {
   import void SetConstantF3(const string name, float x, float y, float z);
   /// Sets a shader's constant value as 4 floats
   import void SetConstantF4(const string name, float x, float y, float z, float w);
-  /// Sets a secondary shader's input texture, using a sprite number. Only indexes 1-3 are supported.
+  /// Sets a secondary shader's input texture, using a sprite number. Only texture indexes 1-3 are supported. Pass sprite number 0 to disable.
   import void SetTexture(int index, int sprite);
 
   import readonly attribute ShaderProgram* Shader;

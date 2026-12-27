@@ -3138,6 +3138,20 @@ static void construct_roomview_sw(const Viewport *viewport)
 // Schedule room rendering: background, objects, characters
 static void construct_room_view()
 {
+    if (!drawstate.FullFrameRedraw)
+    {
+        // Restore the background beneath masked viewports before compositing.
+        for (const auto &viewport : play.GetRoomViewportsZOrdered())
+        {
+            if (!viewport->IsVisible() || !viewport->GetCamera() ||
+                viewport->GetMaskSprite() == 0)
+                continue;
+
+            const Rect rc = play.GetRoomViewportAbs(viewport->GetID());
+            invalidate_rect_global(rc.Left, rc.Top, rc.Right, rc.Bottom, true);
+        }
+    }
+
     draw_preroom_background();
     prepare_room_sprites();
     // reset the Baselines Changed flag now that we've drawn stuff

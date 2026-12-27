@@ -387,8 +387,11 @@ void invalidate_rect_ds(int x1, int y1, int x2, int y2, bool in_room)
         invalidate_rect_ds(rects, x1, y1, x2, y2, in_room);
 }
 
-void invalidate_rect_global(int x1, int y1, int x2, int y2)
+void invalidate_rect_global(int x1, int y1, int x2, int y2, bool include_black)
 {
+    if (include_black)
+        invalidate_rect_on_surf(x1, y1, x2, y2, BlackRects);
+
     for (auto &rects : RoomCamRects)
         invalidate_rect_ds(rects, x1, y1, x2, y2, false);
 }

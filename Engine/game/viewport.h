@@ -24,13 +24,6 @@
 #include "util/scaling.h"
 #include "util/matrix.h"
 
-enum ViewportShape
-{
-    kViewportShapeRectangle = 0,
-    kViewportShapeCircle = 1,
-    kViewportShapeSprite = 2
-};
-
 class Camera;
 class Viewport;
 
@@ -182,15 +175,11 @@ public:
     // Sets the viewport's z-order on screen
     void SetZOrder(int zorder);
 
-    ViewportShape GetShape() const { return _shape; }
-    void SetShape(ViewportShape shape);
-
+    // Gets the viewport's mask sprite ID (0 means no mask).
     int GetMaskSprite() const { return _maskSprite; }
+    // Sets the viewport's mask sprite.
     void SetMaskSprite(int sprite);
-    int GetActiveMaskSprite() const;
-    int GetCircleMaskSprite() const { return _circleMaskSprite; }
-    void RestoreMaskState(ViewportShape shape, int mask_sprite, int circle_sprite);
-    void FreeCircleMask();
+    // Tests a point against the viewport's bounds and mask sprite, if assigned.
     bool ContainsPoint(const Point& pt) const;
 
     int GetShaderID() const { return _shaderID; }
@@ -237,11 +226,7 @@ private:
     glm::mat4 _v2cTransform;
     bool _visible = true;
     int _zorder = 0;
-    ViewportShape _shape = kViewportShapeRectangle;
     int _maskSprite = 0;
-    int _circleMaskSprite = -1;
-
-    void UpdateCircleMask();
     // TODO: a RAII wrapper over managed handle, that auto releases the reference
     int _shaderID = 0;
     int _shaderHandle = 0;

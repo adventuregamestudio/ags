@@ -331,10 +331,8 @@ void WriteViewportState(const Viewport &view, Stream *out)
     out->WriteInt32(view.GetShaderHandle());
     out->WriteInt32(0); // reserved
     out->WriteInt32(0);
-    // kGSSvgVersion_400_36
-    out->WriteInt32(view.GetShape());
+    // kGSSvgVersion_400_35
     out->WriteInt32(view.GetMaskSprite());
-    out->WriteInt32(view.GetCircleMaskSprite());
 }
 
 HSaveError WriteGameState(Stream *out)
@@ -418,11 +416,9 @@ void ReadViewportState(GameStateSvgVersion svg_ver, RestoredData &r_data, Stream
         in->ReadInt32(); // reserved
         in->ReadInt32();
     }
-    if (svg_ver >= kGSSvgVersion_400_36)
+    if (svg_ver >= kGSSvgVersion_400_35)
     {
-        view.Shape = in->ReadInt32();
         view.MaskSprite = in->ReadInt32();
-        view.CircleMaskSprite = in->ReadInt32();
     }
     r_data.Viewports.push_back(view);
 }

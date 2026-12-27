@@ -914,8 +914,9 @@ void prepare_roomview_frame(Viewport *view)
     // * viewport is located outside of the virtual screen (even if partially): subbitmaps cannot contain
     //   regions outside of master bitmap, and we must not clamp surface size to virtual screen because
     //   plugins may want to also use viewport bitmap, therefore it should retain full size.
+    // * a mask sprite is assigned to the viewport.
     if (cam_sz == view_sz && !draw_dat.IsOffscreen && !has_rotation &&
-        view->GetShape() == kViewportShapeRectangle)
+        view->GetMaskSprite() == 0)
     { // note we keep the buffer allocated in case it will become useful later
         draw_dat.Frame.reset();
     }
@@ -2966,12 +2967,12 @@ static void construct_roomview_hw(const Viewport *viewport)
     const Rect &cam_rc = camera->GetRect();
 
     auto& cam_data = CameraDrawData[viewport->GetID()];
-    const bool masked = viewport->GetShape() != kViewportShapeRectangle;
+    const int mask_sprite = viewport->GetMaskSprite();
+    const bool masked = mask_sprite != 0;
 
     if (masked)
     {
-        const int mask_sprite = viewport->GetActiveMaskSprite();
-        if (mask_sprite < 0)
+        if (mask_sprite < 0 || !spriteset.DoesSpriteExist(mask_sprite))
             return;
 
         if (!cam_data.MaskDdb ||
@@ -3081,10 +3082,10 @@ static void construct_roomview_sw(const Viewport *viewport)
     const Rect &cam_rc = camera->GetRect();
 
     PBitmap mask;
-    if (viewport->GetShape() != kViewportShapeRectangle)
+    const int mask_sprite = viewport->GetMaskSprite();
+    if (mask_sprite != 0)
     {
-        const int mask_sprite = viewport->GetActiveMaskSprite();
-        if (mask_sprite < 0)
+        if (mask_sprite < 0 || !spriteset.DoesSpriteExist(mask_sprite))
             return;
 
         const Bitmap* mask_source = spriteset[mask_sprite];

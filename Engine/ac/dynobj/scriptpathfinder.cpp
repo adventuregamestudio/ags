@@ -51,8 +51,7 @@ void ScriptMaskPathfinder::SyncPathfinder()
 void ScriptMaskPathfinder::SetMaskSprite(int mask_sprite)
 {
     _maskSprite = mask_sprite;
-    if (mask_sprite > 0)
-        _finder->SetWalkableArea(spriteset[mask_sprite]);
+    _finder->SetWalkableArea((mask_sprite > 0) ? spriteset[mask_sprite] : nullptr);
 }
 
 const char *ScriptMaskPathfinder::GetType()

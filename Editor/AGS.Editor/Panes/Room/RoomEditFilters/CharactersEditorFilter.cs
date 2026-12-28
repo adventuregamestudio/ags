@@ -19,7 +19,6 @@ namespace AGS.Editor
         private const string MENU_ITEM_COPY_CHAR_COORDS = "CopyCharacterCoordinatesToClipboard";
 
         private Game _game = null;
-        private List<Character> _characterBaselines = new List<Character>();
 
         public Character SelectedCharacter { get { return _selectedObject; } }
 
@@ -46,7 +45,10 @@ namespace AGS.Editor
 
         private Character GetCharacter(int x, int y, RoomEditorState state)
         {
-            foreach (Character character in _game.RootCharacterFolder.AllItemsFlat)
+            foreach (Character character in _game.RootCharacterFolder.AllItemsFlat
+                .Where(c => c.StartingRoom == _room.Number)
+                .OrderByDescending(c => c.EffectiveBaseline)
+                .ThenByDescending(c => c.ID))
             {
                 DesignTimeProperties p;
                 if (!DesignItems.TryGetValue(GetItemID(character), out p))
@@ -129,22 +131,21 @@ namespace AGS.Editor
             menu.Show(_panel, position.X, position.Y);
         }
 
-        public override void Paint(Graphics graphics, RoomEditorState state)
+        public override void CollectSprites(List<RoomEditorSprite> sprites, RoomEditorState state)
         {
-            _characterBaselines.Clear();
-            _characterBaselines.AddRange(_game.RootCharacterFolder.AllItemsFlat
-                .Where(c => c.StartingRoom == _room.Number));
-            _characterBaselines.Sort((obj1, obj2) => obj1.EffectiveBaseline.CompareTo(obj2.EffectiveBaseline));
-
-            foreach (Character character in _characterBaselines)
+            foreach (Character character in _game.RootCharacterFolder.AllItemsFlat
+                .Where(c => c.StartingRoom == _room.Number))
             {
                 DesignTimeProperties p;
                 if (DesignItems.TryGetValue(GetItemID(character), out p) && p.Visible)
                 {
-                    DrawCharacter(graphics, character, state);
+                    CollectCharacterSprite(sprites, character, state);
                 }
             }
+        }
 
+        public override void Paint(Graphics graphics, RoomEditorState state)
+        {
             if (!Enabled || _selectedObject == null)
                 return;
 
@@ -179,7 +180,7 @@ namespace AGS.Editor
             }
         }
 
-        private void DrawCharacter(Graphics graphics, Character character, RoomEditorState state)
+        private void CollectCharacterSprite(List<RoomEditorSprite> sprites, Character character, RoomEditorState state)
         {
             AgsView view = _game.FindViewByID(character.NormalView);
 
@@ -196,7 +197,8 @@ namespace AGS.Editor
                 }
 
                 var drawPos = GetCharacterRectInWindow(character, state);
-                Utilities.DrawSpriteOnGraphics(graphics, spriteNum, drawPos.X, drawPos.Y, drawPos.Width, drawPos.Height);
+                sprites.Add(new RoomEditorSprite(spriteNum, drawPos,
+                    character.EffectiveBaseline, Room.MAX_OBJECTS + character.ID + 1));
             }
         }
 

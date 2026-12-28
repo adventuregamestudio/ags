@@ -71,6 +71,7 @@ namespace AGS.Editor
         /// <param name="graphics"></param>
         /// <param name="state"></param>
         void Paint(Graphics graphics, RoomEditorState state);
+        void CollectSprites(List<RoomEditorSprite> sprites, RoomEditorState state);
         /// <summary>
         /// Notifies mouse down event. Returns whether event is handled by this filter.
         /// </summary>

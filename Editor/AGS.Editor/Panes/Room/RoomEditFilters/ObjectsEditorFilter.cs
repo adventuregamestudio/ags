@@ -38,18 +38,26 @@ namespace AGS.Editor
 			get { return string.Empty; }
 		}
 
-        public override void Paint(Graphics graphics, RoomEditorState state)
+        public override void CollectSprites(List<RoomEditorSprite> sprites, RoomEditorState state)
         {
             _objectBaselines.Clear();
             _objectBaselines.AddRange(_room.Objects);
-            _objectBaselines.Sort((obj1, obj2) => obj1.EffectiveBaseline.CompareTo(obj2.EffectiveBaseline));
+            _objectBaselines.Sort((obj1, obj2) =>
+            {
+                int result = obj1.EffectiveBaseline.CompareTo(obj2.EffectiveBaseline);
+                return result != 0 ? result : obj1.ID.CompareTo(obj2.ID);
+            });
 
             foreach (RoomObject obj in _objectBaselines.Where(o => DesignItems[GetItemID(o)].Visible))
             {
                 var drawPos = GetObjectRectInWindow(obj, state);
-                Utilities.DrawSpriteOnGraphics(graphics, obj.Image, drawPos.X, drawPos.Y, drawPos.Width, drawPos.Height);
+                sprites.Add(new RoomEditorSprite(obj.Image, drawPos,
+                    obj.EffectiveBaseline, obj.ID + 1));
             }
+        }
 
+        public override void Paint(Graphics graphics, RoomEditorState state)
+        {
             if (!Enabled || _selectedObject == null)
                 return;
 

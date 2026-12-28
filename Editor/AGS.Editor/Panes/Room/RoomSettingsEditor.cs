@@ -419,6 +419,21 @@ namespace AGS.Editor
                         maskFilter == null || !maskFilter.Enabled ? 0 : maskFilter.SelectedArea);
                 }
 
+                List<RoomEditorSprite> sprites = new List<RoomEditorSprite>();
+
+                foreach (IRoomEditorFilter layer in _layers.Where(l => IsVisible(l)))
+                {
+                    layer.CollectSprites(sprites, _state);
+                }
+
+                foreach (RoomEditorSprite sprite in sprites.OrderBy(s => s.Baseline)
+                    .ThenBy(s => s.DrawIndex))
+                {
+                    Utilities.DrawSpriteOnGraphics(e.Graphics, sprite.SpriteNumber,
+                        sprite.Bounds.X, sprite.Bounds.Y,
+                        sprite.Bounds.Width, sprite.Bounds.Height);
+                }
+
                 foreach (IRoomEditorFilter layer in _layers.Where(l => IsVisible(l)))
                 {
                     layer.Paint(e.Graphics, _state);

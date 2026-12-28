@@ -14,6 +14,10 @@ namespace AGS.Editor
     /// </summary>
     public class BaseRoomEditorFilter
     {
+        public virtual void CollectSprites(List<RoomEditorSprite> sprites, RoomEditorState state)
+        {
+        }
+
         /// <summary>
         /// Generates a label for the Room's navigation bar.
         /// Almost replicates PropertyGridTitle, but skips the typename

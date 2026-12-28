@@ -62,6 +62,8 @@ namespace Mouse
     // Sets mouse position in system coordinates, syncs with the real mouse cursor
     // NOTE: real cursor will be updated only if the game window has focus
     void SetSysPosition(int x, int y);
+    // Applies current mouse speed setting to backend library
+    void ApplyMouseSpeed();
 }
 
 Point Mouse::SysToGamePos(int sys_mx, int sys_my)
@@ -172,15 +174,24 @@ void Mouse::UnlockFromWindow()
     LockedToWindow = false;
 }
 
+void Mouse::ApplyMouseSpeed()
+{
+#if defined (SDL_HINT_MOUSE_RELATIVE_SPEED_SCALE)
+    if (Mouse::ControlEnabled)
+        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SPEED_SCALE, String::FromFormat("%.2f", Mouse::Speed).GetCStr());
+    else
+        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SPEED_SCALE, "");
+#else
+    Debug::Printf(kDbgMsg_Warn, "WARNING: SDL_HINT_MOUSE_RELATIVE_SPEED_SCALE not supported, mouse control can't be enabled");
+#endif
+}
+
 void Mouse::SetMovementControl(bool on)
 {
 #if defined (SDL_HINT_MOUSE_RELATIVE_SPEED_SCALE)
     ControlEnabled = on;
     SDL_SetRelativeMouseMode(static_cast<SDL_bool>(on));
-    if (on)
-        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SPEED_SCALE, String::FromFormat("%.2f", Mouse::Speed).GetCStr());
-    else
-        SDL_SetHint(SDL_HINT_MOUSE_RELATIVE_SPEED_SCALE, "");
+    ApplyMouseSpeed();
 #else
     ControlEnabled = false;
     if (on)
@@ -203,6 +214,7 @@ void Mouse::SetSpeedUnit(float f)
 {
     SpeedUnit = f;
     Speed = SpeedVal / SpeedUnit;
+    ApplyMouseSpeed();
 }
 
 float Mouse::GetSpeedUnit()
@@ -214,6 +226,7 @@ void Mouse::SetSpeed(float speed)
 {
     SpeedVal = std::max(0.f, speed);
     Speed = SpeedUnit * SpeedVal;
+    ApplyMouseSpeed();
 }
 
 float Mouse::GetSpeed()

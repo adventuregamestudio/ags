@@ -122,7 +122,7 @@ namespace AGS.Editor
             var bbox = GetObjectRectImpl(obj);
             return new Rectangle(
                 state.RoomXToWindow(bbox.X),
-                state.RoomYToWindow(bbox.Y + 1), // + 1 for compensating minus height (??)
+                state.RoomYToWindow(bbox.Y),
                 state.RoomSizeToWindow(bbox.Width),
                 state.RoomSizeToWindow(bbox.Height)
                 );

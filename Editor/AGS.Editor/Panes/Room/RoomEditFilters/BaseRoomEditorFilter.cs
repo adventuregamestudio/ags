@@ -14,7 +14,11 @@ namespace AGS.Editor
     /// </summary>
     public class BaseRoomEditorFilter
     {
-        public virtual void CollectSprites(List<RoomEditorSprite> sprites, RoomEditorState state)
+        /// <summary>
+        /// Adds the filter's sprites in room coordinates to the shared sprite list
+        /// for drawing in baseline order. The default implementation adds no sprites.
+        /// </summary>
+        public virtual void CollectSprites(List<RoomEditorSprite> sprites)
         {
         }
 

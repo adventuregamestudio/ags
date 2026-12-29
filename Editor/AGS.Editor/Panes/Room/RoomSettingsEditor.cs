@@ -423,15 +423,17 @@ namespace AGS.Editor
 
                 foreach (IRoomEditorFilter layer in _layers.Where(l => IsVisible(l)))
                 {
-                    layer.CollectSprites(sprites, _state);
+                    layer.CollectSprites(sprites);
                 }
 
                 foreach (RoomEditorSprite sprite in sprites.OrderBy(s => s.Baseline)
                     .ThenBy(s => s.DrawIndex))
                 {
+                    Rectangle drawPos = _state.RoomRectangleToWindow(sprite.Bounds);
+
                     Utilities.DrawSpriteOnGraphics(e.Graphics, sprite.SpriteNumber,
-                        sprite.Bounds.X, sprite.Bounds.Y,
-                        sprite.Bounds.Width, sprite.Bounds.Height);
+                        drawPos.X, drawPos.Y,
+                        drawPos.Width, drawPos.Height);
                 }
 
                 foreach (IRoomEditorFilter layer in _layers.Where(l => IsVisible(l)))

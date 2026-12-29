@@ -19,6 +19,7 @@ namespace AGS.Editor
         private const string MENU_ITEM_COPY_CHAR_COORDS = "CopyCharacterCoordinatesToClipboard";
 
         private Game _game = null;
+        private readonly List<Character> _sortedCharacters = new List<Character>();
 
         public Character SelectedCharacter { get { return _selectedObject; } }
 
@@ -45,10 +46,7 @@ namespace AGS.Editor
 
         private Character GetCharacter(int x, int y, RoomEditorState state)
         {
-            foreach (Character character in _game.RootCharacterFolder.AllItemsFlat
-                .Where(c => c.StartingRoom == _room.Number)
-                .OrderByDescending(c => c.EffectiveBaseline)
-                .ThenByDescending(c => c.ID))
+            foreach (Character character in _sortedCharacters)
             {
                 DesignTimeProperties p;
                 if (!DesignItems.TryGetValue(GetItemID(character), out p))
@@ -131,15 +129,24 @@ namespace AGS.Editor
             menu.Show(_panel, position.X, position.Y);
         }
 
-        public override void CollectSprites(List<RoomEditorSprite> sprites, RoomEditorState state)
+        /// <summary>
+        /// Updates the character hit-testing order and collects visible character
+        /// sprites for the shared room drawing pass.
+        /// </summary>
+        public override void CollectSprites(List<RoomEditorSprite> sprites)
         {
-            foreach (Character character in _game.RootCharacterFolder.AllItemsFlat
-                .Where(c => c.StartingRoom == _room.Number))
+            _sortedCharacters.Clear();
+            _sortedCharacters.AddRange(_game.RootCharacterFolder.AllItemsFlat
+                .Where(c => c.StartingRoom == _room.Number)
+                .OrderByDescending(c => c.EffectiveBaseline)
+                .ThenByDescending(c => c.ID));
+
+            foreach (Character character in _sortedCharacters)
             {
                 DesignTimeProperties p;
                 if (DesignItems.TryGetValue(GetItemID(character), out p) && p.Visible)
                 {
-                    CollectCharacterSprite(sprites, character, state);
+                    CollectCharacterSprite(sprites, character);
                 }
             }
         }
@@ -180,7 +187,11 @@ namespace AGS.Editor
             }
         }
 
-        private void CollectCharacterSprite(List<RoomEditorSprite> sprites, Character character, RoomEditorState state)
+        /// <summary>
+        /// Adds a character's normal view sprite and drawing order information
+        /// to the shared room sprite list.
+        /// </summary>
+        private void CollectCharacterSprite(List<RoomEditorSprite> sprites, Character character)
         {
             AgsView view = _game.FindViewByID(character.NormalView);
 
@@ -196,8 +207,8 @@ namespace AGS.Editor
                     spriteNum = thisFrame.Image;
                 }
 
-                var drawPos = GetCharacterRectInWindow(character, state);
-                sprites.Add(new RoomEditorSprite(spriteNum, drawPos,
+                var bounds = GetCharacterRectInRoom(character, view);
+                sprites.Add(new RoomEditorSprite(spriteNum, bounds,
                     character.EffectiveBaseline, Room.MAX_OBJECTS + character.ID + 1));
             }
         }

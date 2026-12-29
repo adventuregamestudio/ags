@@ -321,3 +321,31 @@ TEST_F(ScriptVMTest, PluginFunctions) {
     EXPECT_EQ(RunAndGetResult("Nine"), 54);
     EXPECT_EQ(RunAndGetResult("TextLen"), 15);
 }
+
+static int PluginMember(Counter *self, int a, int b, int c, int d, int e, int f, int g, int h)
+{
+    return self->Value + a + b + c + d + e + f + g + h * 10;
+}
+
+TEST_F(ScriptVMTest, PluginArgumentLimit) {
+    RegisterCounter();
+    ccAddExternalPluginFunction("Counter::Eight", reinterpret_cast<void*>(PluginMember));
+    // These are never called
+    ccAddExternalPluginFunction("Counter::Nine", reinterpret_cast<void*>(PluginMember));
+    ccAddExternalPluginFunction("PluginTen", reinterpret_cast<void*>(PluginNine));
+    ASSERT_TRUE(CompileAndLink(R"(
+        builtin managed struct Counter {
+            import static Counter *Create(int value);
+            import int Eight(int a, int b, int c, int d, int e, int f, int g, int h);
+            import int Nine(int a, int b, int c, int d, int e, int f, int g, int h, int i);
+        };
+        import int PluginTen(int a, int b, int c, int d, int e, int f, int g, int h, int i, int j);
+        int Eight() { Counter *c = Counter.Create(100); return c.Eight(1, 1, 1, 1, 1, 1, 1, 2); }
+        int Nine() { Counter *c = Counter.Create(100); return c.Nine(1, 1, 1, 1, 1, 1, 1, 1, 1); }
+        int Ten() { return PluginTen(1, 1, 1, 1, 1, 1, 1, 1, 1, 1); }
+    )"));
+    // Limit is 9 arguments, and the object counts as one
+    EXPECT_EQ(RunAndGetResult("Eight"), 127);
+    EXPECT_TRUE(RunFailsWithError("Nine", {}, "Too many arguments in call to plugin function"));
+    EXPECT_TRUE(RunFailsWithError("Ten", {}, "Too many arguments in call to plugin function"));
+}

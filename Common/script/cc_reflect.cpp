@@ -555,9 +555,11 @@ void JointRTTI::Join(const RTTI &rtti,
 {
     struct CompareLocs : public std::unary_function<const Location&, bool>
     {
-        explicit CompareLocs(const Location &loc) : _loc(loc) {}
-        bool operator() (const Location &arg) const { return strcmp(arg.name, _loc.name) == 0; }
+        CompareLocs(const Location &loc, const std::vector<char> &strings) : _loc(loc), _strings(strings) {}
+        // Location's own name pointer is not valid until CreateQuickRefs is called
+        bool operator() (const Location &arg) const { return strcmp(&_strings[arg.name_stri], _loc.name) == 0; }
         const Location &_loc;
+        const std::vector<char> &_strings;
     };
 
     // Will gather new entries for the cross-references post-resolution
@@ -567,7 +569,7 @@ void JointRTTI::Join(const RTTI &rtti,
     for (const auto &local_loc : rtti._locs)
     {
         // TODO: refactor adding new and replacing old entries
-        auto global_it = std::find_if(_locs.begin(), _locs.end(), CompareLocs(local_loc));
+        auto global_it = std::find_if(_locs.begin(), _locs.end(), CompareLocs(local_loc, _strings));
         if (global_it != _locs.end())
         {
             // If this item is marked as "generated", then fully replace one, while keeping existing name string

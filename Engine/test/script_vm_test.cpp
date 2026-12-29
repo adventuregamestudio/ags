@@ -27,77 +27,77 @@ static RuntimeScriptValue Sc_HostAdd(const RuntimeScriptValue *params, int32_t p
 }
 
 TEST_F(ScriptVMTest, ReturnValue) {
-    ASSERT_TRUE(Load("int Test() { return 2 + 3; }"));
-    EXPECT_EQ(Call("Test"), 5);
+    ASSERT_TRUE(CompileAndLink("int Test() { return 2 + 3; }"));
+    EXPECT_EQ(RunAndGetResult("Test"), 5);
 }
 
 TEST_F(ScriptVMTest, FunctionParams) {
-    ASSERT_TRUE(Load("int Test(int a, int b) { return a - b; }"));
-    EXPECT_EQ(Call("Test", { 7, 3 }), 4);
-    ASSERT_EQ(Run("Test", { 7 }), kScExecErr_InvalidArgNum);
-    ASSERT_EQ(Run("Unknown"), kScExecErr_FuncNotFound);
+    ASSERT_TRUE(CompileAndLink("int Test(int a, int b) { return a - b; }"));
+    EXPECT_EQ(RunAndGetResult("Test", { 7, 3 }), 4);
+    ASSERT_EQ(RunFunction("Test", { 7 }), kScExecErr_InvalidArgNum);
+    ASSERT_EQ(RunFunction("Unknown"), kScExecErr_FuncNotFound);
 }
 
 TEST_F(ScriptVMTest, CallHostFunction) {
     ccAddExternalStaticFunction("HostAdd", Sc_HostAdd);
-    ASSERT_TRUE(Load(
+    ASSERT_TRUE(CompileAndLink(
         "import int HostAdd(int a, int b);\n"
         "int Test(int a) { return HostAdd(a, 10); }"));
-    EXPECT_EQ(Call("Test", { 5 }), 15);
+    EXPECT_EQ(RunAndGetResult("Test", { 5 }), 15);
 }
 
 TEST_F(ScriptVMTest, CallOtherScript) {
-    ASSERT_TRUE(AddScript("module", "int Twice(int a) { return a * 2; }"));
-    ASSERT_TRUE(AddScript("main",
+    ASSERT_TRUE(CompileScript("module", "int Twice(int a) { return a * 2; }"));
+    ASSERT_TRUE(CompileScript("main",
         "import int Twice(int a);\n"
         "int Test(int a) { return Twice(a) + 1; }"));
-    ASSERT_TRUE(Link());
-    EXPECT_EQ(Call("Test", { 5 }), 11);
+    ASSERT_TRUE(LinkScripts());
+    EXPECT_EQ(RunAndGetResult("Test", { 5 }), 11);
 }
 
 TEST_F(ScriptVMTest, CompileError) {
-    ASSERT_FALSE(AddScript("main", "int Test() { return unknown; }"));
+    ASSERT_FALSE(CompileScript("main", "int Test() { return unknown; }"));
 }
 
 // HostAdd and Twice are registered by the other tests, and must not be left over
 TEST_F(ScriptVMTest, UnresolvedImport) {
-    ASSERT_TRUE(AddScript("main",
+    ASSERT_TRUE(CompileScript("main",
         "import int HostAdd(int a, int b);\n"
         "import int Twice(int a);\n"
         "int Test() { return Twice(HostAdd(1, 2)); }"));
-    ASSERT_FALSE(Link());
+    ASSERT_FALSE(LinkScripts());
     ASSERT_TRUE(cc_get_error().ErrorString.FindString("2 unresolved imports") != AGS::Common::String::NoIndex)
         << cc_get_error().ErrorString.GetCStr();
 }
 
 TEST_F(ScriptVMTest, RuntimeError) {
-    ASSERT_TRUE(Load(
+    ASSERT_TRUE(CompileAndLink(
         "int Test(int a) {\n"
         "    return 10 / a;\n"
         "}"));
-    ASSERT_EQ(Run("Test", { 0 }), kScExecErr_Generic);
+    ASSERT_EQ(RunFunction("Test", { 0 }), kScExecErr_Generic);
     ASSERT_TRUE(cc_has_error());
     ASSERT_EQ(cc_get_error().Line, 2);
     // Can run again after an error
-    EXPECT_EQ(Call("Test", { 5 }), 2);
+    EXPECT_EQ(RunAndGetResult("Test", { 5 }), 2);
 }
 
 // Two tests have a different type under the same name
 TEST_F(ScriptVMTest, SameTypeName1) {
-    ASSERT_TRUE(Load(
+    ASSERT_TRUE(CompileAndLink(
         "managed struct Item { int A; };\n"
         "int Test() { Item *item = new Item; item.A = 1; return item.A; }"));
-    EXPECT_EQ(Call("Test"), 1);
+    EXPECT_EQ(RunAndGetResult("Test"), 1);
     ASSERT_EQ(RuntimeScript::GetJointRTTI()->GetTypeLookup().count("SameTypeName1/main::Item"), 1u);
 }
 
 TEST_F(ScriptVMTest, SameTypeName2) {
-    ASSERT_TRUE(Load(
+    ASSERT_TRUE(CompileAndLink(
         "managed struct Item { int A; int B[10]; Item *Next; };\n"
         "int Test() {\n"
         "    Item *item = new Item; item.Next = new Item; item.Next.B[9] = 2;\n"
         "    return item.Next.B[9];\n"
         "}"));
-    EXPECT_EQ(Call("Test"), 2);
+    EXPECT_EQ(RunAndGetResult("Test"), 2);
     ASSERT_EQ(RuntimeScript::GetJointRTTI()->GetTypeLookup().count("SameTypeName2/main::Item"), 1u);
 }

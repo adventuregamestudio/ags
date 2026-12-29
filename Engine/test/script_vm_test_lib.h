@@ -40,19 +40,19 @@ protected:
     // The script's full name is prefixed with the name of the running test:
     // the joint RTTI is never reset, and identifies types by script and type name.
     // The source is not preprocessed, and so cannot have comments or macros.
-    ::testing::AssertionResult AddScript(const std::string &name, const std::string &source);
+    ::testing::AssertionResult CompileScript(const std::string &name, const std::string &source);
     // Links all the added scripts together, and with the registered functions
-    ::testing::AssertionResult Link();
+    ::testing::AssertionResult LinkScripts();
     // Compiles and links a program of a single script
-    ::testing::AssertionResult Load(const std::string &source);
+    ::testing::AssertionResult CompileAndLink(const std::string &source);
     // Runs a function from the first script that has it; the result is in
     // scriptExecutor->GetReturnValue(), and error is in cc_get_error()
-    AGS::Engine::ScriptExecError Run(const char *func_name,
+    AGS::Engine::ScriptExecError RunFunction(const char *func_name,
         const std::vector<RuntimeScriptValue> &params = {});
     // Runs a function, expecting no errors, and returns its result
-    int Call(const char *func_name, const std::vector<RuntimeScriptValue> &params = {});
+    int RunAndGetResult(const char *func_name, const std::vector<RuntimeScriptValue> &params = {});
     // Runs a function, expecting a script error with the given text in its message
-    ::testing::AssertionResult RunFails(const char *func_name,
+    ::testing::AssertionResult RunFailsWithError(const char *func_name,
         const std::vector<RuntimeScriptValue> &params, const char *error_text);
 
     std::vector<std::unique_ptr<AGS::Engine::RuntimeScript>> _scripts;

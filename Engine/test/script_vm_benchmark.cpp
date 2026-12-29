@@ -36,7 +36,7 @@ protected:
         for (int i = 0; i < runs; ++i)
         {
             const auto start = std::chrono::steady_clock::now();
-            const int result = Call("Test", { iterations });
+            const int result = RunAndGetResult("Test", { iterations });
             const std::chrono::duration<double, std::nano> time = std::chrono::steady_clock::now() - start;
             ASSERT_EQ(result, iterations);
             times.push_back(time.count() / iterations);
@@ -47,13 +47,13 @@ protected:
 };
 
 TEST_F(ScriptVMBenchmark, DISABLED_Loop) {
-    ASSERT_TRUE(Load(
+    ASSERT_TRUE(CompileAndLink(
         "int Test(int n) { int sum = 0; for (int i = 0; i < n; i++) sum = sum + 1; return sum; }"));
     Measure("Loop");
 }
 
 TEST_F(ScriptVMBenchmark, DISABLED_ScriptCall) {
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         int Add(int a, int b) { return a + b; }
         int Test(int n) { int sum = 0; for (int i = 0; i < n; i++) sum = Add(sum, 1); return sum; }
     )"));
@@ -68,7 +68,7 @@ static RuntimeScriptValue Sc_HostAdd(const RuntimeScriptValue *params, int32_t p
 
 TEST_F(ScriptVMBenchmark, DISABLED_HostCall) {
     ccAddExternalStaticFunction("HostAdd", Sc_HostAdd);
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         import int HostAdd(int a, int b);
         int Test(int n) { int sum = 0; for (int i = 0; i < n; i++) sum = HostAdd(sum, 1); return sum; }
     )"));
@@ -76,7 +76,7 @@ TEST_F(ScriptVMBenchmark, DISABLED_HostCall) {
 }
 
 TEST_F(ScriptVMBenchmark, DISABLED_CreateObject) {
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         managed struct Item { int Value; };
         int Test(int n) {
             int sum = 0;

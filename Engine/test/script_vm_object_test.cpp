@@ -57,7 +57,7 @@ static const char *StringHeader =
     "internalstring autoptr builtin managed struct String { int filler; };\n";
 
 TEST_F(ScriptVMTest, Strings) {
-    ASSERT_TRUE(Load(std::string(StringHeader) + R"(
+    ASSERT_TRUE(CompileAndLink(std::string(StringHeader) + R"(
         String global;
         void Set() { global = "abc"; }
         int IsNull() { return global == null; }
@@ -65,18 +65,18 @@ TEST_F(ScriptVMTest, Strings) {
         int IsNotAbd() { return global != "abd"; }
         void Clear() { global = null; }
     )"));
-    EXPECT_EQ(Call("IsNull"), 1);
-    Call("Set");
-    EXPECT_EQ(Call("IsNull"), 0);
-    EXPECT_EQ(Call("IsAbc"), 1);
-    EXPECT_EQ(Call("IsNotAbd"), 1);
+    EXPECT_EQ(RunAndGetResult("IsNull"), 1);
+    RunAndGetResult("Set");
+    EXPECT_EQ(RunAndGetResult("IsNull"), 0);
+    EXPECT_EQ(RunAndGetResult("IsAbc"), 1);
+    EXPECT_EQ(RunAndGetResult("IsNotAbd"), 1);
     EXPECT_EQ(CountObjects("String"), 1);
-    Call("Clear");
+    RunAndGetResult("Clear");
     EXPECT_EQ(CountObjects("String"), 0);
 }
 
 TEST_F(ScriptVMTest, DynamicArrays) {
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         int Sum(int n) {
             int arr[] = new int[n];
             int sum = arr[n - 1];
@@ -88,14 +88,14 @@ TEST_F(ScriptVMTest, DynamicArrays) {
         int[] Make(int n) { int arr[] = new int[n]; arr[0] = n; return arr; }
         int Returned() { int a[] = Make(3); int b[] = a; b[0] += 1; return a[0]; }
     )"));
-    EXPECT_EQ(Call("Sum", { 5 }), 10);
-    EXPECT_EQ(Call("Shorts"), -7);
-    EXPECT_EQ(Call("Returned"), 4);
+    EXPECT_EQ(RunAndGetResult("Sum", { 5 }), 10);
+    EXPECT_EQ(RunAndGetResult("Shorts"), -7);
+    EXPECT_EQ(RunAndGetResult("Returned"), 4);
     EXPECT_EQ(CountObjects(CCDynamicArray::TypeName), 0);
 }
 
 TEST_F(ScriptVMTest, ManagedStructs) {
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         managed struct Node { int Value; Node *Next; int Sum(); };
         int Node::Sum() { if (this.Next == null) return this.Value; return this.Value + this.Next.Sum(); }
         Node *list;
@@ -104,15 +104,15 @@ TEST_F(ScriptVMTest, ManagedStructs) {
         void RemoveFirst() { list = list.Next; }
         void Clear() { list = null; }
     )"));
-    Call("Add", { 1 });
-    Call("Add", { 10 });
-    Call("Add", { 100 });
-    EXPECT_EQ(Call("Sum"), 111);
+    RunAndGetResult("Add", { 1 });
+    RunAndGetResult("Add", { 10 });
+    RunAndGetResult("Add", { 100 });
+    EXPECT_EQ(RunAndGetResult("Sum"), 111);
     EXPECT_EQ(HostCountStructs(), 3);
-    Call("RemoveFirst");
-    EXPECT_EQ(Call("Sum"), 11);
+    RunAndGetResult("RemoveFirst");
+    EXPECT_EQ(RunAndGetResult("Sum"), 11);
     EXPECT_EQ(HostCountStructs(), 2);
-    Call("Clear");
+    RunAndGetResult("Clear");
     // Objects referenced by a disposed object are not removed until garbage collection
     EXPECT_EQ(HostCountStructs(), 1);
     SaveObjects();
@@ -120,7 +120,7 @@ TEST_F(ScriptVMTest, ManagedStructs) {
 }
 
 TEST_F(ScriptVMTest, ArrayOfManagedStructs) {
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         managed struct Item { int Value; };
         Item *items[];
         int Make(int n) {
@@ -131,9 +131,9 @@ TEST_F(ScriptVMTest, ArrayOfManagedStructs) {
         }
         void Clear() { items = null; }
     )"));
-    EXPECT_EQ(Call("Make", { 4 }), 103);
+    EXPECT_EQ(RunAndGetResult("Make", { 4 }), 103);
     EXPECT_EQ(HostCountStructs(), 4);
-    Call("Clear");
+    RunAndGetResult("Clear");
     EXPECT_EQ(CountObjects(CCDynamicArray::TypeName), 0);
     SaveObjects(); // removes the array's elements
     EXPECT_EQ(HostCountStructs(), 0);
@@ -141,7 +141,7 @@ TEST_F(ScriptVMTest, ArrayOfManagedStructs) {
 
 TEST_F(ScriptVMTest, GarbageCollection) {
     ccAddExternalStaticFunction("HostCountStructs", Sc_HostCountStructs);
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         import int HostCountStructs();
         managed struct Node { int Value; Node *Other; };
         Node *kept;
@@ -154,11 +154,11 @@ TEST_F(ScriptVMTest, GarbageCollection) {
         void MakeMany() { for (int i = 0; i < 1100; i++) { Node *n = new Node; } }
         int GetKept() { return kept.Other.Other.Value + kept.Other.Value; }
     )"));
-    EXPECT_EQ(Call("Keep"), 4);
-    Call("MakeMany"); // collection starts after more than 1024 objects were created
+    EXPECT_EQ(RunAndGetResult("Keep"), 4);
+    RunAndGetResult("MakeMany"); // collection starts after more than 1024 objects were created
     // Unreachable pair is removed, reachable one is not
     EXPECT_EQ(HostCountStructs(), 2);
-    EXPECT_EQ(Call("GetKept"), 10);
+    EXPECT_EQ(RunAndGetResult("GetKept"), 10);
 }
 
 // The type is declared in a header shared by two scripts, which has its own section
@@ -172,12 +172,12 @@ static const char *VirtualHeader = R"(
 )";
 
 TEST_F(ScriptVMTest, VirtualFunctions) {
-    ASSERT_TRUE(AddScript("base", std::string(VirtualHeader) + R"(
+    ASSERT_TRUE(CompileScript("base", std::string(VirtualHeader) + R"(
 "__NEWSCRIPTSTART_VirtualFunctions/base"
         int Animal::Legs() { return 1; }
         int Animal::TwiceLegs() { return this.Legs() * 2; }
     )"));
-    ASSERT_TRUE(AddScript("main", std::string(VirtualHeader) + R"(
+    ASSERT_TRUE(CompileScript("main", std::string(VirtualHeader) + R"(
 "__NEWSCRIPTSTART_VirtualFunctions/main"
         managed struct Dog extends Animal { import override int Legs(); };
         managed struct Puppy extends Dog { int Size; };
@@ -190,14 +190,14 @@ TEST_F(ScriptVMTest, VirtualFunctions) {
             return a.Legs() * 10 + a.TwiceLegs();
         }
     )"));
-    ASSERT_TRUE(Link());
-    EXPECT_EQ(Call("Test", { 0 }), 12);
-    EXPECT_EQ(Call("Test", { 1 }), 48);
-    EXPECT_EQ(Call("Test", { 2 }), 48);
+    ASSERT_TRUE(LinkScripts());
+    EXPECT_EQ(RunAndGetResult("Test", { 0 }), 12);
+    EXPECT_EQ(RunAndGetResult("Test", { 1 }), 48);
+    EXPECT_EQ(RunAndGetResult("Test", { 2 }), 48);
 }
 
 TEST_F(ScriptVMTest, DynamicCast) {
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         managed struct Base { int A; };
         managed struct Child extends Base { int B; };
         int Test(int child) {
@@ -209,8 +209,8 @@ TEST_F(ScriptVMTest, DynamicCast) {
             return c.B;
         }
     )"));
-    EXPECT_EQ(Call("Test", { 1 }), 5);
-    EXPECT_EQ(Call("Test", { 0 }), 0);
+    EXPECT_EQ(RunAndGetResult("Test", { 1 }), 5);
+    EXPECT_EQ(RunAndGetResult("Test", { 0 }), 0);
 }
 
 //
@@ -235,7 +235,7 @@ struct ObjectReader final : ICCObjectCollectionReader
 };
 
 TEST_F(ScriptVMTest, SaveAndRestoreObjects) {
-    ASSERT_TRUE(Load(std::string(StringHeader) + R"(
+    ASSERT_TRUE(CompileAndLink(std::string(StringHeader) + R"(
         managed struct Node { int Value; Node *Next; String Name; int Data[]; };
         Node *list;
         void Make() {
@@ -250,8 +250,8 @@ TEST_F(ScriptVMTest, SaveAndRestoreObjects) {
         }
         void Clear() { list.Next.Next = null; list = null; }
     )"));
-    Call("Make");
-    ASSERT_EQ(Call("Check"), 3321);
+    RunAndGetResult("Make");
+    ASSERT_EQ(RunAndGetResult("Check"), 3321);
 
     std::vector<uint8_t> buffer = SaveObjects();
     ccUnregisterAllObjects();
@@ -264,9 +264,9 @@ TEST_F(ScriptVMTest, SaveAndRestoreObjects) {
     }
     // Script variables contain object handles, and these must stay valid
     EXPECT_EQ(HostCountStructs(), 2);
-    EXPECT_EQ(Call("Check"), 3321);
+    EXPECT_EQ(RunAndGetResult("Check"), 3321);
     // Reference counts are restored too
-    Call("Clear");
+    RunAndGetResult("Clear");
     SaveObjects();
     EXPECT_EQ(HostCountStructs(), 0);
     EXPECT_EQ(CountObjects("String"), 0);

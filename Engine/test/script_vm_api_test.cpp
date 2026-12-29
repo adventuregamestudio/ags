@@ -51,33 +51,33 @@ static RuntimeScriptValue Sc_HostSum(const RuntimeScriptValue *params, int32_t p
 
 TEST_F(ScriptVMTest, HostFloat) {
     ccAddExternalStaticFunction("HostHalf", Sc_HostHalf);
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         import float HostHalf(float a);
         int Test() { return HostHalf(3.0) == 1.5; }
     )"));
-    EXPECT_EQ(Call("Test"), 1);
+    EXPECT_EQ(RunAndGetResult("Test"), 1);
 }
 
 TEST_F(ScriptVMTest, HostText) {
     ccAddExternalStaticFunction("HostText", Sc_HostText);
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         import void HostText(const string text);
         void Literal() { HostText("first"); HostText("second"); }
         void Null() { HostText(null); }
     )"));
-    Call("Literal");
+    RunAndGetResult("Literal");
     EXPECT_EQ(LastText, "second");
-    Call("Null");
+    RunAndGetResult("Null");
     EXPECT_EQ(LastText, "(null)");
 }
 
 TEST_F(ScriptVMTest, HostVariadic) {
     ccAddExternalStaticFunction("HostSum", Sc_HostSum);
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         import int HostSum(int a, ...);
         int Test() { return HostSum(1) * 100 + HostSum(1, 2, 3, HostSum(4, 5)); }
     )"));
-    EXPECT_EQ(Call("Test"), 115);
+    EXPECT_EQ(RunAndGetResult("Test"), 115);
 }
 
 //
@@ -171,7 +171,7 @@ static void RegisterCounter()
 
 TEST_F(ScriptVMTest, HostObjectMembers) {
     RegisterCounter();
-    ASSERT_TRUE(Load(std::string(CounterHeader) + R"(
+    ASSERT_TRUE(CompileAndLink(std::string(CounterHeader) + R"(
         int Test() {
             Counter *c = Counter.Create(1);
             c.Add(10);
@@ -187,29 +187,29 @@ TEST_F(ScriptVMTest, HostObjectMembers) {
         }
         int Null() { Counter *c = Counter.Create(-1); return c == null; }
     )"));
-    EXPECT_EQ(Call("Test"), 1111);
-    EXPECT_EQ(Call("Pass"), 110);
-    EXPECT_EQ(Call("Null"), 1);
+    EXPECT_EQ(RunAndGetResult("Test"), 1111);
+    EXPECT_EQ(RunAndGetResult("Pass"), 110);
+    EXPECT_EQ(RunAndGetResult("Null"), 1);
 }
 
 TEST_F(ScriptVMTest, HostObjectLifetime) {
     RegisterCounter();
     ASSERT_EQ(Counter::Alive, 0);
-    ASSERT_TRUE(Load(std::string(CounterHeader) + R"(
+    ASSERT_TRUE(CompileAndLink(std::string(CounterHeader) + R"(
         Counter *global;
         void Local() { Counter *c = Counter.Create(1); }
         void Keep() { global = Counter.Create(2); }
         int Get() { return global.Value; }
         void Release() { global = null; }
     )"));
-    Call("Local");
+    RunAndGetResult("Local");
     EXPECT_EQ(Counter::Alive, 0);
-    Call("Keep");
+    RunAndGetResult("Keep");
     EXPECT_EQ(Counter::Alive, 1);
-    Call("Keep"); // the first object is released when replaced
+    RunAndGetResult("Keep"); // the first object is released when replaced
     EXPECT_EQ(Counter::Alive, 1);
-    EXPECT_EQ(Call("Get"), 2);
-    Call("Release");
+    EXPECT_EQ(RunAndGetResult("Get"), 2);
+    RunAndGetResult("Release");
     EXPECT_EQ(Counter::Alive, 0);
 }
 
@@ -218,11 +218,11 @@ TEST_F(ScriptVMTest, HostObjectVariable) {
     Counter *obj = new Counter(5);
     int32_t handle = ccRegisterManagedObjectAndRef(obj, obj);
     ccAddExternalScriptObjectHandle("counter", &handle);
-    ASSERT_TRUE(Load(std::string(CounterHeader) + R"(
+    ASSERT_TRUE(CompileAndLink(std::string(CounterHeader) + R"(
         import readonly Counter *counter;
         int Test() { counter.Add(1); return counter.Value; }
     )"));
-    EXPECT_EQ(Call("Test"), 6);
+    EXPECT_EQ(RunAndGetResult("Test"), 6);
     EXPECT_EQ(obj->Value, 6);
 }
 
@@ -256,20 +256,20 @@ static const char *NestedSource = R"(
 
 TEST_F(ScriptVMTest, NestedRunSameThread) {
     ccAddExternalStaticFunction("HostRun", Sc_HostRun);
-    ASSERT_TRUE(Load(NestedSource));
+    ASSERT_TRUE(CompileAndLink(NestedSource));
     NestedThread = &_thread;
     NestedScript = _scripts[0].get();
-    EXPECT_EQ(Call("Test", { 7 }), 30 + 20 + 10);
+    EXPECT_EQ(RunAndGetResult("Test", { 7 }), 30 + 20 + 10);
     EXPECT_FALSE(scriptExecutor->IsRunning());
 }
 
 TEST_F(ScriptVMTest, NestedRunOtherThread) {
     ccAddExternalStaticFunction("HostRun", Sc_HostRun);
-    ASSERT_TRUE(Load(NestedSource));
+    ASSERT_TRUE(CompileAndLink(NestedSource));
     ScriptThread other("Other");
     NestedThread = &other;
     NestedScript = _scripts[0].get();
-    EXPECT_EQ(Call("Test", { 7 }), 30 + 20 + 10);
+    EXPECT_EQ(RunAndGetResult("Test", { 7 }), 30 + 20 + 10);
     EXPECT_FALSE(other.IsBusy());
     EXPECT_FALSE(_thread.IsBusy());
 }
@@ -282,15 +282,15 @@ static RuntimeScriptValue Sc_HostAbort(const RuntimeScriptValue* /*params*/, int
 
 TEST_F(ScriptVMTest, Abort) {
     ccAddExternalStaticFunction("HostAbort", Sc_HostAbort);
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         import void HostAbort();
         int step;
         void Test() { step = 1; HostAbort(); step = 2; }
         int GetStep() { return step; }
     )"));
-    EXPECT_EQ(Run("Test"), kScExecErr_Aborted);
+    EXPECT_EQ(RunFunction("Test"), kScExecErr_Aborted);
     // Can run again after an abort
-    EXPECT_EQ(Call("GetStep"), 1);
+    EXPECT_EQ(RunAndGetResult("GetStep"), 1);
 }
 
 //
@@ -308,7 +308,7 @@ TEST_F(ScriptVMTest, PluginFunctions) {
     ccAddExternalPluginFunction("PluginSub", reinterpret_cast<void*>(PluginSub));
     ccAddExternalPluginFunction("PluginNine", reinterpret_cast<void*>(PluginNine));
     ccAddExternalPluginFunction("PluginTextLen", reinterpret_cast<void*>(PluginTextLen));
-    ASSERT_TRUE(Load(R"(
+    ASSERT_TRUE(CompileAndLink(R"(
         import int PluginSub(int a, int b);
         import int PluginNine(int a, int b, int c, int d, int e, int f, int g, int h, int i);
         import int PluginTextLen(const string text, int add);
@@ -316,8 +316,8 @@ TEST_F(ScriptVMTest, PluginFunctions) {
         int Nine() { return PluginNine(1, 1, 1, 1, 1, 1, 1, 1, 2); }
         int TextLen() { return PluginTextLen("hello", 10); }
     )"));
-    EXPECT_EQ(Call("Sub", { 10, 3 }), 7);
-    EXPECT_EQ(Call("Sub", { 3, 10 }), -7);
-    EXPECT_EQ(Call("Nine"), 54);
-    EXPECT_EQ(Call("TextLen"), 15);
+    EXPECT_EQ(RunAndGetResult("Sub", { 10, 3 }), 7);
+    EXPECT_EQ(RunAndGetResult("Sub", { 3, 10 }), -7);
+    EXPECT_EQ(RunAndGetResult("Nine"), 54);
+    EXPECT_EQ(RunAndGetResult("TextLen"), 15);
 }

@@ -16,6 +16,12 @@
 #include "script2/cs_compiler.h"
 
 using namespace AGS::Engine;
+using std::string;
+using std::unique_ptr;
+using std::vector;
+using ::testing::AssertionFailure;
+using ::testing::AssertionResult;
+using ::testing::AssertionSuccess;
 
 extern void RegisterDynamicArrayAPI();
 
@@ -37,57 +43,57 @@ void ScriptVMTest::TearDown()
     cc_clear_error();
 }
 
-::testing::AssertionResult ScriptVMTest::AddScript(const std::string &name, const std::string &source)
+AssertionResult ScriptVMTest::CompileScript(const string &name, const string &source)
 {
     const auto *test_info = ::testing::UnitTest::GetInstance()->current_test_info();
-    const std::string full_name = std::string(test_info->name()) + "/" + name;
+    const string full_name = string(test_info->name()) + "/" + name;
     // Same options as set by the Editor
     const uint64_t options = SCOPT_EXPORTALL | SCOPT_LINENUMBERS | SCOPT_RTTI | SCOPT_RTTIOPS
         | SCOPT_SCRIPT_TOC | SCOPT_UTF8;
     // Section name is what identifies the script in RTTI and in the call stack.
     // The script must follow a header, because the first section is always unnamed in the bytecode.
-    const std::string section =
+    const string section =
         "\"__NEWSCRIPTSTART_Header\"\n"
         "enum bool { false = 0, true = 1 };\n"
         "\"__NEWSCRIPTSTART_" + full_name + "\"\n";
     AGS::MessageHandler mh;
-    std::unique_ptr<ccScript> compiled(ccCompileText2(section + source, full_name, options, mh));
+    unique_ptr<ccScript> compiled(ccCompileText2(section + source, full_name, options, mh));
     if (!compiled || mh.HasError())
-        return ::testing::AssertionFailure() << full_name << " line " << mh.GetError().Lineno
+        return AssertionFailure() << full_name << " line " << mh.GetError().Lineno
             << ": " << mh.GetError().Message;
 
-    std::unique_ptr<RuntimeScript> script = RuntimeScript::Create(compiled.get());
+    unique_ptr<RuntimeScript> script = RuntimeScript::Create(compiled.get());
     if (!script)
-        return ::testing::AssertionFailure() << cc_get_error().ErrorString.GetCStr();
+        return AssertionFailure() << cc_get_error().ErrorString.GetCStr();
     _scripts.push_back(std::move(script));
-    return ::testing::AssertionSuccess();
+    return AssertionSuccess();
 }
 
-::testing::AssertionResult ScriptVMTest::Link()
+AssertionResult ScriptVMTest::LinkScripts()
 {
     ccSetOption(SCOPT_AUTOIMPORT, 1);
     for (auto &script : _scripts)
         script->RegisterExports(simp);
     ccSetOption(SCOPT_AUTOIMPORT, 0);
 
-    std::vector<const RuntimeScript*> scripts;
+    vector<const RuntimeScript*> scripts;
     for (auto &script : _scripts)
     {
         if (!script->ResolveImports(simp))
-            return ::testing::AssertionFailure() << cc_get_error().ErrorString.GetCStr();
+            return AssertionFailure() << cc_get_error().ErrorString.GetCStr();
         scripts.push_back(script.get());
     }
     RuntimeScript::GenerateRTTIHelper(&scripts);
-    return ::testing::AssertionSuccess();
+    return AssertionSuccess();
 }
 
-::testing::AssertionResult ScriptVMTest::Load(const std::string &source)
+AssertionResult ScriptVMTest::CompileAndLink(const string &source)
 {
-    const auto result = AddScript("main", source);
-    return result ? Link() : result;
+    const auto result = CompileScript("main", source);
+    return result ? LinkScripts() : result;
 }
 
-ScriptExecError ScriptVMTest::Run(const char *func_name, const std::vector<RuntimeScriptValue> &params)
+ScriptExecError ScriptVMTest::RunFunction(const char *func_name, const vector<RuntimeScriptValue> &params)
 {
     for (auto &script : _scripts)
     {
@@ -99,21 +105,21 @@ ScriptExecError ScriptVMTest::Run(const char *func_name, const std::vector<Runti
     return kScExecErr_FuncNotFound;
 }
 
-int ScriptVMTest::Call(const char *func_name, const std::vector<RuntimeScriptValue> &params)
+int ScriptVMTest::RunAndGetResult(const char *func_name, const vector<RuntimeScriptValue> &params)
 {
-    EXPECT_EQ(Run(func_name, params), kScExecErr_None)
+    EXPECT_EQ(RunFunction(func_name, params), kScExecErr_None)
         << func_name << ": " << cc_get_error().ErrorString.GetCStr();
     return scriptExecutor->GetReturnValue();
 }
 
-::testing::AssertionResult ScriptVMTest::RunFails(const char *func_name,
-    const std::vector<RuntimeScriptValue> &params, const char *error_text)
+AssertionResult ScriptVMTest::RunFailsWithError(const char *func_name,
+    const vector<RuntimeScriptValue> &params, const char *error_text)
 {
-    const ScriptExecError result = Run(func_name, params);
+    const ScriptExecError result = RunFunction(func_name, params);
     if (result != kScExecErr_Generic)
-        return ::testing::AssertionFailure() << func_name << ": result code is " << result;
+        return AssertionFailure() << func_name << ": result code is " << result;
     const auto &error = cc_get_error().ErrorString;
     if (error.FindString(error_text) == AGS::Common::String::NoIndex)
-        return ::testing::AssertionFailure() << func_name << ": actual error: " << error.GetCStr();
-    return ::testing::AssertionSuccess();
+        return AssertionFailure() << func_name << ": actual error: " << error.GetCStr();
+    return AssertionSuccess();
 }

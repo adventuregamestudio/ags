@@ -734,7 +734,10 @@ namespace AGS.Editor
         /// </summary>
         public static Rectangle GetBoundingBox(int x, int y, int width, int height, GraphicAnchor anchor, Point offset)
         {
-            return new Rectangle(x - (int)Math.Round(width * anchor.X) + offset.X, y - (int)Math.Round(height * anchor.Y) + offset.Y, width, height);
+            return new Rectangle(
+                x - (int)Math.Round((width - 1) * anchor.X) + offset.X,
+                y - (int)Math.Round((height - 1) * anchor.Y) + offset.Y,
+                width, height);
         }
 
         /// <summary>

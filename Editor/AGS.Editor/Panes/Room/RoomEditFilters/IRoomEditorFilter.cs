@@ -72,6 +72,11 @@ namespace AGS.Editor
         /// <param name="state"></param>
         void Paint(Graphics graphics, RoomEditorState state);
         /// <summary>
+        /// Adds the filter's sprites in room coordinates to the shared sprite list
+        /// for drawing in baseline order.
+        /// </summary>
+        void CollectSprites(List<RoomEditorSprite> sprites);
+        /// <summary>
         /// Notifies mouse down event. Returns whether event is handled by this filter.
         /// </summary>
         bool MouseDown(MouseEventArgs e, RoomEditorState state);

@@ -17,7 +17,7 @@ namespace AGS.Editor
         private const string MENU_ITEM_DELETE = "DeleteObject";
         private const string MENU_ITEM_NEW = "NewObject";
         private const string MENU_ITEM_OBJECT_COORDS = "ObjectCoordinates";
-        private List<RoomObject> _objectBaselines = new List<RoomObject>();
+        private readonly List<RoomObject> _sortedObjects = new List<RoomObject>();
 
         public ObjectsEditorFilter(Panel displayPanel, RoomSettingsEditor editor, Room room)
             : base(displayPanel, editor, room)
@@ -38,18 +38,27 @@ namespace AGS.Editor
 			get { return string.Empty; }
 		}
 
+        /// <summary>
+        /// Updates the object hit-testing order and collects visible object
+        /// sprites for the shared room drawing pass.
+        /// </summary>
+        public override void CollectSprites(List<RoomEditorSprite> sprites)
+        {
+            _sortedObjects.Clear();
+            _sortedObjects.AddRange(_room.Objects
+                .OrderByDescending(o => o.EffectiveBaseline)
+                .ThenByDescending(o => o.ID));
+
+            foreach (RoomObject obj in _sortedObjects.Where(o => DesignItems[GetItemID(o)].Visible))
+            {
+                var bounds = GetObjectRectImpl(obj);
+                sprites.Add(new RoomEditorSprite(obj.Image, bounds,
+                    obj.EffectiveBaseline, obj.ID + 1));
+            }
+        }
+
         public override void Paint(Graphics graphics, RoomEditorState state)
         {
-            _objectBaselines.Clear();
-            _objectBaselines.AddRange(_room.Objects);
-            _objectBaselines.Sort((obj1, obj2) => obj1.EffectiveBaseline.CompareTo(obj2.EffectiveBaseline));
-
-            foreach (RoomObject obj in _objectBaselines.Where(o => DesignItems[GetItemID(o)].Visible))
-            {
-                var drawPos = GetObjectRectInWindow(obj, state);
-                Utilities.DrawSpriteOnGraphics(graphics, obj.Image, drawPos.X, drawPos.Y, drawPos.Width, drawPos.Height);
-            }
-
             if (!Enabled || _selectedObject == null)
                 return;
 
@@ -94,9 +103,8 @@ namespace AGS.Editor
 
         private RoomObject GetObject(int x, int y)
         {
-            for (int i = _objectBaselines.Count - 1; i >= 0; i--)
+            foreach (RoomObject obj in _sortedObjects)
             {
-                RoomObject obj = _objectBaselines[i];
                 DesignTimeProperties p = DesignItems[GetItemID(obj)];
                 if (!p.Visible) continue;
                 if (HitTest(obj, x, y)) return obj;
@@ -112,20 +120,6 @@ namespace AGS.Editor
             int width, height;
             Utilities.GetSizeSpriteWillBeRenderedInGame(obj.Image, out width, out height);
             return Utilities.GetBoundingBox(obj.StartX, obj.StartY, width, height, obj.GraphicAnchor, obj.GraphicOffset);
-        }
-
-        /// <summary>
-        /// Gets object's rectangle in editor window coordinates.
-        /// </summary>
-        private Rectangle GetObjectRectInWindow(RoomObject obj, RoomEditorState state)
-        {
-            var bbox = GetObjectRectImpl(obj);
-            return new Rectangle(
-                state.RoomXToWindow(bbox.X),
-                state.RoomYToWindow(bbox.Y),
-                state.RoomSizeToWindow(bbox.Width),
-                state.RoomSizeToWindow(bbox.Height)
-                );
         }
 
         private bool HitTest(RoomObject obj, int x, int y)
@@ -162,7 +156,7 @@ namespace AGS.Editor
             if (Factory.GUIController.ShowQuestion("Are you sure you want to delete this object?") == DialogResult.Yes)
             {
                 _room.Objects.Remove(_selectedObject);
-                _objectBaselines.Remove(_selectedObject);
+                _sortedObjects.Remove(_selectedObject);
                 RemoveObjectRef(_selectedObject);
                 foreach (RoomObject obj in _room.Objects)
                 {

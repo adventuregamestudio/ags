@@ -15,6 +15,14 @@ namespace AGS.Editor
     public class BaseRoomEditorFilter
     {
         /// <summary>
+        /// Adds the filter's sprites in room coordinates to the shared sprite list
+        /// for drawing in baseline order. The default implementation adds no sprites.
+        /// </summary>
+        public virtual void CollectSprites(List<RoomEditorSprite> sprites)
+        {
+        }
+
+        /// <summary>
         /// Generates a label for the Room's navigation bar.
         /// Almost replicates PropertyGridTitle, but skips the typename
         /// whenever either a script name or a description is available,

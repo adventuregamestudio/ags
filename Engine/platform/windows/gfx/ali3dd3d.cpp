@@ -1586,6 +1586,11 @@ void D3DGraphicsDriver::RenderTexture(D3DBitmap *bmpToDraw, int draw_x, int draw
         SetBlendOpAlpha(D3DBLENDOP_ADD, D3DBLEND_ONE, D3DBLEND_ZERO);
         direct3ddevice->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
         break;
+    case kBlend_MultiplyAlpha:
+        SetBlendOpRGB(D3DBLENDOP_ADD, D3DBLEND_ZERO, D3DBLEND_SRCALPHA);
+        SetBlendOpAlpha(D3DBLENDOP_ADD, D3DBLEND_ZERO, D3DBLEND_SRCALPHA);
+        direct3ddevice->SetRenderState(D3DRS_ALPHATESTENABLE, FALSE);
+        break;
     default: break;
     }
 

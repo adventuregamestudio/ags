@@ -52,6 +52,8 @@ struct SpriteBatchDesc
     // Optional bitmap to draw sprites upon. Used exclusively by the software rendering mode.
     // TODO: merge with the RenderTexture?
     PBitmap                  Surface;
+    // Optional bitmap mask applied when compositing the batch.
+    PBitmap                  Mask;
     // Optional texture to render sprites to. Used by hardware-accelerated renderers.
     IDriverDependantBitmap*  RenderTarget = nullptr;
     // Optional filter flags; this lets to filter certain batches out during some operations,
@@ -161,6 +163,8 @@ public:
     // Begins a sprite batch which will be rendered on a target texture.
     void        BeginSpriteBatch(IDriverDependantBitmap *render_target, const Rect &viewport, const SpriteTransform &transform,
                     Common::GraphicFlip flip, uint32_t filter_flags) override;
+    void        BeginMaskedSpriteBatch(const Rect& viewport, const SpriteTransform& transform,
+        PBitmap mask, uint32_t filter_flags) override;
     // Ends current sprite batch
     void        EndSpriteBatch() override;
     // Clears all sprite batches, resets batch counter

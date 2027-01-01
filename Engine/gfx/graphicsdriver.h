@@ -344,6 +344,9 @@ public:
     // or not. Its common child batches will also be rendered on the same texture.
     virtual void BeginSpriteBatch(IDriverDependantBitmap *render_target, const Rect &viewport, const SpriteTransform &transform,
         Common::GraphicFlip flip = Common::kFlip_None, uint32_t filter_flags = 0) = 0;
+    // Begins a sprite batch with a bitmap mask for software rendering.
+    virtual void BeginMaskedSpriteBatch(const Rect& viewport, const SpriteTransform& transform,
+        PBitmap mask, uint32_t filter_flags = 0) = 0;
     // Ends current sprite batch
     virtual void EndSpriteBatch() = 0;
     // Adds sprite to the active batch, providing it's origin position

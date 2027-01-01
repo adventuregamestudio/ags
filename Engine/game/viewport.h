@@ -175,6 +175,13 @@ public:
     // Sets the viewport's z-order on screen
     void SetZOrder(int zorder);
 
+    // Gets the viewport's mask sprite ID (0 means no mask).
+    int GetMaskSprite() const { return _maskSprite; }
+    // Sets the viewport's mask sprite.
+    void SetMaskSprite(int sprite);
+    // Tests a point against the viewport's bounds and mask sprite, if assigned.
+    bool ContainsPoint(const Point& pt) const;
+
     int GetShaderID() const { return _shaderID; }
     int GetShaderHandle() const { return _shaderHandle; }
     void SetShader(int shader_id, int shader_handle) { _shaderID = shader_id; _shaderHandle = shader_handle; }
@@ -219,6 +226,7 @@ private:
     glm::mat4 _v2cTransform;
     bool _visible = true;
     int _zorder = 0;
+    int _maskSprite = 0;
     // TODO: a RAII wrapper over managed handle, that auto releases the reference
     int _shaderID = 0;
     int _shaderHandle = 0;

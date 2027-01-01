@@ -3899,6 +3899,11 @@ builtin managed struct Viewport {
   /// Gets/sets the Viewport's z-order relative to other viewports.
   import attribute int ZOrder;
 
+  #ifdef SCRIPT_API_v400_35
+  /// Gets/sets the viewport's mask sprite. Set to 0 to remove the mask.
+  import attribute int MaskSprite;
+  #endif // SCRIPT_API_v400_35
+
   /// Creates a new Viewport.
   import static Viewport *Create();
   /// Returns the viewport at the specified screen location.

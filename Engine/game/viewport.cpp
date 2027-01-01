@@ -13,6 +13,8 @@
 //=============================================================================
 #include "ac/draw.h"
 #include "ac/gamestate.h"
+#include "ac/spritecache.h"
+#include "gfx/bitmap.h"
 #include "debug/debug_log.h"
 #include "game/roomstruct.h"
 #include "game/viewport.h"
@@ -22,6 +24,7 @@ using namespace AGS::Common;
 // FIXME: don't use global variables here, have access to a GameState or some kind of a camera manager etc
 extern int displayed_room;
 extern RoomStruct thisroom;
+extern SpriteCache spriteset;
 
 void Camera::SetID(int id)
 {
@@ -275,6 +278,15 @@ void Viewport::SetZOrder(int zorder)
     _hasChangedVisible = true;
 }
 
+void Viewport::SetMaskSprite(int sprite)
+{
+    if (_maskSprite == sprite)
+        return;
+
+    _maskSprite = sprite;
+    _hasChangedVisible = true;
+}
+
 void Viewport::AdjustTransformation()
 {
     auto locked_cam = _camera.lock();
@@ -318,15 +330,47 @@ VpPoint Viewport::RoomToScreen(int roomx, int roomy, bool clip) const
         return std::make_pair(Point(), -1);
     glm::vec4 v = _c2vTransform * glmex::vec4(roomx, roomy);
     Point screen_pt(v.x, v.y);
-    if (clip && !_position.IsInside(screen_pt))
+    if (clip && !ContainsPoint(screen_pt))
         return std::make_pair(Point(), -1);
     return std::make_pair(screen_pt, _id);
+}
+
+bool Viewport::ContainsPoint(const Point& pt) const
+{
+    if (!_position.IsInside(pt))
+        return false;
+
+    if (_maskSprite == 0)
+        return true;
+
+    if (_maskSprite < 0 || !spriteset.DoesSpriteExist(_maskSprite))
+        return false;
+
+    const Bitmap* mask = spriteset[_maskSprite];
+    if (!mask)
+        return false;
+
+    const int64_t local_x = pt.X - _position.Left;
+    const int64_t local_y = pt.Y - _position.Top;
+
+    // Map viewport pixel centers to the corresponding pixels in the scaled mask.
+    const int mask_x = static_cast<int>(
+        (local_x * 2 + 1) * mask->GetWidth() / (2LL * _position.GetWidth()));
+    const int mask_y = static_cast<int>(
+        (local_y * 2 + 1) * mask->GetHeight() / (2LL * _position.GetHeight()));
+
+    const int pixel = mask->GetPixel(mask_x, mask_y);
+
+    if (mask->GetColorDepth() == 32)
+        return geta32(pixel) != 0;
+
+    return pixel != mask->GetMaskColor();
 }
 
 VpPoint Viewport::ScreenToRoom(int scrx, int scry, bool clip) const
 {
     Point screen_pt(scrx, scry);
-    if (clip && !_position.IsInside(screen_pt))
+    if (clip && !ContainsPoint(screen_pt))
         return std::make_pair(Point(), -1);
     auto cam = _camera.lock();
     if (!cam)

@@ -232,6 +232,7 @@ struct RestoredData
         int CamID = -1;
         int ShaderID = 0;
         int ShaderHandle = 0;
+        int MaskSprite = 0;
     };
     struct CameraData
     {

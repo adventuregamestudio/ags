@@ -355,7 +355,7 @@ enum GameStateSvgVersion
     kGSSvgVersion_400_27    = 4000027, // 32-bit inventory cursor hotspot colors
     kGSSvgVersion_400_29    = 4000029, // rotation pivot
     kGSSvgVersion_400_33    = 4000033, // sync with kGSSvgVersion_363_13
-    kGSSvgVersion_400_35    = 4000035, // deprecated music queue
+    kGSSvgVersion_400_35    = 4000035, // deprecated music queue, viewport masks
     kGSSvgVersion_Current   = kGSSvgVersion_400_35
 };
 

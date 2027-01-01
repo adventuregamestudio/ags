@@ -126,6 +126,15 @@ void GraphicsDriverBase::BeginSpriteBatch(const SpriteBatchDesc &desc)
     InitSpriteBatch(_actSpriteBatch, _spriteBatchDesc[_actSpriteBatch]);
 }
 
+void GraphicsDriverBase::BeginMaskedSpriteBatch(const Rect& viewport,
+    const SpriteTransform& transform, PBitmap mask, uint32_t filter_flags)
+{
+    SpriteBatchDesc desc(_actSpriteBatch, viewport, transform,
+        Size(), kFlip_None, nullptr, filter_flags);
+    desc.Mask = mask;
+    BeginSpriteBatch(desc);
+}
+
 void GraphicsDriverBase::EndSpriteBatch()
 {
     assert(_actSpriteBatch != UINT32_MAX);

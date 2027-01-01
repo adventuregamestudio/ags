@@ -1975,7 +1975,14 @@ RuntimeScriptValue ScriptExecutor::CallPluginFunction(void *fn_addr, const Runti
         return {};
     }
 
-    intptr_t parm_value[9];
+    const int max_params = 9; // including the object
+    if (param_count + (object ? 1 : 0) > max_params)
+    {
+        cc_error("Too many arguments in call to plugin function");
+        return {};
+    }
+
+    intptr_t parm_value[max_params];
     if (object)
     {
         parm_value[0] = (intptr_t)object->GetPtrWithOffset();

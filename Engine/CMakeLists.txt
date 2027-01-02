@@ -636,6 +636,87 @@ if(AGS_TESTS)
 
     include(GoogleTest)
     gtest_add_tests(TARGET engine_test)
+
+    # Script VM and compiler sources, built without the rest of the engine;
+    # keep in sync with Solutions/Tests.App/Script.VM.Test.vcxproj
+    add_library(
+        script_vm_test_lib STATIC
+        test/script_vm_stubs.cpp
+        ac/dynobj/cc_agsdynamicobject.cpp
+        ac/dynobj/cc_dynamicarray.cpp
+        ac/dynobj/cc_dynamicautoobjectref.cpp
+        ac/dynobj/cc_staticarray.cpp
+        ac/dynobj/dynobj_manager.cpp
+        ac/dynobj/managedobjectpool.cpp
+        ac/dynobj/scriptstring.cpp
+        ac/dynobj/scriptuserobject.cpp
+        script/cc_reflecthelper.cpp
+        script/runtimescript.cpp
+        script/runtimescriptvalue.cpp
+        script/script_api.cpp
+        script/script_runtime.cpp
+        script/scriptexecutor.cpp
+        script/systemimports.cpp
+        ../Compiler/script2/cc_compiledscript.cpp
+        ../Compiler/script2/cc_internallist.cpp
+        ../Compiler/script2/cc_symboltable.cpp
+        ../Compiler/script2/cs_compile_time.cpp
+        ../Compiler/script2/cs_compiler.cpp
+        ../Compiler/script2/cs_message_handler.cpp
+        ../Compiler/script2/cs_parser.cpp
+        ../Compiler/script2/cs_scanner.cpp
+        ../Common/data/data_ext.cpp
+        ../Common/debug/debugmanager.cpp
+        ../Common/script/cc_common.cpp
+        ../Common/script/cc_reflect.cpp
+        ../Common/script/cc_script.cpp
+        ../Common/util/bufferedstream.cpp
+        ../Common/util/directory.cpp
+        ../Common/util/file.cpp
+        ../Common/util/filestream.cpp
+        ../Common/util/memorystream.cpp
+        ../Common/util/path.cpp
+        ../Common/util/stdio_compat.c
+        ../Common/util/stream.cpp
+        ../Common/util/string.cpp
+        ../Common/util/string_compat.c
+        ../Common/util/string_utils.cpp
+        ../Common/util/textstreamwriter.cpp
+        ../Common/util/version.cpp
+    )
+    target_include_directories(script_vm_test_lib PUBLIC . ../Common ../Compiler)
+    target_link_libraries(script_vm_test_lib PUBLIC Allegro::Allegro ${SDL2_LIBRARY})
+    if (WIN32)
+        target_link_libraries(script_vm_test_lib PUBLIC shlwapi)
+    endif()
+
+    add_executable(
+        script_vm_test
+        test/script_vm_api_test.cpp
+        test/script_vm_benchmark.cpp
+        test/script_vm_error_test.cpp
+        test/script_vm_lang_test.cpp
+        test/script_vm_object_test.cpp
+        test/script_vm_test.cpp
+        test/script_vm_test_lib.cpp
+        test/script_vm_test_lib.h
+    )
+    set_target_properties(script_vm_test_lib script_vm_test PROPERTIES
+        CXX_STANDARD 11
+        CXX_EXTENSIONS NO
+        C_STANDARD 11
+        C_EXTENSIONS YES
+        INTERPROCEDURAL_OPTIMIZATION FALSE
+        )
+    target_link_libraries(
+        script_vm_test
+        script_vm_test_lib
+        gtest_main
+    )
+    if(AGS_USE_LOCAL_GTEST)
+        target_link_libraries(script_vm_test gtest)
+    endif()
+    gtest_add_tests(TARGET script_vm_test)
 endif()
 
 # macOS App Bundle
